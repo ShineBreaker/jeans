@@ -13,6 +13,7 @@
 | ------------------------------ | -------------------------------------------------------------- |
 | `cindy-browser-native`         | Native messaging host for the Cindy Chrome extension           |
 | `cindy-cn-bin`                 | Open-source AI agent desktop client                            |
+| `claude-code`                  | Anthropic's agentic coding tool that runs in the terminal      |
 | `codewhale-bin`                | Multi-provider AI coding agent for the terminal                |
 | `codex-bin`                    | OpenAI's coding agent that runs in the terminal                |
 | `crommacode`                   | Terminal that turns coding-agent work into a watchable game    |

@@ -32,12 +32,14 @@
   #:use-module (gnu packages linux)        ; eudev
   #:use-module (gnu packages nss)          ; nss, nss-certs
   #:use-module (gnu packages ncurses)
+  #:use-module (gnu packages networking)   ; socat
   #:use-module (gnu packages node)         ; node
   #:use-module (gnu packages pulseaudio)   ; pulseaudio
   #:use-module (gnu packages python)       ; python (asar 定长替换)
   #:use-module (gnu packages rust-apps)    ; ripgrep
   #:use-module (gnu packages tls)          ; openssl
   #:use-module (gnu packages version-control) ; git
+  #:use-module (gnu packages virtualization) ; bubblewrap
   #:use-module (gnu packages vulkan)       ; vulkan-loader
   #:use-module (gnu packages web)          ; json-c
   #:use-module (gnu packages webkit)       ; webkitgtk, webkitgtk-for-gtk3
@@ -618,6 +620,100 @@ commands in the current workspace, driving the model from the terminal.  This
 package installs the upstream prebuilt Linux binary.")
     (license license:asl2.0)
     (supported-systems '("x86_64-linux"))))
+
+;;; Claude Code: Anthropic's agentic coding CLI (nonfree).  Every version is a
+;;; GitHub release whose claude-linux-x64.tar.gz holds one `claude' ELF; the
+;;; same build is also served from downloads.claude.ai (bare binary, zstd
+;;; frame for 2.1.327+).  We take the GitHub tarball: it ships an
+;;; upstream-signed SHASUMS256.txt, and its /download/v<version>/<asset> shape
+;;; is what guix refresh can rewrite (asset name has no version, like
+;;; omo-bin), so version bumps stay automatic with upstream-name "claude".
+;;;
+;;; The asset is a `bun build --compile' product: the JS bundle lives in the
+;;; self-locating `.bun_*'/`.rodata' sections and bun finds it through
+;;; /proc/self/exe, so patchelf (interpreter/RPATH rewrite) and stripping are
+;;; both forbidden — they shift the ELF layout and bun then starts without its
+;;; embedded bundle (nixpkgs pins dontStrip for the same reason).  Installed
+;;; unpatched and unstripped; it runs through the system-wide
+;;; nix-ld-service-type, whose default library list already covers its only
+;;; NEEDED entries (readelf -d: libc/libm/libpthread/libdl/librt plus
+;;; ld-linux-x86-64, max GLIBC_2.26 — all glibc).
+;;;
+;;; bin/claude is a wrap-program wrapper for what upstream assumes from an FHS
+;;; system: USE_BUILTIN_RIPGREP=0 plus ripgrep/ps in PATH (the embedded rg and
+;;; node-tree-kill's `ps' are FHS binaries), bubblewrap+socat so `sandbox'
+;;; mode works, DISABLE_INSTALLATION_CHECKS to silence the native-installer
+;;; probe, and the system CA store instead of bun's bundled roots so
+;;; nss-certs (or a corporate MITM CA) is honoured.  Telemetry and the in-app
+;;; updater are switched off by the opt-out phases from (jeans telemetry);
+;;; FORCE_AUTOUPDATE_PLUGINS keeps plugin auto-update alive (plugin state is
+;;; user-owned, under ~/.claude) despite DISABLE_AUTOUPDATER.
+;;;
+;;; License evidence: LICENSE.md is "© Anthropic PBC. All rights reserved.
+;;; Use is subject to Anthropic's Commercial Terms of Service" — closed
+;;; source, so no -bin marker and nonguix nonfree.
+;;; Release evidence: tag v2.1.332 (stable, GitHub Latest), asset
+;;; claude-linux-x64.tar.gz (184 MB), sha256 verified against SHASUMS256.txt.
+
+(define-public claude-code
+  (let ((native-env
+         (telemetry-off-shell-snippet
+          #:variables
+          '(;; 内嵌的 rg 是 FHS 二进制，改走 PATH 上的 ripgrep。
+            ("USE_BUILTIN_RIPGREP" . "0")
+            ;; 抑制原生安装器的探测与迁移提示（store 只读，迁移必失败）。
+            ("DISABLE_INSTALLATION_CHECKS" . "1")
+            ;; 用系统 CA 库而非 bun 自带 roots，nss-certs / 企业 CA 才生效。
+            ("CLAUDE_CODE_CERT_STORE" . "system")
+            ;; DISABLE_AUTOUPDATER 会连带停掉插件市场更新；插件状态在用户
+            ;; home，继续更新是安全的。
+            ("FORCE_AUTOUPDATE_PLUGINS" . "1")))))
+    (package
+     (name "claude-code")
+     (version "2.1.332")
+     (source
+      (origin
+        (method url-fetch)
+        (uri (string-append
+              "https://github.com/anthropics/claude-code/releases/download/"
+              "v" version "/claude-linux-x64.tar.gz"))
+        (sha256
+         (base32 "0g6a0qb9wl7n56rl9vj40x4qawqp9kdq3lklg65j7xq0vrhbrdfa"))))
+     (build-system binary-build-system)
+     (arguments
+      (list
+       #:unpack-method 'gnu-unpack
+       #:install-plan
+       #~'(("claude" "bin/claude"))
+       ;; bun --compile self-locating binary: never patchelf, never strip.
+       #:patchelf? #f
+       #:wrap-plan
+       #~'(("bin/claude"
+            ("PATH" ":" prefix
+             (#$(file-append ripgrep "/bin")
+              #$(file-append procps "/bin")
+              #$(file-append bubblewrap "/bin")
+              #$(file-append socat "/bin")))))
+       #:phases
+       #~(modify-phases %standard-phases
+           (add-after 'auto-update-opt-out 'native-install-env
+             (lambda _
+               (substitute* (string-append #$output "/bin/claude")
+                 (("^exec -a ")
+                  (string-append #$native-env "exec -a "))))))))
+     (inputs (list bash-minimal ripgrep procps bubblewrap socat))
+     (properties '((upstream-name . "claude")))
+     (home-page "https://github.com/anthropics/claude-code")
+     (synopsis "Anthropic's agentic coding tool that runs in the terminal")
+     (description
+      "Claude Code is Anthropic's agentic coding tool.  It reads and edits
+files, runs commands, and drives long multi-step tasks from the terminal, with
+MCP servers, sub-agents, hooks, skills and plugins.  Configuration and session
+state live in @file{~/.claude}.  This package provides the prebuilt
+@code{linux-x64} release and needs the @code{nix-ld} system service to run.")
+     (license (license:nonfree
+               "https://github.com/anthropics/claude-code/blob/main/LICENSE.md"))
+     (supported-systems '("x86_64-linux")))))
 
 ;;; GitHub Copilot app: agent-native desktop client (Tauri + WebKitGTK).
 ;;;
