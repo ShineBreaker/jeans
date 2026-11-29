@@ -27,6 +27,7 @@
 | `minimax-code-bin`             | Open-source coding agent for your terminal, powered by MiniMax |
 | `omo-bin`                      | AI coding agent CLI with memory system and extensions          |
 | `opencode-desktop-bin`         | AI coding agent desktop application                            |
+| `orca-ide-bin`                 | IDE for running fleets of AI coding agents                     |
 | `paseo-bin`                    | Self-hosted desktop client for orchestrating coding agents     |
 | `pi-bin`                       | Minimal, extensible agent harness for the terminal             |
 | `qoder-cn`                     | Agent workbench for human and AI software teams                |

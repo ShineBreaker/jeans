@@ -46,6 +46,7 @@
   #:use-module (gnu packages xdisorg)      ; libxkbcommon
   #:use-module (gnu packages xml)          ; expat
   #:use-module (gnu packages xorg)         ; libx11, libxcb, libxcomposite, ...
+  #:use-module (guix utils)                ; version-major+minor
   #:use-module (guix build-system copy)    ; opencode-bin
   #:use-module (guix build-system go)      ; cindy-browser-native
   #:use-module (guix build-system gnu)     ; the rest
@@ -2907,5 +2908,182 @@ not download a host; a host elsewhere is reached by connecting to it.
 Its launcher keeps that host where the client treats a host as installed,
 so starting the app from the menu does not download one either; running a
 host on this computer needs the @code{nix-ld} system service.")
+    (license license:expat)
+    (supported-systems '("x86_64-linux"))))
+
+;;; Orca IDE: MIT-licensed Electron IDE for orchestrating fleets of coding
+;;; agents (https://github.com/stablyai/orca/blob/main/LICENSE).  The .deb
+;;; installs the product under /opt/Orca; Guix keeps that upstream-readable
+;;; name as lib/Orca.  bin/orca-ide is the GUI wrapper and bin/orca is a
+;;; symlink to the upstream CLI shim (package.json's "orca" bin).
+;;;
+;;; Resources ship native helpers for several platforms under
+;;; orcad-template/targets/; only glibc/x86-64 ELFs are patched, so the
+;;; arm64, musl, darwin and win32 payloads stay byte-identical.  The
+;;; setuid chrome-sandbox helper is excluded from patchelf as well.
+;;;
+;;; The upstream bundle carries electron-updater's package-type and
+;;; app-update.yml; both are removed by the Electron build system, leaving
+;;; version upgrades to this channel's auto-update CI.  The observable
+;;; bundle checks DO_NOT_TRACK / ORCA_TELEMETRY_DISABLED /
+;;; ORCA_DIAGNOSTICS_DISABLED (app.asar.unpacked/out/main/chunks/
+;;; observability-BATanpeo.js); the GUI and CLI wrappers default the two
+;;; vendor keys to 1 while letting users override them.
+(define-public orca-ide-bin
+  (package
+    (name "orca-ide-bin")
+    (version "1.4.282")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/stablyai/orca/releases/download/"
+             "v" version "/orca-ide_" version "_amd64.deb"))
+       (sha256
+        (base32 "0wvpgp5wm0a4br47yw3m8788gpc8qp5sfv065236acw630sv4j1j"))))
+    (build-system electron-build-system)
+    (arguments
+     (let ((python-version (version-major+minor (package-version python))))
+       (list
+        #:program "orca-ide"
+        #:app-dir "lib/Orca"
+        #:application-directory "Orca"
+        #:unpack-method 'deb-xz
+        #:install-plan
+        #~'(("opt/Orca/" "lib/Orca/")
+            ("usr/share/applications/orca-ide.desktop"
+             "share/applications/orca-ide.desktop")
+            ("usr/share/icons/hicolor/" "share/icons/hicolor/")
+            ("usr/share/doc/orca-ide/" "share/doc/orca-ide-bin/"))
+        #:patchelf-plan #~'("lib/Orca")
+        #:preserve-rpath? #t
+        #:patchelf-exclude
+        #~'("lib/Orca/chrome-sandbox"
+            "lib/Orca/resources/orcad-template/targets/darwin-"
+            "lib/Orca/resources/orcad-template/targets/win32-"
+            "lib/Orca/resources/orcad-template/targets/linux-arm64-"
+            "lib/Orca/resources/orcad-template/targets/linux-x64-musl/"
+            "lib/Orca/resources/orcad-template/targets/linux-arm64-musl/")
+        #:wrap-plan
+        #~(let ((python-path
+                 (list (string-append #$python "/lib/python"
+                                      #$python-version "/site-packages")
+                       (string-append #$python-pygobject "/lib/python"
+                                      #$python-version "/site-packages")))
+                (typelib
+                 (list (string-append #$(this-package-input "at-spi2-core")
+                                      "/lib/girepository-1.0")
+                       (string-append #$(this-package-input "glib")
+                                      "/lib/girepository-1.0")
+                       (string-append #$(this-package-input "gtk+")
+                                      "/lib/girepository-1.0")))
+                (helper-bin
+                 (list (string-append #$(this-package-input "xdotool") "/bin")
+                       (string-append #$(this-package-input "xclip") "/bin")))
+                (library-path
+                 (list (string-append #$output "/lib/Orca")
+                       (string-append #$(this-package-input "mesa") "/lib")
+                       (string-append #$(this-package-input "nss")
+                                      "/lib/nss"))))
+            (list
+             (list "lib/Orca/resources/bin/orca-ide"
+                   (list "LD_LIBRARY_PATH" ":" 'prefix library-path)
+                   (list "XDG_DATA_DIRS" ":" 'prefix
+                         (list (string-append #$output "/share")))
+                   (list "PYTHONPATH" ":" 'prefix python-path)
+                   (list "GI_TYPELIB_PATH" ":" 'prefix typelib)
+                   (list "PATH" ":" 'prefix helper-bin))))
+        #:desktop-files
+        #~'(("share/applications/orca-ide.desktop"
+             "bin/orca-ide"
+             "share/icons/hicolor/256x256/apps/orca-ide.png"))
+        #:modules '((guix build utils))
+        #:phases
+        #~(modify-phases (@ (jeans build electron) %standard-phases)
+            (add-after 'install 'install-wrappers
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (bin (string-append out "/bin"))
+                       (gui (string-append bin "/orca-ide"))
+                       (bash (assoc-ref inputs "bash-minimal")))
+                  (mkdir-p bin)
+                  (with-output-to-file gui
+                    (lambda ()
+                      (format #t "#!~a/bin/sh~%exec \"~a/lib/Orca/orca-ide\" \"$@\"~%"
+                              bash out)))
+                  (chmod gui #o755)
+                  ;; package.json's "orca" bin: upstream's postinst symlinks
+                  ;; /usr/bin/orca-ide to this CLI shim.  Use the distinct
+                  ;; upstream CLI name so it cannot collide with the GUI.
+                  (symlink "../lib/Orca/resources/bin/orca-ide"
+                           (string-append bin "/orca")))))
+            (add-after 'auto-update-opt-out 'orca-opt-outs
+              (lambda* (#:key outputs #:allow-other-keys)
+                (let ((out (assoc-ref outputs "out")))
+                  (for-each
+                   (lambda (wrapper)
+                     (substitute* wrapper
+                       (("^exec ")
+                        (string-append
+                         "export SSL_CERT_DIR=\"${SSL_CERT_DIR:-"
+                         #$(this-package-input "nss-certs")
+                         "/etc/ssl/certs}\"\n"
+                         #$(telemetry-off-shell-snippet
+                            #:variables
+                            '(("ORCA_TELEMETRY_DISABLED" . "1")
+                              ("ORCA_DIAGNOSTICS_DISABLED" . "1")))
+                         "exec "))))
+                   (list (string-append out "/bin/orca-ide")
+                         (string-append out
+                                        "/lib/Orca/resources/bin/orca-ide"))))))))))
+    (native-inputs (list tar xz))
+    (inputs
+     `(("alsa-lib" ,alsa-lib)
+       ("at-spi2-core" ,at-spi2-core)
+       ("bash-minimal" ,bash-minimal)
+       ("cairo" ,cairo)
+       ("cups" ,cups)
+       ("dbus" ,dbus)
+       ("eudev" ,eudev)
+       ("expat" ,expat)
+       ("fontconfig-minimal" ,fontconfig)
+       ("gcc:lib" ,gcc "lib")
+       ("gcr" ,gcr-3)                  ; wrapper-only: gdbus/keyring/prompter
+       ("glib" ,glib)
+       ("glib:bin" ,glib "bin")         ; gdbus used by the Electron wrapper
+       ("glibc" ,glibc)
+       ("gnome-keyring" ,gnome-keyring)
+       ("gtk+" ,gtk+)
+       ("libappindicator" ,libappindicator)
+       ("libnotify" ,libnotify)
+       ("libsecret" ,libsecret)
+       ("libx11" ,libx11)
+       ("libxcb" ,libxcb)
+       ("libxcomposite" ,libxcomposite)
+       ("libxdamage" ,libxdamage)
+       ("libxext" ,libxext)
+       ("libxfixes" ,libxfixes)
+       ("libxkbcommon" ,libxkbcommon)
+       ("libxrandr" ,libxrandr)
+       ("libxscrnsaver" ,libxscrnsaver)
+       ("libxtst" ,libxtst)
+       ("mesa" ,mesa)
+       ("nss" ,nss)
+       ("nss-certs" ,nss-certs)         ; SSL_CERT_DIR in both wrappers
+       ("python" ,python)
+       ("python-pygobject" ,python-pygobject)
+       ("vulkan-loader" ,vulkan-loader)
+       ("xclip" ,xclip)
+       ("xdotool" ,xdotool)))
+    (properties '((upstream-name . "orca-ide")
+                  (release-tag-prefix . "^v")))
+    (home-page "https://github.com/stablyai/orca")
+    (synopsis "IDE for running fleets of AI coding agents")
+    (description
+     "Orca is a desktop IDE for running a fleet of AI coding agents in
+parallel worktrees.  It combines a terminal workspace, agent dashboards,
+worktree management and a command-line client for agents such as Claude
+Code, Codex, OpenCode and Grok.  This package installs the vendor's
+prebuilt x86_64 Linux release.")
     (license license:expat)
     (supported-systems '("x86_64-linux"))))

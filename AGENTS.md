@@ -4,6 +4,8 @@
 
 <critical>开始任何操作前先 `git pull`，再 `git status --short`。自动更新 CI 每周二/四/六 02:00 UTC 抢先提交包更新，不同步就是在过期的包定义上改东西。pull 后保留工作区已有的修改。</critical>
 
+<critical>设遥测/应用内更新 opt-out 前先读上游文档与源码：确认变量名、真值语义、作用范围和持久化行为，再决定写通用表还是包专属 wrapper；只凭通用变量表推断不算核实。细节走 `.agents/skills/pack-guix/SKILL.md`。</critical>
+
 ## 按分支读，不要预先全读
 
 - **写或改任何 `.scm`**（包定义、服务定义、build-system）→ `CODING_STANDARDS.md`：文件头、`description` 边界、许可证导入、build-system 选型、模块导出门禁、只能由工具改写的文件。
