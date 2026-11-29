@@ -23,6 +23,7 @@
                   (jeans packages games)
                   (jeans packages golang)
                   (jeans packages hardware)
+                  (jeans packages java)
                   (jeans packages lisp)
                   (jeans packages rust-crates)
                   (jeans packages theme)

@@ -36,6 +36,7 @@
 | `lem-next-bin` | `handlers/lem_next_bin.py:update_lem_next_bin` | nightly 日期 tag（`nightly-YYYYMMDD-HHMM`） | — |
 | `mysql-workbench-community-bin` | `handlers/mysql_workbench_bin.py:update_mysql_workbench_bin` | GitHub + release 资产名匹配 | — |
 | `prettier-bin` | `handlers/prettier_bin.py:update_prettier_bin` | GitHub + release 资产名匹配 | — |
+| `temurin{8,17,21,25}-bin` | `handlers/temurin_bin.py:make_temurin_updater`（factory，四注册项共享） | GitHub releases 数值排序扫描（首项按创建时间可能是旧版热修，jdk-21.0.9+10 即创建于 21.0.13.1+2 之后） | 调用点 `(make-temurin-bin <major> "<version>" "<build>" "<hash>")` 三处字面量经 extra_replacements 逆序改写（先 hash 后 build 再 version，防 "2" 咬进 "21.0.13.1"） |
 
 文档只列前 4 个就会漂移——新增处理器时以这张表为准同步更新，或干脆以本文件为导航、读 `handlers/__init__.py:SPECIAL_UPDATERS` 的字典本身。
 

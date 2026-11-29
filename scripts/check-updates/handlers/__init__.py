@@ -14,6 +14,12 @@ from handlers.gitlab_tags import update_gitlab_package
 from handlers.imgui_docking import update_imgui_docking
 from handlers.jdtls_bin import update_jdtls_bin
 from handlers.lem_next_bin import update_lem_next_bin
+from handlers.temurin_bin import (
+    update_temurin8_bin,
+    update_temurin17_bin,
+    update_temurin21_bin,
+    update_temurin25_bin,
+)
 from handlers.mysql_workbench_bin import update_mysql_workbench_bin
 from handlers.prettier_bin import update_npm_package, update_prettier_bin
 from handlers.qoder_cn import update_qoder_cn
@@ -28,6 +34,10 @@ SPECIAL_UPDATERS: Dict[str, Callable[[Dict[str, Any], Dict[str, Any], Path], Opt
     "jdtls-bin": update_jdtls_bin,
     "font-misans": update_font_misans,
     "lem-next-bin": update_lem_next_bin,
+    "temurin8-bin": update_temurin8_bin,
+    "temurin17-bin": update_temurin17_bin,
+    "temurin21-bin": update_temurin21_bin,
+    "temurin25-bin": update_temurin25_bin,
     "mysql-workbench-community-bin": update_mysql_workbench_bin,
     "prettier-bin": update_npm_package,
     "typescript-language-server": update_npm_package,

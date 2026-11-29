@@ -45,6 +45,7 @@
     (jeans packages games)
     (jeans packages golang)
     (jeans packages hardware)
+    (jeans packages java)
     (jeans packages lisp)
     (jeans packages nix-ld)
     (jeans packages python-xyz)

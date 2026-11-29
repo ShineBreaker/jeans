@@ -28,7 +28,11 @@ def main() -> None:
     # 只让一个包走特殊源路径，其余包全部跳过，避免联网
     uv.SPECIAL_UPDATERS.clear()
     uv.SPECIAL_UPDATERS["jdtls-bin"] = failing_handler
-    uv.find_scm_files = lambda d: [HERE.parent.parent / "modules/jeans/packages/tools.scm"]
+    uv.find_scm_files = lambda d: [
+        HERE.parent.parent / "modules/jeans/packages/tools.scm",
+        # jdtls-bin 已随 java 包聚拢迁入 java.scm（2026-11）
+        HERE.parent.parent / "modules/jeans/packages/java.scm",
+    ]
     uv.check_stale_packages = lambda *a, **k: None
 
     original_parse = uv.parse_package_definitions

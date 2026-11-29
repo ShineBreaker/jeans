@@ -82,72 +82,9 @@
   #:use-module (guix utils)
   #:use-module (jeans build-system binary)
   #:use-module (jeans packages golang)
+  #:use-module (jeans packages java)          ; openjfx17-sdk
   #:use-module (jeans packages hardware)
   #:use-module (jeans packages tools))      ; bun-bin
-
-
-
-;; OpenJFX 17 SDK (binary) — required by beatoraja for the JavaFX launcher.
-;; JavaFX was removed from the JDK as of Java 11,
-;; so it must be provided separately.
-;; The pre-built native libraries (.so) depend on GTK3, GL, X11, etc.
-;; We skip validate-runpath because patchelf-ing every JavaFX .so is impractical
-;; and the library resolution happens at JVM level via --module-path.
-(define openjfx17-sdk
-  (package
-    (name "openjfx17-sdk")
-    (version "17.0.13")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append
-             "https://download2.gluonhq.com/openjfx/" version
-             "/openjfx-" version "_linux-x64_bin-sdk.zip"))
-       (sha256
-        (base32 "16d1w8haw5mimrji7vpqg50g9hdn721jg68y10kil7c36ckyyc6h"))))
-    (build-system binary-build-system)
-    (arguments
-     (list
-      #:unpack-method 'none
-      #:patchelf? #f
-      #:tests? #f
-      #:validate-runpath? #f
-      #:strip-binaries? #f
-      #:modules '((guix build utils))
-      #:phases
-      #~(modify-phases (@ (jeans build binary) %standard-phases)
-          (replace 'unpack
-            (lambda _
-              (invoke "unzip" #$source)))
-          (replace 'install
-            (lambda _
-              (let ((out #$output)
-                    (sdk-dir (string-append "javafx-sdk-" #$version)))
-                (copy-recursively (string-append sdk-dir "/lib")
-                                  (string-append out "/lib"))))))))
-    (native-inputs (list unzip))
-    (inputs `(("gtk+" ,gtk+)
-              ("gdk-pixbuf" ,gdk-pixbuf)
-              ("glib" ,glib)
-              ("pango" ,pango)
-              ("cairo" ,cairo)
-              ("freetype" ,freetype)
-              ("fontconfig-minimal" ,fontconfig)
-              ("libx11" ,libx11)
-              ("libxrandr" ,libxrandr)
-              ("libxrender" ,libxrender)
-              ("libxtst" ,libxtst)
-              ("libxxf86vm" ,libxxf86vm)
-              ("mesa" ,mesa)
-              ("libffi" ,libffi)
-              ("alsa-lib" ,alsa-lib)
-              ("gcc:lib" ,gcc "lib")))
-    (home-page "https://openjfx.io/")
-    (synopsis "OpenJFX 17 SDK (binary, Linux x86_64)")
-    (description "This package provides the Gluon OpenJFX 17 SDK
-for Linux x86_64, containing the JavaFX runtime libraries
-(JARs and native .so files).")
-    (license (license:non-copyleft "file://legal/javafx.base/LICENSE"))))
 
 (define-public lr2oraja-endlessdream-bin
   (package

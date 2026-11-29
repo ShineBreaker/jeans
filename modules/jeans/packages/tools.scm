@@ -19,11 +19,9 @@
   #:use-module ((nonguix licenses) #:prefix license:)
   #:use-module (gnu packages)
   #:use-module (gnu packages bash)
-  #:use-module (gnu packages python)
   #:use-module (gnu packages python-build) ; python-hatchling
   #:use-module (jeans build-system binary)
   #:use-module (jeans packages python-xyz) ; python-jieba
-  #:use-module (gnu packages java)
   #:use-module (gnu packages rdesktop)
   #:use-module (gnu packages gtk)      ; gtk+, cairo, gdk-pixbuf
   #:use-module (gnu packages qt)       ; qtbase
@@ -60,10 +58,6 @@
   #:use-module (gnu packages curl)        ; curl
   #:use-module (gnu packages ssh)         ; libssh2
   #:use-module (gnu packages sqlite)      ; sqlite
-  #:use-module (gnu packages nss)         ; nss-certs
-  #:use-module (guix profiles)            ; ca-certificate-bundle
-  #:use-module (guix store)
-  #:use-module (guix monads)
   )
 
 (define-public winapps
@@ -157,110 +151,6 @@
        integrated seamlessly as if they were native to the OS.")
       (properties `((with-latest-git-commit . #t)))
       (license license:agpl3+))))
-
-;;; curl-url-fetch：origin 下载 method，用 curl 替代内置下载器抓取。
-;;;
-;;; download.eclipse.org 现在经由代理层返回 "Cache-Control: private,
-;;; max-age=8m, no-transform"（max-age 按 RFC 9111 应为非负整数秒，8m 非法），
-;;; 而 guile >= 3.0.10 为 Cache-Control 声明了严格解析器，内置 url-fetch
-;;; 走 Guile HTTP 客户端，直接以 "Bad non-negative-integer header component:
-;;; 8m" 拒绝下载。jdtls 的发行 tarball 只在 download.eclipse.org 独家分发
-;;; （不在 Eclipse 镜像网络内），只能换用对响应头宽容的 curl；完整性仍由
-;;; fixed-output derivation 的 sha256 校验保证。构建沙箱不一定挂宿主的
-;;; /etc/ssl/certs（daemon 未配置 chroot-directory 时就没有），CA 用
-;;; ca-certificate-bundle derivation 自带，不依赖宿主环境。
-(define* (curl-url-fetch url hash-algo hash
-                         #:optional name
-                         #:key (system (%current-system))
-                         (guile (default-guile)))
-  (define file-name (basename url))
-  (mlet %store-monad ((guile (package->derivation guile system))
-                      (ca-bundle (ca-certificate-bundle
-                                  (packages->manifest (list nss-certs))
-                                  system)))
-    (gexp->derivation (or name file-name)
-      (with-imported-modules '((guix build utils))
-        #~(begin
-            (use-modules (guix build utils))
-            (invoke (string-append #$curl "/bin/curl")
-                    "--fail" "--location" "--retry" "3" "--retry-delay" "2"
-                    "--output" #$output
-                    "--cacert"
-                    (string-append #$ca-bundle
-                                   "/etc/ssl/certs/ca-certificates.crt")
-                    #$url)))
-      #:system system
-      #:guile-for-build guile
-      #:hash-algo hash-algo
-      #:hash hash
-      #:local-build? #t
-      ;; 与内置 url-fetch 对齐：允许代理与 locale 设置进入构建环境。
-      #:leaked-env-vars '("http_proxy" "https_proxy" "no_proxy"
-                          "LC_ALL" "LC_MESSAGES" "LANG"))))
-
-;;; jdtls: Eclipse JDT Language Server 预编译发行包（Java，无 ELF）。
-;;; 已迁移到 binary-build-system：chmod/symlink 小 phase；无 ELF 故
-;;; #:patchelf? #f。unpack 必须自定义：milestones tarball 无单顶层目录
-;;; （bin/、plugins/ 等直接在顶层），gnu unpack「进入第一个子目录」的行为
-;;; 会误入 bin/，与 install-plan 的顶层相对路径错位。
-(define-public jdtls-bin
-  (package
-    (name "jdtls-bin")
-    (version "1.63.0")
-    (source
-     (origin
-       (method curl-url-fetch)
-       (uri (string-append
-             "https://download.eclipse.org/jdtls/milestones/"
-             version
-             "/jdt-language-server-"
-             version
-             "-202610191322.tar.gz"))
-       (sha256
-        (base32 "1i5x3388kg9c2n5p9rwbrxhdy2bxgicabd2gyqn4djycnghapwmi"))))
-    (build-system binary-build-system)
-    (arguments
-     (list
-      #:unpack-method 'gnu-unpack
-      #:install-plan
-      #~'(("bin" "share/jdtls/bin")
-          ("plugins" "share/jdtls/plugins")
-          ("features" "share/jdtls/features")
-          ("config_linux" "share/jdtls/config_linux")
-          ("config_ss_linux" "share/jdtls/config_ss_linux"))
-      #:patchelf? #f
-      #:wrap-plan
-      #~'(("share/jdtls/bin/jdtls"
-           ("PATH" ":" prefix
-            (#$(file-append openjdk "/bin")
-             #$(file-append python "/bin")))
-           ("JAVA_HOME" = (#$(file-append openjdk)))))
-      #:modules '((jeans build binary)
-                  (guix build utils))
-      #:phases
-      #~(modify-phases %standard-phases
-          (replace 'unpack
-            (lambda _
-              ;; milestones tarball 无单顶层目录，解到构建目录顶层即可；
-              ;; 基座 gnu unpack 会误入第一个子目录 bin/（见包前注释）。
-              (invoke "tar" "xzf" #$source)))
-          (add-after 'install 'chmod-and-link
-            (lambda _
-              (chmod (string-append #$output "/share/jdtls/bin/jdtls")
-                     #o755)
-              (mkdir-p (string-append #$output "/bin"))
-              (symlink (string-append #$output "/share/jdtls/bin/jdtls")
-                       (string-append #$output "/bin/jdtls")))))))
-    (inputs `(("openjdk" ,openjdk)
-              ("python" ,python)
-              ("bash-minimal" ,bash-minimal)))
-    (synopsis "Java language server")
-    (description "The Eclipse JDT Language Server is a Java-specific
-implementation of the Language Server Protocol.  It can be used with any
-editor that supports the protocol to provide Java language features.")
-    (home-page "https://github.com/eclipse-jdtls/eclipse.jdt.ls")
-    ;; Eclipse JDT LS is EPL-2.0, not Expat.
-    (license license:epl2.0)))
 
 ;;; aria2-next: prebuilt binary of a maintained aria2 fork (GPL-2.0, same as aria2).
 ;;; This is the standalone CLI build; rayburst-bin bundles the same version as a
@@ -1080,72 +970,6 @@ JavaScript, TypeScript, JSX, CSS and JSON in a single fast binary built in
 Rust.  This package installs the upstream prebuilt Linux binary.")
     (license license:expat)
     (supported-systems '("x86_64-linux"))))
-
-;;; kotlin-language-server ships as a zip containing the JVM server jars
-;;; (server/lib) plus a Gradle-generated launcher that resolves java through
-;;; JAVA_HOME or PATH.  The whole server/ tree is installed under
-;;; lib/kotlin-language-server so the launcher's APP_HOME-relative jar lookup
-;;; keeps working; the shell launcher is rewritten to the store bash with an
-;;; absolute JAVA_HOME.
-(define-public kotlin-language-server
-  (package
-    (name "kotlin-language-server")
-    (version "1.3.13")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append
-             "https://github.com/fwcd/kotlin-language-server/releases/"
-             "download/" version "/server.zip"))
-       (sha256
-        (base32 "1lmnv6r4x8mhk28bh9bwrn244slcknyp2q83d5w7qc3v10fxgrsg"))))
-    (build-system binary-build-system)
-    (arguments
-     (list
-      #:unpack-method 'bsdtar
-      #:install-plan
-      #~'(("server/" "lib/kotlin-language-server/"))
-      #:patchelf? #f
-      #:wrap? #f
-      #:modules '((jeans build binary)
-                  (guix build utils))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'install 'install-launcher
-            (lambda _
-              (let* ((real (string-append
-                            #$output
-                            "/lib/kotlin-language-server/bin/kotlin-language-server"))
-                     (bin (string-append #$output "/bin/kotlin-language-server")))
-                (substitute* real
-                  (("^#!/bin/sh")
-                   (string-append "#!"
-                                  #$(file-append bash-minimal "/bin/bash"))))
-                (chmod real #o555)
-                (mkdir-p (dirname bin))
-                (call-with-output-file bin
-                  (lambda (port)
-                    (display (string-append
-                              "#!" #$(file-append bash-minimal "/bin/bash") "\n"
-                              "export JAVA_HOME=" #$(file-append openjdk21 "/")
-                              "\n"
-                              "exec " real " \"$@\"\n")
-                             port)))
-                (chmod bin #o555)))))))
-    (native-inputs (list libarchive))
-    ;; 1.3.13 内置的 IntelliJ JavaVersion.parse 解析不了 JDK 25 的版本串
-    ;; （IllegalArgumentException: 25.0.2），必须用 JDK 21。
-    (inputs (list openjdk21 bash-minimal))
-    (properties '((upstream-name . "kotlin-language-server")))
-    (home-page "https://github.com/fwcd/kotlin-language-server")
-    (synopsis "Kotlin code completion and diagnostics over the Language Server Protocol")
-    (description
-     "Kotlin Language Server implements the Language Server Protocol for
-Kotlin, providing completion, diagnostics, hover information, formatting and
-navigation for any editor or IDE that speaks LSP.  This package installs the
-upstream prebuilt server distribution.")
-    (license license:expat)))
-
 
 ;; Bun 官方 glibc 预编译 ELF 的 NEEDED 全部由 glibc 自满足（NEEDED 里的
 ;; ld-linux-x86-64.so.2 会被 loader 特殊跳过），patchelf 换 interpreter 即可，

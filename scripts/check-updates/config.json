@@ -84,7 +84,11 @@
     "workbuddy-cn": "腾讯 CDN 的 version.json 清单 + 同版本重钉 hash；refresh 无 updater",
     "qoder-cn": "阿里 OSS 上的 electron-builder generic 清单，latest/ 目录会被原地覆盖；refresh 无 updater",
     "mysql-workbench-community-classic-bin": "预编译 .deb 只存在于 CDN 归档目录，无版本清单可查；refresh 无 updater",
-    "python-gbinder": "上游无 release，tags 接口按字节序把 upstream/1.1.1 排前面；Python 兜底已跳过，版本人工跟分支"
+    "python-gbinder": "上游无 release，tags 接口按字节序把 upstream/1.1.1 排前面；Python 兜底已跳过，版本人工跟分支",
+    "temurin8-bin": "tag 首字符非数字（如 jdk8u514-b01）github updater 不识别，+/%2B/_ 的 URL 编码也无法重建；由 SPECIAL_UPDATERS temurin handler 负责",
+    "temurin17-bin": "tag 首字符非数字（如 jdk-17.0.21.1+2）github updater 不识别，+/%2B/_ 的 URL 编码也无法重建；由 SPECIAL_UPDATERS temurin handler 负责",
+    "temurin21-bin": "tag 首字符非数字（如 jdk-21.0.13.1+2）github updater 不识别，+/%2B/_ 的 URL 编码也无法重建；由 SPECIAL_UPDATERS temurin handler 负责",
+    "temurin25-bin": "tag 首字符非数字（如 jdk-25.0.5.1+2）github updater 不识别，+/%2B/_ 的 URL 编码也无法重建；由 SPECIAL_UPDATERS temurin handler 负责"
   },
   "stale_days": 14,
   "stale_watch": {

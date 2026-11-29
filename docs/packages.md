@@ -155,6 +155,18 @@
 | `opentabletdriver-udev-rules` | UDev rules for OpenTabletDriver                            |
 | `tuned`                       | Dynamic adaptive system tuning daemon                      |
 
+### (jeans packages java)
+
+| Package                  | Description                                                              |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `jdtls-bin`              | Java language server                                                     |
+| `kotlin-language-server` | Kotlin code completion and diagnostics over the Language Server Protocol |
+| `openjfx17-sdk`          | OpenJFX 17 SDK (binary, Linux x86_64)                                    |
+| `temurin17-bin`          | Eclipse Temurin OpenJDK 17 (prebuilt binary)                             |
+| `temurin21-bin`          | Eclipse Temurin OpenJDK 21 (prebuilt binary)                             |
+| `temurin25-bin`          | Eclipse Temurin OpenJDK 25 (prebuilt binary)                             |
+| `temurin8-bin`           | Eclipse Temurin OpenJDK 8 (prebuilt binary)                              |
+
 ### (jeans packages lisp)
 
 | Package               | Description                                                |
@@ -204,30 +216,28 @@
 
 ### (jeans packages tools)
 
-| Package                    | Description                                                              |
-| -------------------------- | ------------------------------------------------------------------------ |
-| `agenote`                  | Cross-agent experience platform CLI                                      |
-| `amber-pm`                 | Container-based package manager using fuse-overlayfs                     |
-| `aria2-next`               | Maintained aria2 fork with bug fixes and modernized architecture         |
-| `aria2-next-bin`           | Maintained aria2 fork with bug fixes and modernized architecture         |
-| `biome-bin`                | Formatter and linter for JavaScript, TypeScript, CSS and JSON            |
-| `bun-bin`                  | All-in-one JavaScript runtime, package manager and bundler               |
-| `cargo-hua`                | Cargo fork with one shared, self-limiting build directory                |
-| `cc-switch-bin`            | All-in-One assistant for Claude Code, Codex & Gemini CLI                 |
-| `disktree-bin`             | Treemap for finding and removing what fills your disk                    |
-| `gh`                       | GitHub command-line tool                                                 |
-| `git-credential-keepassxc` | Use KeePassXC as a command-line credential store                         |
-| `jdtls-bin`                | Java language server                                                     |
-| `kotlin-language-server`   | Kotlin code completion and diagnostics over the Language Server Protocol |
-| `officecli-bin`            | Command-line tool for creating and editing Office documents              |
-| `peazip-bin`               | Cross-platform archive manager                                           |
-| `pnpm-bin`                 | Fast, disk space efficient package manager for Node.js                   |
-| `prettier-bin`             | Opinionated multi-language code formatter                                |
-| `rayburst-bin`             | Full-featured download manager                                           |
-| `sunshine-bin`             | Self-hosted game stream host for Moonlight                               |
-| `winapps`                  | Run Windows applications on GNU/Linux                                    |
-| `zellij`                   | Terminal workspace with batteries included                               |
-| `zellij-bin`               | Terminal workspace with batteries included                               |
+| Package                    | Description                                                      |
+| -------------------------- | ---------------------------------------------------------------- |
+| `agenote`                  | Cross-agent experience platform CLI                              |
+| `amber-pm`                 | Container-based package manager using fuse-overlayfs             |
+| `aria2-next`               | Maintained aria2 fork with bug fixes and modernized architecture |
+| `aria2-next-bin`           | Maintained aria2 fork with bug fixes and modernized architecture |
+| `biome-bin`                | Formatter and linter for JavaScript, TypeScript, CSS and JSON    |
+| `bun-bin`                  | All-in-one JavaScript runtime, package manager and bundler       |
+| `cargo-hua`                | Cargo fork with one shared, self-limiting build directory        |
+| `cc-switch-bin`            | All-in-One assistant for Claude Code, Codex & Gemini CLI         |
+| `disktree-bin`             | Treemap for finding and removing what fills your disk            |
+| `gh`                       | GitHub command-line tool                                         |
+| `git-credential-keepassxc` | Use KeePassXC as a command-line credential store                 |
+| `officecli-bin`            | Command-line tool for creating and editing Office documents      |
+| `peazip-bin`               | Cross-platform archive manager                                   |
+| `pnpm-bin`                 | Fast, disk space efficient package manager for Node.js           |
+| `prettier-bin`             | Opinionated multi-language code formatter                        |
+| `rayburst-bin`             | Full-featured download manager                                   |
+| `sunshine-bin`             | Self-hosted game stream host for Moonlight                       |
+| `winapps`                  | Run Windows applications on GNU/Linux                            |
+| `zellij`                   | Terminal workspace with batteries included                       |
+| `zellij-bin`               | Terminal workspace with batteries included                       |
 
 ### (jeans packages wuffs)
 
