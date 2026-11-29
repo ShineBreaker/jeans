@@ -105,18 +105,17 @@
              "/openjfx-" version "_linux-x64_bin-sdk.zip"))
        (sha256
         (base32 "16d1w8haw5mimrji7vpqg50g9hdn721jg68y10kil7c36ckyyc6h"))))
-    (build-system gnu-build-system)
+    (build-system binary-build-system)
     (arguments
      (list
+      #:unpack-method 'none
+      #:patchelf? #f
       #:tests? #f
       #:validate-runpath? #f
       #:strip-binaries? #f
-      #:modules '((guix build gnu-build-system)
-                  (guix build utils))
+      #:modules '((guix build utils))
       #:phases
-      #~(modify-phases %standard-phases
-          (delete 'configure)
-          (delete 'build)
+      #~(modify-phases (@ (jeans build binary) %standard-phases)
           (replace 'unpack
             (lambda _
               (invoke "unzip" #$source)))
@@ -163,18 +162,19 @@ for Linux x86_64, containing the JavaFX runtime libraries
              "/lr2oraja-0.8.8-endlessdream-linux-" version ".jar"))
        (sha256
         (base32 "13njyxgav869i4i0xrkk1iqgplvmp09dbx5ywz2m1hz1aniwq8sn"))))
-    (build-system gnu-build-system)
+    (build-system binary-build-system)
     (arguments
      (list
+      #:unpack-method 'none
+      #:install-plan #~'()
+      #:patchelf? #f
+      #:wrap? #f
       #:tests? #f
       #:validate-runpath? #f
       #:strip-binaries? #f
-      #:modules '((guix build gnu-build-system)
-                  (guix build utils))
+      #:modules '((guix build utils))
       #:phases
-      #~(modify-phases %standard-phases
-          (delete 'configure)
-          (delete 'build)
+      #~(modify-phases (@ (jeans build binary) %standard-phases)
           (delete 'unpack)
           (replace 'install
             (lambda _
@@ -927,6 +927,7 @@ them.")
       (build-system binary-build-system)
       (arguments
        (list
+        #:unpack-method 'gnu-unpack
         ;; 默认 install-plan 把解包目录（tar 里的 neomod/ 顶层）逐项装进
         ;; lib/neomod/，正是上游期望的同目录布局；patchelf 缺省扫整棵
         ;; lib/neomod，给其中每个 ELF 写 interpreter 与 RPATH。

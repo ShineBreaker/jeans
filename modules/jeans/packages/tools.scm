@@ -221,6 +221,7 @@
     (build-system binary-build-system)
     (arguments
      (list
+      #:unpack-method 'gnu-unpack
       #:install-plan
       #~'(("bin" "share/jdtls/bin")
           ("plugins" "share/jdtls/plugins")

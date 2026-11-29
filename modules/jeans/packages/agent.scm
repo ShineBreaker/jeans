@@ -60,59 +60,45 @@
   #:use-module ((nonguix licenses)
                 #:prefix license:))
 
-;;; NOTE: 三个 Electron phase helper 已有新家 (jeans build electron)
-;;; （builder 侧直调 procedure，shell 负载与此处逐行同形，staging 由 gexp
-;;; 工厂改为 #:key 直读）。此处三处 define 暂时保留，供未迁移包向后兼容；
-;;; 新包请用 electron-build-system，不再各写各的。
+;;; NOTE: 三个 helper 保留给尚未迁移到 electron-build-system 的包；实际逻辑
+;;; 由 (jeans build electron) 的 builder procedure 提供。
+
+(define (with-electron-build-module phase)
+  (with-imported-modules '((jeans build electron))
+    phase))
 
 (define (disable-electron-updater-phase application-directory)
-  #~(lambda _
-      ;; electron-updater treats "package-type" as permission to replace the
-      ;; application with a downloaded .deb; without it getAutoUpdater() falls
-      ;; back to AppImageUpdater, which stays inactive when $APPIMAGE is unset.
-      ;; app-update.yml is the provider manifest — dropping it too means no
-      ;; update config ships at all (applies to non-electron-build-system
-      ;; packages; electron-build-system's phase does the same).
-      (let ((resources (string-append #$output "/lib/" #$application-directory
-                                      "/resources")))
-        (for-each (lambda (file)
-                    (let ((path (string-append resources "/" file)))
-                      (when (file-exists? path)
-                        (delete-file path))))
-                  '("package-type" "app-update.yml")))))
+  (with-electron-build-module
+   #~(begin
+       (use-modules ((jeans build electron) #:prefix electron:))
+       (lambda* (#:key outputs #:allow-other-keys)
+         (electron:disable-electron-updater-phase
+          #:outputs outputs
+          #:application-directory #$application-directory)))))
 
 (define (prefer-electron-wayland-phase program)
-  #~(lambda _
-      (let ((wrapper (string-append #$output "/bin/" #$program)))
-        (substitute* wrapper
-          (("^exec -a ")
-           (string-append
-            "case \"${ELECTRON_OZONE_PLATFORM_HINT:-auto}\" in\n"
-            "  auto|wayland)\n"
-            "    if [ -n \"${WAYLAND_DISPLAY:-}\" ]; then\n"
-            "      set -- --ozone-platform=wayland "
-            "--enable-features=UseOzonePlatform,WaylandWindowDecorations "
-            "\"$@\"\n"
-            "    fi\n"
-            "    ;;\n"
-            "esac\n"
-            "exec -a "))))))
+  (with-electron-build-module
+   #~(begin
+       (use-modules ((jeans build electron) #:prefix electron:))
+       (lambda* (#:key outputs #:allow-other-keys)
+         (electron:prefer-electron-wayland-phase
+          #:outputs outputs
+          #:program #$program
+          #:wayland? 'inject-flags)))))
 
 ;; Variant for Electron apps whose own argv parser rejects Chromium's
 ;; --ozone-platform flags (Paseo): prefer Wayland by exporting Electron's
 ;; native ELECTRON_OZONE_PLATFORM_HINT instead of injecting flags.  Only
 ;; applied when the user has not chosen a platform themselves.
 (define (prefer-electron-wayland-hint-phase program)
-  #~(lambda _
-      (let ((wrapper (string-append #$output "/bin/" #$program)))
-        (substitute* wrapper
-          (("^exec -a ")
-           (string-append
-            "if [ -z \"${ELECTRON_OZONE_PLATFORM_HINT:-}\" ] "
-            "&& [ -n \"${WAYLAND_DISPLAY:-}\" ]; then\n"
-            "  export ELECTRON_OZONE_PLATFORM_HINT=wayland\n"
-            "fi\n"
-            "exec -a "))))))
+  (with-electron-build-module
+   #~(begin
+       (use-modules ((jeans build electron) #:prefix electron:))
+       (lambda* (#:key outputs #:allow-other-keys)
+         (electron:prefer-electron-wayland-hint-phase
+          #:outputs outputs
+          #:program #$program
+          #:wayland? 'hint-env)))))
 
 ;;; CodeWhale: multi-provider AI coding agent for the terminal (Rust).
 ;;;
@@ -482,14 +468,16 @@ installs Chromium and friends.")
                 (chmod dst #o755))))
           (add-after 'install 'patch-resource-paths
             (lambda _
-              ;; pi-manager 用固定 PATH 起 `bash -c`。Node 是用子进程 env 里的
-              ;; PATH 去 execvp 的，Guix 下 /usr/bin:/bin:/usr/local/bin 里没有
+              ;; pi-manager 用固定 PATH 起 `bash -c`。Node 使用子进程 env
+              ;; 里的 PATH 去 execvp，Guix 下 /usr/bin:/bin:/usr/local/bin 里没有
               ;; bash，spawn 直接 ENOENT，pi 会话根本起不来。
               (substitute*
                   (string-append #$output
                                  "/lib/cindy/resources/pi-manager/pi-manager.mjs")
                 (("PATH: \"/usr/bin:/bin:/usr/local/bin\",")
-                 "PATH: (process.env.PATH || \"\") + \":/usr/bin:/bin:/usr/local/bin\","))))
+                 (string-append
+                  "PATH: (process.env.PATH || \"\") + "
+                  "\":/usr/bin:/bin:/usr/local/bin\",")))))
           (add-after 'install 'patch-bootstrap-tdz
             (lambda _
               (invoke "python3" "-c" #$%cindy-bootstrap-tdz-patch
@@ -503,7 +491,8 @@ installs Chromium and friends.")
               (invoke "python3" #$%asar-guix-paths-script "cindy"
                       (string-append #$output
                                      "/lib/cindy/resources/app.asar"))))
-          (add-after 'patchelf 'install-bin
+          (add-after 'patchelf
+                     'install-bin
             (lambda _
               (let* ((out #$output)
                      (bin (string-append out "/bin"))
@@ -639,15 +628,13 @@ package installs the upstream prebuilt Linux binary.")
 ;;; NEEDED entries (readelf -d: libc/libm/libpthread/libdl/librt plus
 ;;; ld-linux-x86-64, max GLIBC_2.26 — all glibc).
 ;;;
-;;; bin/claude is a wrap-program wrapper for what upstream assumes from an FHS
-;;; system: USE_BUILTIN_RIPGREP=0 plus ripgrep/ps in PATH (the embedded rg and
-;;; node-tree-kill's `ps' are FHS binaries), bubblewrap+socat so `sandbox'
-;;; mode works, DISABLE_INSTALLATION_CHECKS to silence the native-installer
-;;; probe, and the system CA store instead of bun's bundled roots so
-;;; nss-certs (or a corporate MITM CA) is honoured.  Telemetry and the in-app
-;;; updater are switched off by the opt-out phases from (jeans telemetry);
-;;; FORCE_AUTOUPDATE_PLUGINS keeps plugin auto-update alive (plugin state is
-;;; user-owned, under ~/.claude) despite DISABLE_AUTOUPDATER.
+;;; bin/claude is a thin launcher for the real Bun ELF in
+;;; libexec/claude/claude.  It injects ripgrep, ps, bubblewrap and socat into
+;;; PATH, sets the FHS compatibility variables, and defaults SSL_CERT_DIR to
+;;; the nss-certs store while preserving a user-provided value.  Telemetry and
+;;; the in-app updater are switched off by the opt-out phases from
+;;; (jeans telemetry); FORCE_AUTOUPDATE_PLUGINS keeps plugin auto-update alive
+;;; (plugin state is user-owned, under ~/.claude) despite DISABLE_AUTOUPDATER.
 ;;;
 ;;; License evidence: LICENSE.md is "© Anthropic PBC. All rights reserved.
 ;;; Use is subject to Anthropic's Commercial Terms of Service" — closed
@@ -684,24 +671,44 @@ package installs the upstream prebuilt Linux binary.")
       (list
        #:unpack-method 'gnu-unpack
        #:install-plan
-       #~'(("claude" "bin/claude"))
-       ;; bun --compile self-locating binary: never patchelf, never strip.
+       #~'(("claude" "libexec/claude/claude"))
+       ;; bun --compile self-locating binary: never patchelf, never strip, and
+       ;; never wrap the ELF itself.  The launcher below execs this real file so
+       ;; /proc/self/exe still resolves to the Bun binary.
        #:patchelf? #f
-       #:wrap-plan
-       #~'(("bin/claude"
-            ("PATH" ":" prefix
-             (#$(file-append ripgrep "/bin")
-              #$(file-append procps "/bin")
-              #$(file-append bubblewrap "/bin")
-              #$(file-append socat "/bin")))))
+       #:wrap? #f
        #:phases
        #~(modify-phases %standard-phases
-           (add-after 'auto-update-opt-out 'native-install-env
-             (lambda _
-               (substitute* (string-append #$output "/bin/claude")
-                 (("^exec -a ")
-                  (string-append #$native-env "exec -a "))))))))
-     (inputs (list bash-minimal ripgrep procps bubblewrap socat))
+           (add-after 'install 'install-launcher
+             (lambda* (#:key inputs #:allow-other-keys)
+               (let* ((out #$output)
+                      (bin (string-append out "/bin"))
+                      (real (string-append out "/libexec/claude/claude"))
+                      (launcher (string-append bin "/claude"))
+                      (cert-dir (string-append
+                                 (assoc-ref inputs "nss-certs")
+                                 "/etc/ssl/certs"))
+                      (path (string-join
+                             (map (lambda (label)
+                                    (string-append (assoc-ref inputs label)
+                                                   "/bin"))
+                                  '("ripgrep" "procps" "bubblewrap" "socat"))
+                             ":")))
+                 (mkdir-p bin)
+                 (call-with-output-file launcher
+                   (lambda (port)
+                     (format port "#!~a/bin/bash~%"
+                             (assoc-ref inputs "bash-minimal"))
+                     (display #$native-env port)
+                     (let ((path-suffix (string-append "$" "{PATH:+:$"
+                                                        "PATH}")))
+                       (format port "export PATH=\"~a~a\"~%" path path-suffix))
+                     (format port
+                             "export SSL_CERT_DIR=\"${SSL_CERT_DIR:-~a}\"~%"
+                             cert-dir)
+                     (format port "exec \"~a\" \"$@\"~%" real)))
+                 (chmod launcher #o555)))))))
+     (inputs (list bash-minimal ripgrep procps bubblewrap socat nss-certs))
      (properties '((upstream-name . "claude")))
      (home-page "https://github.com/anthropics/claude-code")
      (synopsis "Anthropic's agentic coding tool that runs in the terminal")
@@ -2046,7 +2053,7 @@ Categories=Development;Utility;
 MimeType=x-scheme-handler/magpie;
 Terminal=false
 SEALED
-)
+);
 if [ \"$(cat \"$f\" 2>/dev/null)\" != \"$want\" ] || [ -w \"$f\" ]; then
   mkdir -p \"$d\" 2>/dev/null
   chmod u+w \"$f\" 2>/dev/null
@@ -2574,7 +2581,9 @@ required for the hosted features.")
               ("openssl" ,openssl)
               ("vulkan-loader" ,vulkan-loader)
               ("wayland" ,wayland)))
-    (properties '((upstream-name . "deepseek-harness-desktop") (release-tag-prefix . "^v")))
+    (properties
+     '((upstream-name . "deepseek-harness-desktop")
+       (release-tag-prefix . "^v")))
     (home-page "https://github.com/dsh-tauri/deepseek-harness-desktop")
     (synopsis "Desktop application for DeepSeek Harness")
     (description
@@ -2588,9 +2597,9 @@ distribution itself is downloaded on first launch.")
     (supported-systems '("x86_64-linux"))))
 
 ;;; Eta Host：Eta 的常驻宿主（MIT，0xfe-project/eta）。桌面端与移动端都只是
-;;; 客户端——agent loop、会话、插件与代码工作区都在宿主里跑，宿主对外提供
-;;; Web UI（默认 http://127.0.0.1:8787）与客户端协议，可以装在笔记本、服务器
-;;; 或容器里，多台设备连同一个宿主。
+;;; 客户端。agent loop、会话、插件与代码工作区都在宿主里跑，宿主对外
+;;; 提供 Web UI（默认 http://127.0.0.1:8787）与客户端协议，可以装在笔记本、
+;;; 服务器或容器里，多台设备连同一个宿主。
 ;;;
 ;;; 这是仓库的另一条发布线：`v*` 稳定 tag（asset eta-host-linux-x64，文件名不带
 ;;; 版本号，SHA256SUMS 与 eta-host.json 同发），与桌面线 `desktop-v*` 完全独立，

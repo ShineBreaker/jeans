@@ -6,10 +6,10 @@
 ;;;
 ;;; 本模块复用 (jeans build binary) 的 %standard-phases，只追加 Electron
 ;;; 专属 phase（顺序沿 opencode-desktop-bin 全链实证）：
-;;;   install -> disable-electron-updater -> patch-elf -> install-bin
-;;;     -> desktop -> icons -> wrap -> wrap-electron
-;;;     -> prefer-wayland / prefer-wayland-hint -> ensure-secret-service
-;;     -> telemetry-opt-out / auto-update-opt-out（基座 (jeans build
+;;;   install -> disable-electron-updater -> patchelf -> wrap
+;;;     -> wrap-electron -> prefer-wayland / prefer-wayland-hint
+;;;     -> ensure-secret-service
+;;;     -> telemetry-opt-out / auto-update-opt-out（基座 (jeans build
 ;;;        telemetry) 的两个 phase，在所有 wrapper 改写之后注入遥测与应用内
 ;;;        更新关闭变量）
 ;;;
@@ -17,12 +17,9 @@
 ;;; gcr-3（能定位到对应文件）才注入，不设 build-system 关键字（详见 phase
 ;;; 注释）。
 ;;;
-;;; 三个 phase 的 shell 负载与 (jeans packages agent) 的同名 helper
-;;; （disable-electron-updater-phase / prefer-electron-wayland-phase /
-;;; prefer-electron-wayland-hint-phase，见 agent.scm）逐行同形；唯一的改写是
-;;; staging：agent.scm 的是 host 侧 gexp 工厂（收值、吐 #~ phase），这里是
-;;; builder 侧直调 procedure（经 #:key 读值），因为 builder 内没有 gexp。
-;;; agent.scm 的三处 define 暂时保留（加注释指向此处），供未迁移包兼容。
+;;; 未迁移的 gnu-build-system 包仍可通过 agent.scm 的兼容 helper 使用这三个
+;;; phase；helper 把本模块导入 phase gexp 后直接调用下面的 builder procedure，
+;;; 因而不再复制 shell 负载。
 ;;;
 ;;; 参数（由 (jeans build-system electron) 的 lower 校验后透传）：
 ;;;   #:disable-updater?    布尔，默认 #t。#f 时 updater phase 直接 no-op。

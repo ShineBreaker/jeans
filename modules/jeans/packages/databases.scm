@@ -60,7 +60,7 @@
   #:use-module (gnu packages xdisorg)          ; pixman, libxkbcommon
   #:use-module (gnu packages xorg)             ; libx11, libxcb, ...
   #:use-module (jeans build-system binary)
-  #:use-module (jeans packages agent)          ; electron phase helpers
+  #:use-module (jeans build-system electron)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
@@ -515,6 +515,10 @@ administration and backup.")
 ;;; compositor-upscaled and blurry on fractionally scaled outputs
 ;;; (GDK_BACKEND=wayland renders crisply there, but the model canvas
 ;;; is X11-only upstream — see the patch-launchers phase).
+;;;
+;;; 跳过 electron-build-system 迁移：这个 Ubuntu .deb 需要私有的 ABI 兼容库、
+;;; soname symlink、启动器重定向和自定义 ldconfig 替代流程，通用 Electron phase
+;;; 无法表达这些顺序和 ABI 约束。
 (define-public mysql-workbench-community-classic-bin
   (package
     (name "mysql-workbench-community-classic-bin")
@@ -757,19 +761,22 @@ from the official Ubuntu .deb archives.")
              version "-linux-glibc2.28-x86_64.zip"))
        (sha256
         (base32 "0jmza1gv54hm43azgazvl3il9zs4g291hphpprssm91qyivdsb71"))))
-    (build-system gnu-build-system)
+    (build-system electron-build-system)
     (arguments
      (list
+      #:program "mysql-workbench"
+      #:app-dir "lib/mysql-workbench"
+      #:application-directory "mysql-workbench"
+      ;; The archive has several top-level directories.  Keep the ZIP root
+      ;; because the resource and icon paths below are relative to it.
+      #:unpack-method 'none
       #:tests? #f
       #:validate-runpath? #f
       #:strip-binaries? #f
-      #:modules '((guix build gnu-build-system)
-                  (guix build utils)
-                  (srfi srfi-26))
+      #:modules '((guix build utils)
+                  (srfi srfi-1))
       #:phases
-      #~(modify-phases %standard-phases
-          (delete 'configure)
-          (delete 'build)
+      #~(modify-phases (@ (jeans build electron) %standard-phases)
           (replace 'unpack
             (lambda _
               (invoke "unzip" #$source)))
@@ -778,8 +785,7 @@ from the official Ubuntu .deb archives.")
               (copy-recursively "." (string-append #$output
                                                    "/lib/mysql-workbench"))
               #t))
-          (add-after 'install 'disable-electron-updater
-            #$(disable-electron-updater-phase "mysql-workbench"))
+          (delete 'patchelf)
           (add-after 'disable-electron-updater 'patch-elf
             (lambda* (#:key inputs #:allow-other-keys)
               (let* ((ld.so (string-append #$(this-package-input "glibc")
@@ -803,7 +809,12 @@ from the official Ubuntu .deb archives.")
                                 "$ORIGIN/../../lib/mysqlsh")
                               (map (lambda (input)
                                      (string-append (cdr input) "/lib"))
-                                   inputs))
+                                   (filter (lambda (input)
+                                             (let ((lib (string-append
+                                                         (cdr input) "/lib")))
+                                               (and (file-exists? lib)
+                                                    (file-is-directory? lib))))
+                                           inputs)))
                              ":")))
                 (define (patch-elf file)
                   (when (elf-file? file)
@@ -839,31 +850,8 @@ from the official Ubuntu .deb archives.")
                                          "/share/icons/hicolor/128x128/apps")))
                 (mkdir-p icons)
                 (copy-file "resources/app/images/app-icon.png"
-                           (string-append icons "/mysql-workbench.png")))))
-          (add-after 'install-icons 'wrap-program
-            (lambda* (#:key inputs outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (lib (string-append out "/lib/mysql-workbench"))
-                     (mesa-lib (string-append (assoc-ref inputs "mesa") "/lib"))
-                     (nss-lib (string-append (assoc-ref inputs "nss")
-                                             "/lib/nss")))
-                (wrap-program (string-append out "/bin/mysql-workbench")
-                  `("LD_LIBRARY_PATH" prefix
-                    (,lib ,mesa-lib ,nss-lib))
-                  `("FONTCONFIG_FILE" =
-                    (,(string-append #$(this-package-input "fontconfig-minimal")
-                                     "/etc/fonts/fonts.conf")))
-                  ;; Bundled libcrypto looks for CAs in an Oracle-internal
-                  ;; OPENSSLDIR; mysqlsh's TLS connections need the Guix
-                  ;; CA store (hash directory layout, hence CERT_DIR).
-                  `("SSL_CERT_DIR" =
-                    (,(string-append #$(this-package-input "nss-certs")
-                                     "/etc/ssl/certs")))
-                  `("XDG_DATA_DIRS" prefix
-                    (,(string-append out "/share")))))))
-          (add-after 'wrap-program 'prefer-wayland
-            #$(prefer-electron-wayland-phase "mysql-workbench")))))
-    (native-inputs (list patchelf unzip))
+                           (string-append icons "/mysql-workbench.png"))))))))
+    (native-inputs (list unzip))
     (inputs `(("alsa-lib" ,alsa-lib)
               ("at-spi2-core" ,at-spi2-core)
               ("bash-minimal" ,bash-minimal)

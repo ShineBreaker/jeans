@@ -110,11 +110,7 @@ def check_update(handler):
     assert change["new_version"] == "1.5.0", change["new_version"]
     assert calls == [NEW_URL], calls
     assert change["extra_replacements"] == [
-        (
-            "https://conda.anaconda.org/conda-forge/linux-64/"
-            "ghostty-1.4.0-hc0dcdef_0.conda",
-            NEW_URL,
-        )
+        (package["uri_expr"], f'"{NEW_URL}"')
     ], change["extra_replacements"]
 
     from common.changes import apply_pending_updates

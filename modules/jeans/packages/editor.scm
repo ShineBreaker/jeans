@@ -715,9 +715,8 @@ other code intelligence for TypeScript and JavaScript files.")
                   ;; 主入口与 [Desktop Action NewWorkspace] 的 Exec 都换成
                   ;; 绝对路径；TryExec=zed 删掉（未装进 profile 时别隐藏入口）。
                   (("Exec=zed ") (string-append "Exec=" #$output "/bin/zed "))
-                  (("TryExec=zed\n") "")
+                  (("TryExec=zed\n") ""))
                   ;; Icon=zed 保持原名：icons 即按 zed.png 装在 hicolor 下。
-                  )
                 ;; Install the icons under upstream's "zed" name so icon
                 ;; themes and icon packs can resolve the desktop entry.
                 (copy-recursively "share/icons"

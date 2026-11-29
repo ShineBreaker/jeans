@@ -18,7 +18,7 @@ import common.http as http
 from common.changes import update_package_in_file
 from common.hashing import get_base32_from_guix_download
 from common.retry import RetryableError, with_retry
-from common.versions import compare_versions
+from common.versions import compare_versions, construct_download_url_from_uri
 
 # 包名 → (anaconda owner, 包名, conda subdir)
 CONDA_PACKAGES = {
@@ -80,13 +80,20 @@ def update_conda_bin(
     ):
         raise RetryableError("无法计算 conda 资产 base32")
 
-    old_url_match = re.search(r'"([^"]+\.conda)"', package["uri_expr"] or "")
-    if not old_url_match:
+    old_url = construct_download_url_from_uri(
+        package["uri_expr"] or "", package["version"]
+    )
+    if not old_url or not old_url.endswith(".conda"):
         raise RetryableError("包定义里找不到 conda 资产 URL")
-    old_url = old_url_match.group(1)
+
+    uri_expr = package["uri_expr"] or ""
+    if uri_expr.lstrip().startswith("("):
+        old_fragment, new_fragment = uri_expr, f'"{url}"'
+    else:
+        old_fragment, new_fragment = old_url, url
 
     change = update_package_in_file(scm_file, package, version, base32)
     if not change:
         return None
-    change["extra_replacements"] = [(old_url, url)]
+    change["extra_replacements"] = [(old_fragment, new_fragment)]
     return change
