@@ -22,18 +22,23 @@
 ;; leaves it as the script's unused return value, always exiting 0), so
 ;; e.g. neomacsclient used as $EDITOR reports failures to its caller.
 ;;
-;; Unlike the Rosenthal original there is deliberately no shepherd
-;; daemon extension: Neomacs' daemon mode is still experimental
-;; upstream (verified against 0.0.16):
+;; Unlike the Rosenthal original, the daemon is named.  Upstream 0.0.20
+;; gave `--fg-daemon=NAME' a GNU-compatible lifecycle (socket, orderly
+;; shutdown on TERM/HUP) and made daemon start-up headless-safe, but the
+;; unnamed daemon still binds $XDG_RUNTIME_DIR/emacs/server, the same
+;; socket a GNU Emacs daemon uses.  The named daemon binds
+;; emacs/neomacs instead, so both can coexist (verified against 0.0.21).
 ;;
-;;   * `--fg-daemon=NAME' never creates its server socket;
-;;   * the unnamed daemon binds $XDG_RUNTIME_DIR/emacs/server, the same
-;;     socket a GNU Emacs daemon uses, so the two cannot coexist;
-;;   * daemon start-up builds the GUI event loop right away and dies
-;;     without a live Wayland/X11 compositor, racing shepherd's
-;;     login-time start.
+;; A daemon inherits the display available when it starts; one started
+;; without a display cannot open its first graphical connection later
+;; (upstream limitation as of 0.0.21).  The service therefore should be
+;; given 'graphical-session in its shepherd-requirement: niri has
+;; already pushed WAYLAND_DISPLAY/DISPLAY into the Shepherd environment
+;; with `herd set-environment' by the time that service is up.
 ;;
-;; Revisit once upstream daemon mode matures.
+;; The wrapper points neomacsclient at the named daemon through
+;; EMACS_SOCKET_NAME, since the client's unnamed default would reach for
+;; GNU's `server' socket.
 
 (define-module (jeans home services emacs-xyz)
   ;; Utilities
@@ -48,6 +53,7 @@
   #:use-module (gnu services configuration)
   ;; Guix Home - services
   #:use-module (gnu home services)
+  #:use-module (gnu home services shepherd)
   ;; Guix build systems
   #:use-module (guix build-system trivial)
   ;; Jeans packages
@@ -71,7 +77,13 @@ of Emacs Lisp extensions to install alongside Neomacs.  Extensions
 byte-compiled by GNU Emacs load fine (Neomacs reads standard .elc); the
 @code{site-start.el} shipped by @code{neomacs-bin} picks up their
 versioned @file{share/emacs/site-lisp} directories through
-@code{EMACSLOADPATH}."))
+@code{EMACSLOADPATH}.")
+  (shepherd-requirement
+   (list-of-symbols '())
+   "List of Shepherd services that must be started before the Neomacs
+daemon.  Include @code{'graphical-session} to let the daemon inherit the
+session's display; a daemon started without one cannot open graphical
+frames later."))
 
 ;;;
 ;;; Wrapper package.
@@ -118,16 +130,23 @@ versioned @file{share/emacs/site-lisp} directories through
                         (list profile)))
                       (match (command-line)
                         ((cmd . args)
-                         (let ((status
-                                (apply system*
-                                       (string-append profile "/bin/"
-                                                      (basename cmd))
-                                       args)))
-                           (exit (cond
-                                  ((status:exit-val status))
-                                  ((status:term-sig status)
-                                   => (lambda (sig) (+ 128 sig)))
-                                  (else 1))))))))))))
+                         (let ((entry (basename cmd)))
+                           ;; The daemon is named to coexist with GNU
+                           ;; Emacs (see the header); keep the client's
+                           ;; default endpoint in sync, but never
+                           ;; override an explicit choice.
+                           (when (and (string=? entry "neomacsclient")
+                                      (not (getenv "EMACS_SOCKET_NAME")))
+                             (setenv "EMACS_SOCKET_NAME" "neomacs"))
+                           (let ((status
+                                  (apply system*
+                                         (string-append profile "/bin/" entry)
+                                         args)))
+                             (exit (cond
+                                    ((status:exit-val status))
+                                    ((status:term-sig status)
+                                     => (lambda (sig) (+ 128 sig)))
+                                    (else 1)))))))))))))
       (package
         (inherit neomacs)
         (name "neomacs-wrapper")
@@ -178,6 +197,34 @@ versioned @file{share/emacs/site-lisp} directories through
         (outputs '("out"))))))
 
 ;;;
+;;; Shepherd service.
+;;;
+
+(define (home-neomacs-shepherd config)
+  (match-record config <home-neomacs-configuration>
+      (shepherd-requirement)
+    (let ((neomacs (home-neomacs-package config)))
+      (list (shepherd-service
+              (documentation "Run the Neomacs daemon.")
+              (provision '(neomacs-daemon))
+              (requirement shepherd-requirement)
+              (modules '((shepherd support)))
+              (start
+               #~(lambda args
+                   ((make-forkexec-constructor
+                     (list #$(file-append neomacs "/bin/neomacs")
+                           "--fg-daemon=neomacs")
+                     #:log-file (in-vicinity %user-log-dir
+                                             "neomacs-daemon.log")
+                     ;; Inherit the environment pushed into Shepherd by
+                     ;; `herd set-environment' after graphical-session;
+                     ;; the daemon cannot open a display it did not
+                     ;; inherit at start-up.
+                     #:environment-variables (environ))
+                    args)))
+              (stop #~(make-kill-destructor)))))))
+
+;;;
 ;;; Service type.
 ;;;
 
@@ -186,7 +233,9 @@ versioned @file{share/emacs/site-lisp} directories through
     (name 'home-neomacs)
     (extensions
      (list (service-extension home-profile-service-type
-                              (compose list home-neomacs-package))))
+                              (compose list home-neomacs-package))
+           (service-extension home-shepherd-service-type
+                              home-neomacs-shepherd)))
     (default-value (home-neomacs-configuration))
     (description "Install Neomacs, together with the Emacs Lisp extensions
-of the configured manifest, into the home profile.")))
+of the configured manifest, into the home profile, and run its daemon.")))
