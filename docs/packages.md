@@ -119,11 +119,66 @@
 
 ### (jeans packages fonts)
 
-| Package                  | Description                                               |
-| ------------------------ | --------------------------------------------------------- |
-| `font-maple-font-nf-cn`  | Rounded monospace font with ligatures and Nerd Font icons |
-| `font-misans`            | Font family for Xiaomi HyperOS                            |
-| `font-nerd-font-iosevka` | Iosevka font patched with Nerd Font icons                 |
+| Package                                 | Description                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| `font-maple-font-nf-cn`                 | Rounded monospace font with ligatures and Nerd Font icons                 |
+| `font-misans`                           | Font family for Xiaomi HyperOS                                            |
+| `font-nerd-font-iosevka`                | Iosevka font patched with Nerd Font icons                                 |
+| `font-sarasa-gothic-nerd`               | Sarasa Gothic fonts patched with Nerd Font icons (all styles and regions) |
+| `font-sarasa-gothic-nerd-cl`            | Sarasa Gothic fonts patched with Nerd Font icons (Classical region)       |
+| `font-sarasa-gothic-nerd-fixed-cl`      | Sarasa Fixed CL font patched with Nerd Font icons                         |
+| `font-sarasa-gothic-nerd-fixed-hc`      | Sarasa Fixed HC font patched with Nerd Font icons                         |
+| `font-sarasa-gothic-nerd-fixed-j`       | Sarasa Fixed J font patched with Nerd Font icons                          |
+| `font-sarasa-gothic-nerd-fixed-k`       | Sarasa Fixed K font patched with Nerd Font icons                          |
+| `font-sarasa-gothic-nerd-fixed-sc`      | Sarasa Fixed SC font patched with Nerd Font icons                         |
+| `font-sarasa-gothic-nerd-fixed-slab-cl` | Sarasa Fixed Slab CL font patched with Nerd Font icons                    |
+| `font-sarasa-gothic-nerd-fixed-slab-hc` | Sarasa Fixed Slab HC font patched with Nerd Font icons                    |
+| `font-sarasa-gothic-nerd-fixed-slab-j`  | Sarasa Fixed Slab J font patched with Nerd Font icons                     |
+| `font-sarasa-gothic-nerd-fixed-slab-k`  | Sarasa Fixed Slab K font patched with Nerd Font icons                     |
+| `font-sarasa-gothic-nerd-fixed-slab-sc` | Sarasa Fixed Slab SC font patched with Nerd Font icons                    |
+| `font-sarasa-gothic-nerd-fixed-slab-tc` | Sarasa Fixed Slab TC font patched with Nerd Font icons                    |
+| `font-sarasa-gothic-nerd-fixed-tc`      | Sarasa Fixed TC font patched with Nerd Font icons                         |
+| `font-sarasa-gothic-nerd-gothic-cl`     | Sarasa Gothic CL font patched with Nerd Font icons                        |
+| `font-sarasa-gothic-nerd-gothic-hc`     | Sarasa Gothic HC font patched with Nerd Font icons                        |
+| `font-sarasa-gothic-nerd-gothic-j`      | Sarasa Gothic J font patched with Nerd Font icons                         |
+| `font-sarasa-gothic-nerd-gothic-k`      | Sarasa Gothic K font patched with Nerd Font icons                         |
+| `font-sarasa-gothic-nerd-gothic-sc`     | Sarasa Gothic SC font patched with Nerd Font icons                        |
+| `font-sarasa-gothic-nerd-gothic-tc`     | Sarasa Gothic TC font patched with Nerd Font icons                        |
+| `font-sarasa-gothic-nerd-hc`            | Sarasa Gothic fonts patched with Nerd Font icons (Hong Kong region)       |
+| `font-sarasa-gothic-nerd-j`             | Sarasa Gothic fonts patched with Nerd Font icons (Japanese region)        |
+| `font-sarasa-gothic-nerd-k`             | Sarasa Gothic fonts patched with Nerd Font icons (Korean region)          |
+| `font-sarasa-gothic-nerd-mono-cl`       | Sarasa Mono CL font patched with Nerd Font icons                          |
+| `font-sarasa-gothic-nerd-mono-hc`       | Sarasa Mono HC font patched with Nerd Font icons                          |
+| `font-sarasa-gothic-nerd-mono-j`        | Sarasa Mono J font patched with Nerd Font icons                           |
+| `font-sarasa-gothic-nerd-mono-k`        | Sarasa Mono K font patched with Nerd Font icons                           |
+| `font-sarasa-gothic-nerd-mono-sc`       | Sarasa Mono SC font patched with Nerd Font icons                          |
+| `font-sarasa-gothic-nerd-mono-slab-cl`  | Sarasa Mono Slab CL font patched with Nerd Font icons                     |
+| `font-sarasa-gothic-nerd-mono-slab-hc`  | Sarasa Mono Slab HC font patched with Nerd Font icons                     |
+| `font-sarasa-gothic-nerd-mono-slab-j`   | Sarasa Mono Slab J font patched with Nerd Font icons                      |
+| `font-sarasa-gothic-nerd-mono-slab-k`   | Sarasa Mono Slab K font patched with Nerd Font icons                      |
+| `font-sarasa-gothic-nerd-mono-slab-sc`  | Sarasa Mono Slab SC font patched with Nerd Font icons                     |
+| `font-sarasa-gothic-nerd-mono-slab-tc`  | Sarasa Mono Slab TC font patched with Nerd Font icons                     |
+| `font-sarasa-gothic-nerd-mono-tc`       | Sarasa Mono TC font patched with Nerd Font icons                          |
+| `font-sarasa-gothic-nerd-sc`            | Sarasa Gothic fonts patched with Nerd Font icons (Simplified Chinese)     |
+| `font-sarasa-gothic-nerd-tc`            | Sarasa Gothic fonts patched with Nerd Font icons (Traditional Chinese)    |
+| `font-sarasa-gothic-nerd-term-cl`       | Sarasa Term CL font patched with Nerd Font icons                          |
+| `font-sarasa-gothic-nerd-term-hc`       | Sarasa Term HC font patched with Nerd Font icons                          |
+| `font-sarasa-gothic-nerd-term-j`        | Sarasa Term J font patched with Nerd Font icons                           |
+| `font-sarasa-gothic-nerd-term-k`        | Sarasa Term K font patched with Nerd Font icons                           |
+| `font-sarasa-gothic-nerd-term-sc`       | Sarasa Term SC font patched with Nerd Font icons                          |
+| `font-sarasa-gothic-nerd-term-slab-cl`  | Sarasa Term Slab CL font patched with Nerd Font icons                     |
+| `font-sarasa-gothic-nerd-term-slab-hc`  | Sarasa Term Slab HC font patched with Nerd Font icons                     |
+| `font-sarasa-gothic-nerd-term-slab-j`   | Sarasa Term Slab J font patched with Nerd Font icons                      |
+| `font-sarasa-gothic-nerd-term-slab-k`   | Sarasa Term Slab K font patched with Nerd Font icons                      |
+| `font-sarasa-gothic-nerd-term-slab-sc`  | Sarasa Term Slab SC font patched with Nerd Font icons                     |
+| `font-sarasa-gothic-nerd-term-slab-tc`  | Sarasa Term Slab TC font patched with Nerd Font icons                     |
+| `font-sarasa-gothic-nerd-term-tc`       | Sarasa Term TC font patched with Nerd Font icons                          |
+| `font-sarasa-gothic-nerd-ui-cl`         | Sarasa Ui CL font patched with Nerd Font icons                            |
+| `font-sarasa-gothic-nerd-ui-hc`         | Sarasa Ui HC font patched with Nerd Font icons                            |
+| `font-sarasa-gothic-nerd-ui-j`          | Sarasa Ui J font patched with Nerd Font icons                             |
+| `font-sarasa-gothic-nerd-ui-k`          | Sarasa Ui K font patched with Nerd Font icons                             |
+| `font-sarasa-gothic-nerd-ui-sc`         | Sarasa Ui SC font patched with Nerd Font icons                            |
+| `font-sarasa-gothic-nerd-ui-tc`         | Sarasa Ui TC font patched with Nerd Font icons                            |
 
 ### (jeans packages games)
 

@@ -261,8 +261,17 @@ def apply_pending_updates(pending: List[Dict[str, Any]]) -> bool:
             # 模块级 define 替换（如 %libfprint-version）：这类定义在包块
             # 外面，必须在所有包块区间处理完后按整文件替换——放进上面的
             # 循环会改变文件长度，让后续包块的 start_pos/end_pos 错位。
+            # 同一替换对去重：多个包共享同一条模块级 define 时（sarasa nerd
+            # fonts 48 个叶包共享 %sarasa-nerd-version），每个 change 都挂
+            # 同一对，第一轮 subn 消耗旧文本后其余必然 n_sub=0 误判失败；
+            # 去重后每对只应用一次，--only 任意子集重放也不会漏挂。
+            seen_replacements = set()
             for change in changes:
                 for old_frag, new_frag in change.get("module_replacements", []):
+                    pair_key = (old_frag, new_frag)
+                    if pair_key in seen_replacements:
+                        continue
+                    seen_replacements.add(pair_key)
                     replaced, n_sub = re.subn(
                         re.escape(old_frag),
                         lambda _m, value=new_frag: value,

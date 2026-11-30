@@ -22,6 +22,7 @@ from handlers.temurin_bin import (
 )
 from handlers.mysql_workbench_bin import update_mysql_workbench_bin
 from handlers.prettier_bin import update_npm_package, update_prettier_bin
+from handlers.sarasa_nerd_fonts import LEAF_RE, update_sarasa_nerd_font
 from handlers.qoder_cn import update_qoder_cn
 from handlers.workbuddy_cn import update_workbuddy_cn
 from handlers.zcode import update_zcode
@@ -50,3 +51,11 @@ SPECIAL_UPDATERS: Dict[str, Callable[[Dict[str, Any], Dict[str, Any], Path], Opt
     "ghostty-bin": update_conda_bin,
     "imgui-docking": update_imgui_docking,
 }
+
+# font-sarasa-gothic-nerd-<style>-<region> 48 个叶包：guix refresh 与通用
+# Python 路径都认不了构造器形式，统一走专用 updater（见 handler 文件头注释）。
+for _style in ("gothic", "ui", "mono", "term", "fixed",
+               "mono-slab", "term-slab", "fixed-slab"):
+    for _region in ("cl", "hc", "j", "k", "sc", "tc"):
+        SPECIAL_UPDATERS[f"font-sarasa-gothic-nerd-{_style}-{_region}"] = \
+            update_sarasa_nerd_font

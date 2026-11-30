@@ -88,6 +88,8 @@ GUIX_GITHUB_TOKEN="$(gh auth token)" guix refresh -L modules -L /tmp/nonguix <pa
 - **refresh URL 重建失败的边缘 case**：reasonix-studio-bin（`studio-v` 前缀 + 资产文件名无版本号）
 - 这些包的 tag_prefix / pre-release 规则保留在 `config.json`，不写入 properties。
 
+- **构造器/宏生成的包**：`guix refresh` 写盘依赖 `package-field-location`，它用 syntax-case 只匹配文件里以 `package`/`package-inherit` 开头的字面表达式（guix/packages.scm `field-value-location`）。`(define-public x (make-foo ...))` 这种构造器调用永远没有 version 字段位置，refresh 报 "no `version' field in source; skipping" 静默跳过；宏展开同病（展开结果无源位置信息）。这类包必须写 `SPECIAL_UPDATERS` 专用处理器解析构造器实参，并把包名登记进 `refresh_exclude` 自我文档化；`upstream-name` 不要设——识别了也写不了盘，不设反而让 dry-run 静默。实证与完整模式：`font-sarasa-gothic-nerd-*`（48 个叶包共享 `%sarasa-nerd-version` 模块级变量，版本改写走 `module_replacements`，hash 走块内 `extra_replacements`，处理器 `handlers/sarasa_nerd_fonts.py`）。
+
 github updater 还有几个静默盲区（不报错、就是不识别），命中任一条就直接走 Python 兜底，不要在 properties 上浪费时间：
 
 - **非数字开头的 tag 系列**：`nightly-20260831` 这类 tag 不被当作版本（lem-next-bin，由 SPECIAL_UPDATERS 的 nightly 处理器接管，正则锁定 `nightly-YYYYMMDD-HHMM` 日期 tag）。
