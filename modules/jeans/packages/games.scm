@@ -1110,7 +1110,7 @@ through its @code{realmc} binding layer.")
 (define-public lzsync
   (package
     (name "lzsync")
-    (version "1.2.0")
+    (version "1.5.1")
     (source
      (origin
        (method git-fetch)
@@ -1119,7 +1119,7 @@ through its @code{realmc} binding layer.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1zxvvqgc7v75xjlk9dr29n4qnfggqpyxszmsskfb1pxlm5y3x5v4"))))
+        (base32 "0w3w469d8qdqywjih7w9y3rk8b7pmy2sah67cc5704vpsnxp068h"))))
     (build-system go-build-system)
       (arguments
        (list
