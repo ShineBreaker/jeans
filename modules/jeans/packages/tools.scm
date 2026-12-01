@@ -165,7 +165,7 @@
 (define-public aria2-next-bin
   (package
     (name "aria2-next-bin")
-    (version "3.1.2")
+    (version "3.1.3")
     (source
      (origin
        (method url-fetch)
@@ -174,7 +174,7 @@
              "v" version "/aria2-next-" version "-linux-x86_64"))
        (file-name "aria2-next")
        (sha256
-        (base32 "1dwqmfvlanlpwpl3drhs1agyxy8qlwyy1ss8jwdmd8l0ba9k6zkg"))))
+        (base32 "1khnhq443pfcjhs2z9v6dgdc47kkgxxs52j7b6x1wl2g5xz4d1v4"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -221,7 +221,7 @@ prebuilt binary release.")
 (define-public aria2-next
   (package
     (name "aria2-next")
-    (version "3.1.2")
+    (version "3.1.3")
     (source
      (origin
        (method git-fetch)
@@ -230,7 +230,7 @@ prebuilt binary release.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0bnn49xldmx5z51qgshh0f367dpw4c26ys1ki4san3jms7rv3pf6"))
+        (base32 "136n7mhzbikb0fyw4yli3d48fkknp59xwafydmbc3v8vxbcirql3"))
        (modules '((guix build utils)))
        (snippet
         #~(begin
@@ -613,8 +613,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "05c0cb4bf01b7201ae9c6a5a8a3559366584b02d")
-        (revision "5"))
+  (let ((commit "d005f90cdf2610200bb623b4cb418769c5c6f64a")
+        (revision "6"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -626,7 +626,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1y16rf1hh7vsidhyxapagfbdwhvfrd765rcywdpizjzpiaisfd67"))))
+          (base32 "1pg8dzb6lwzyasidfqq019hlg5znkz9881sxwnkmj4p5g98088vc"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -1032,7 +1032,7 @@ prebuilt binary.")
 (define-public pnpm-bin
   (package
     (name "pnpm-bin")
-    (version "12.24.0")
+    (version "12.25.1")
     (source
       (origin
         (method url-fetch)
@@ -1040,7 +1040,7 @@ prebuilt binary.")
               "https://github.com/pnpm/pnpm/releases/download/v"
               version "/pnpm-linux-x64.tar.gz"))
         (sha256
-          (base32 "11a56yz5rf0m7qh1c0zgwscv45sl4bg4m6hxy6f4ryq3a8g04rqw"))))
+          (base32 "08vppgyyaig73cg0wjcmpnsx16p3ivb2ha4c1pq7zvfviblra11r"))))
     (build-system binary-build-system)
     (arguments
      (list

@@ -65,7 +65,7 @@
 (define-public lem-next-bin
   (package
     (name "lem-next-bin")
-    (version "20261128-0641")
+    (version "20261129-0602")
     (source
      (origin
        (method url-fetch)
@@ -73,7 +73,7 @@
              "https://github.com/lem-project/lem/releases/download/"
              "nightly-latest/Lem-x86_64.AppImage"))
        (sha256
-        (base32 "0xb4jslwslk9fjsllgdfmr6nj4c9cy2d887fg6r2bsw1j7r1sjxk"))))
+        (base32 "0p0bl2cimx5r0vlwi5nccbiif34k0kmnyp3zh6k5nigvhmpxx44p"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -214,8 +214,8 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
 ;;; e.g. tree-sitter-json and point LD_LIBRARY_PATH at its lib/ to
 ;;; enable syntax highlighting for that language.
 (define-public lem-next
-  (let ((commit "18e91fe804e2860548804bf2931ec37854b0cf03")
-        (revision "21"))
+  (let ((commit "bd85625905425e235eed0fe74b507635a72d0467")
+        (revision "22"))
     (package
       (inherit lem)
       (name "lem-next")
@@ -228,7 +228,7 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "14jm46xk8jkjxfifnhs5mdzxfp7qv7bg0z3lxj8bgwfryf50fxq8"))
+          (base32 "0fqnl6i3srgb0rkhwi87qd1wsnvdyzkad5v3m4j2dg2bcw82vfxg"))
          (patches
           (map canonicalize-path
                (search-patches
@@ -375,7 +375,7 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
 (define-public fresh-editor-bin
   (package
     (name "fresh-editor-bin")
-    (version "0.5.9")
+    (version "0.5.10")
     (source
      (origin
        (method url-fetch)
@@ -383,7 +383,7 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
              "https://github.com/sinelaw/fresh/releases/download/"
              "v" version "/fresh-editor_" version "-1_amd64.deb"))
        (sha256
-        (base32 "1zkydpjbm523bpz1yvlc716cbkln43d1cg93wfyfyfx89cs6g0sb"))))
+        (base32 "0a3jrjx423wsa02yp8sq3v0lasqgdz89axd6jfgypr95hggk62ab"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -954,7 +954,7 @@ interpreter embedded as its scripting and event engine.")
 (define-public openidea-bin
   (package
     (name "openidea-bin")
-    (version "0.1.55")
+    (version "0.1.56")
     (source
      (origin
        (method url-fetch)
@@ -962,7 +962,7 @@ interpreter embedded as its scripting and event engine.")
              "https://github.com/l0ng-ai/openidea/releases/download/v"
              version "/OpenIDEA_" version "_amd64.deb"))
        (sha256
-        (base32 "07imfm6sjm96a7mbz0zgpc758jnc3kxnajxp2gn9cacyb45v9w4b"))))
+        (base32 "083yva6h9mx73vb3p2jqf9g94jvy500q4cb0f7pidgyb6w0kkb3m"))))
     (build-system binary-build-system)
     (arguments
      (list

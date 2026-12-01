@@ -630,7 +630,7 @@ desktop through a Wayland layer shell and a QtQuick interface.")
 (define-public open-wallpaper-engine-bin
   (package
     (name "open-wallpaper-engine-bin")
-    (version "0.4.1")
+    (version "0.4.2")
     (source
      (origin
        (method url-fetch)
@@ -643,7 +643,7 @@ desktop through a Wayland layer shell and a QtQuick interface.")
              "/open-wallpaper-engine-" version
              "-linux-x86_64.zip"))
        (sha256
-        (base32 "1qxw79fql62457c9c02xbw6xlpv3cps0h6vybnk1mwlw7wigxbbl"))))
+        (base32 "09z2k3l99v8y6xklf70451hcxw81cjqad5ndvdi2v482w1lj8fcw"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1011,7 +1011,7 @@ renderer relies on the upstream Chromium binary distribution.")
 (define-public msime-bin
   (package
     (name "msime-bin")
-    (version "0.17.0")
+    (version "0.18.1")
     (source
      (origin
        (method url-fetch)
@@ -1020,7 +1020,7 @@ renderer relies on the upstream Chromium binary distribution.")
              "linux-v" version "/msime-linux-" version
              "-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "1swycyl9mxbbh2hx1yabymh7jkahfy8m3rvdfbzi5v5bs5617ajv"))))
+        (base32 "1kl8asl59xzss627an9y5pywqld079zm9ih2v6dqnyhqav0smacd"))))
     (build-system binary-build-system)
     (arguments
      (list
