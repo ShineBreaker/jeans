@@ -11348,6 +11348,35 @@
                 "1m9zhn7hxx8xkn16833cd6634z6l045rf72sr8zq453wi057d873"))
 
 
+(define rust-axum-0.8.9
+  (crate-source "axum" "0.8.9"
+                "146df5x8dhczm1sp939gr3839220wl6rxc1k65bzc450z72ridii"))
+
+(define rust-http-body-util-0.1.5
+  (crate-source "http-body-util" "0.1.5"
+                "07773iilap808wjp6vywlq15zkgwnswqzrv270zxvg2z9biry5i3"))
+
+(define rust-hyper-1.13.0
+  (crate-source "hyper" "1.13.0"
+                "1wz8fb81xn3b6slcisrjrp46iixs51qmc07yrfzcdx2db3snz712"))
+
+(define rust-hyper-util-0.1.21
+  (crate-source "hyper-util" "0.1.21"
+                "1zwbrhqr9js6r7db3zd8bsmm6ys1i0abgkc7lyw2d4jgd2b3vh6x"))
+
+(define rust-mime-0.3.18
+  (crate-source "mime" "0.3.18"
+                "18dzfqp5gaza7lg8qqpq1xh83zw79b1al3zryaacy5w1krd8z16m"))
+
+(define rust-serde-path-to-error-0.1.20
+  (crate-source "serde_path_to_error" "0.1.20"
+                "0mxls44p2ycmnxh03zpnlxxygq42w61ws7ir7r0ba6rp5s1gza8h"))
+
+(define rust-zip-9.0.5
+  (crate-source "zip" "9.0.5"
+                "07m1h3sqmaxkpxwjqfsqsa5az4x1jsrhb0ds0i1b1lr9lrnrf13f"))
+
+
 (define ssss-separator 'end-of-crates)
 
 ;;;
@@ -12866,6 +12895,8 @@
                                                 rust-atomic-0.6.1
                                                 rust-atomic-waker-1.1.2
                                                 rust-autocfg-1.5.0
+                                                rust-axum-0.8.9
+                                                rust-axum-core-0.5.6
                                                 rust-base64-0.22.1
                                                 rust-bincode-1.3.3
                                                 rust-bindgen-0.72.1
@@ -12993,6 +13024,7 @@
                                                 rust-foreign-types-0.5.0
                                                 rust-foreign-types-macros-0.2.3
                                                 rust-foreign-types-shared-0.3.1
+                                                rust-form-urlencoded-1.2.3
                                                 rust-funty-2.0.0
                                                 rust-futures-channel-0.3.32
                                                 rust-futures-core-0.3.32
@@ -13038,9 +13070,13 @@
                                                 rust-hexf-parse-0.2.1
                                                 rust-home-0.5.12
                                                 rust-http-1.4.0
+                                                rust-http-body-1.1.0
+                                                rust-http-body-util-0.1.5
                                                 rust-httparse-1.10.1
                                                 rust-httpdate-1.0.3
                                                 rust-hybrid-array-0.4.11
+                                                rust-hyper-1.13.0
+                                                rust-hyper-util-0.1.21
                                                 rust-iana-time-zone-0.1.65
                                                 rust-iana-time-zone-haiku-0.1.2
                                                 rust-id-arena-2.3.0
@@ -13098,11 +13134,13 @@
                                                 rust-mac-address-1.1.8
                                                 rust-malloc-buf-0.0.6
                                                 rust-matchers-0.2.0
+                                                rust-matchit-0.8.4
                                                 rust-memchr-2.8.0
                                                 rust-memmap2-0.9.10
                                                 rust-memmem-0.1.1
                                                 rust-memoffset-0.9.1
                                                 rust-metal-0.33.0
+                                                rust-mime-0.3.18
                                                 rust-minimal-lexical-0.2.1
                                                 rust-miniz-oxide-0.8.9
                                                 rust-mio-1.2.0
@@ -13120,6 +13158,7 @@
                                                 rust-nonmax-0.5.5
                                                 rust-notify-8.2.0
                                                 rust-notify-types-2.1.0
+                                                rust-ntapi-0.4.3
                                                 rust-nu-ansi-term-0.50.3
                                                 rust-num-bigint-0.4.6
                                                 rust-num-conv-0.2.1
@@ -13308,9 +13347,11 @@
                                                 rust-serde-derive-1.0.228
                                                 rust-serde-derive-internals-0.29.1
                                                 rust-serde-json-1.0.149
+                                                rust-serde-path-to-error-0.1.20
                                                 rust-serde-repr-0.1.20
                                                 rust-serde-spanned-0.6.9
                                                 rust-serde-spanned-1.1.1
+                                                rust-serde-urlencoded-0.7.1
                                                 rust-serial2-0.2.36
                                                 rust-sha1-0.11.0
                                                 rust-sha2-0.10.9
@@ -13346,7 +13387,9 @@
                                                 rust-sw-composite-0.7.16
                                                 rust-syn-1.0.109
                                                 rust-syn-2.0.117
+                                                rust-sync-wrapper-1.0.2
                                                 rust-syntect-5.3.0
+                                                rust-sysinfo-0.33.1
                                                 rust-system-deps-6.2.2
                                                 rust-tap-1.0.1
                                                 rust-tar-0.4.46
@@ -13381,6 +13424,9 @@
                                                 rust-toml-parser-1.1.2+spec-1.1.0
                                                 rust-toml-write-0.1.2
                                                 rust-toml-writer-1.1.1+spec-1.1.0
+                                                rust-tower-0.5.3
+                                                rust-tower-layer-0.3.3
+                                                rust-tower-service-0.3.3
                                                 rust-tracing-0.1.44
                                                 rust-tracing-attributes-0.1.31
                                                 rust-tracing-core-0.1.36
@@ -13551,7 +13597,7 @@
                                                 rust-zerocopy-0.8.48
                                                 rust-zerocopy-derive-0.8.48
                                                 rust-zeroize-1.8.2
-                                                rust-zip-9.0.3
+                                                rust-zip-9.0.5
                                                 rust-zlib-rs-0.6.8
                                                 rust-zmij-1.0.21
                                                 rust-zopfli-0.8.3))

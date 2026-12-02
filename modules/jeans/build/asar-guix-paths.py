@@ -92,10 +92,14 @@ CINDY_BROWSER_ARRAYS = [
 
 SPECS = {
     # Cindy：见 agent.scm cindy-cn-bin 的包注释。
+    # 纯系统工具路径字面量（loginctl、python3）的出现次数是上游实现细节：
+    # 0.1.153 给锁屏流程加了 show-session/accessSync 两处 loginctl、给输入
+    # sidecar 多加了两次 python3。它对每个命中都该改写，不设固定次数，只要求
+    # 至少命中一次，否则说明路径写法变了。
     "cindy": {"prefixes": [".vite/build/"], "edits": CINDY_BROWSER_ARRAYS + [
-    ('"/usr/bin/loginctl"', 'gxResolveBin("loginctl")', 3),
+    ('"/usr/bin/loginctl"', 'gxResolveBin("loginctl")', None),
     ('"/usr/bin/wl-paste"', 'gxResolveBin("wl-paste")', 2),
-    ('"/usr/bin/python3"', 'gxResolveBin("python3")', 8),
+    ('"/usr/bin/python3"', 'gxResolveBin("python3")', None),
     ('process.platform==="win32"?windowsTarBin():"/usr/bin/tar"',
      'process.platform==="win32"?windowsTarBin():gxResolveBin("tar")', 1),
     ('"/usr/bin/xdotool"', 'gxResolveBin("xdotool")', 1),
@@ -105,16 +109,19 @@ SPECS = {
     ('"/usr/bin/omarchy"', 'gxResolveBin("omarchy")', 2),
     ('"/usr/bin/omarchy-menu"', 'gxResolveBin("omarchy-menu")', 1),
     ('"/usr/bin/omarchy-shell"', 'gxResolveBin("omarchy-shell")', 1),
-    ('path$4.join(l.binaryDir,n+"-"+R,Do)',
-     '(gxNativeHostBinary()||path$4.join(l.binaryDir,n+"-"+R,Do))', 1),
+    # 最后一个实参是随包二进制名（压缩别名，逐版变），锁结构不锁别名。
+    (re.compile(r'(path\$[A-Za-z0-9_$]+)\.join\(l\.binaryDir,n\+"-"\+R,'
+                r'([A-Za-z_$][\w$]*)\)'),
+     r'(gxNativeHostBinary()||\1.join(l.binaryDir,n+"-"+R,\2))', 1),
     ('"/usr/bin/ps"', 'gxResolveBin("ps")', 1),
     ('`/usr/bin/${l}`', 'gxResolveBin(l)', 1),
-    ('`/usr/bin/${R}`', 'gxResolveBin(R)', 1),
     # ---- POSIX shell / ps：Guix 只有 /bin/sh，没有 /bin/bash、/bin/zsh、
     # /bin/ps。这些都是 spawn/execFile 的目标，不是可选候选表，落空即 ENOENT。
     ('spawn("/bin/bash",[cr],', 'spawn(gxResolveBin("bash"),[cr],', 1),
-    ('spawn("/bin/bash",["-c",xr,"cindy-linux-update"]',
-     'spawn(gxResolveBin("bash"),["-c",xr,"cindy-linux-update"]', 1),
+    # Linux 更新脚本的 spawn 目标；第三个实参的别名逐版变，用正则锁标记。
+    (re.compile(r'spawn\("/bin/bash",\["-c",([A-Za-z_$][\w$]*),'
+                r'"cindy-linux-update"\]'),
+     r'spawn(gxResolveBin("bash"),["-c",\1,"cindy-linux-update"]', 1),
     ('process.platform==="win32"?"bash":"/bin/bash"',
      'process.platform==="win32"?"bash":gxResolveBin("bash")', 1),
     ('execFileSync("/bin/bash",["-c",',
@@ -135,13 +142,22 @@ SPECS = {
      'existsSync(gxResolveBin("ps"))?gxResolveBin("ps")', 1),
     # BROWSER=/bin/true 是「不要开浏览器」的哑元；Guix 没有 /bin/true。
     ('BROWSER:"/bin/true"', 'BROWSER:gxResolveBin("true")', 2),
-    # 用户级工具安装脚本：spawn 目标与管道解释器都写死了 /bin/bash。
-    ('("/bin/bash",["-c",`curl -fsSL ${Mi} | /bin/bash`]',
-     '(gxResolveBin("bash"),["-c",`curl -fsSL ${Mi} | ${gxResolveBin("bash")}`]', 1),
+    # CuaDriver 安装器：外层 exec 目标与脚本里两处 `bash -c` 都写死了
+    # /bin/bash。0.1.153 去掉了 0.1.148 的 `curl | bash` 管道写法，脚本体改成
+    # 先下载再执行，故不再有管道解释器那条锚点。
+    ('qa("/bin/bash",["-c",', 'qa(gxResolveBin("bash"),["-c",', 1),
+    ('/bin/bash -c "$cua_script"',
+     '${gxResolveBin("bash")} -c "$cua_script"', 2),
     # /usr/bin/env 在本机由系统配置创建，不是 Guix System 标配。
     ('["/usr/bin/env",', '[gxResolveBin("env"),', 1),
     ('\'mcp_servers.node_repl.command="/usr/bin/env"\'',
      '\'mcp_servers.node_repl.command="\'+gxResolveBin("env")+\'"\'', 1),
+    # 音频静音工具的 exec 模板：exec$N(`/usr/bin/${别名}`) 整个换成
+    # gxResolveBin(别名)。只锁 exec$N( 前缀——同一批 chunk 里还有
+    # accessSync 与 desktop-entry 反查（/usr/bin/${ar} 必须留在发行版布局，
+    # 那里是判断 dpkg 归属的），不能一并改写。
+    (re.compile(r'(exec\$[A-Za-z0-9_$]+)\(`/usr/bin/\$\{([A-Za-z_$][\w$]*)\}`,'),
+     r'\1(gxResolveBin(\2),', 1),
     # 默认浏览器解析：候选表前缀 + desktop entry 搜索目录。
     ("function mG(){const e=[{kind:\"chrome\",path:\"/usr/bin/google-chrome\"}",
      "function mG(){const e=[...gxChromiumBins(),"
@@ -247,7 +263,9 @@ def patch_chunks(asar, app_id, prefixes, edits):
     锚点先在每个 chunk 里计数、再断言总数等于期望值：上游把同一批逻辑摊在
     bootstrap-electron / browser-control-runtime / index 三个 chunk 里，哪条
     落在哪个 chunk 是上游的自由，按文件名匹配会改错地方。同一条锚点允许出现
-    在多个 chunk（替换内容相同），只断言总命中次数。
+    在多个 chunk（替换内容相同），只断言总命中次数。edits 的第三项是期望
+    次数；None 表示「改写全部命中，至少一次」，用于纯系统路径字面量——每处
+    都该换，具体次数是上游实现细节。
     """
     sources = {}
     for member, entry in asar.chunks(prefixes):
@@ -259,6 +277,8 @@ def patch_chunks(asar, app_id, prefixes, edits):
     touched = set()
     for item in edits:
         anchor, replacement = item[0], item[1]
+        # expected=None：改写全部命中，但至少要命中一次（用于纯路径
+        # 字面量——每一处都该换，次数由上游实现决定）。
         expected = item[2] if len(item) > 2 else 1
         # 字面量锚点直接 in/count；正则锚点用于含压缩别名的结构，替换串里的
         # \1 回填捕获到的别名（别名本身不动，只改调用形态）。
@@ -268,7 +288,11 @@ def patch_chunks(asar, app_id, prefixes, edits):
         else:
             hits = [m for m, text in sources.items() if anchor in text]
             found = sum(sources[m].count(anchor) for m in hits)
-        if found != expected:
+        if expected is None:
+            if found == 0:
+                raise SystemExit(
+                    f"asar: 锚点未命中（期望至少 1 次）：{anchor[:120]!r}")
+        elif found != expected:
             where = ", ".join(hits) or "无"
             raise SystemExit(
                 f"asar: 锚点命中 {found} 次（期望 {expected}，位于 {where}）："

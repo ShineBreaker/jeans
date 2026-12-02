@@ -462,7 +462,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.44")
+    (version "4.0.46")
     (source
      (origin
        (method url-fetch)
@@ -470,7 +470,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "0r8c10l44yz8izmwcwmi49yl0kmkhfappzpyx094n87574rb29l7"))))
+        (base32 "19qz26a6mcs14d7pj5w5sh1a76g9hl7x7id7ki1pncjpainhav50"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -526,13 +526,23 @@ companion extension.  This package provides the prebuilt binary release.")
                            (string-append #$glib "/share")
                            (string-append #$gdk-pixbuf "/share"))))
 
-                ;; Install desktop entry.
-                (mkdir-p (string-append share "/applications"))
-                (copy-file "usr/share/applications/CC Switch.desktop"
-                           (string-append share "/applications/CC Switch.desktop"))
-                (substitute* (string-append share "/applications/CC Switch.desktop")
-                  (("Exec=cc-switch")
-                   (string-append "Exec=" bin "/cc-switch")))
+                ;; Install desktop entry.  Upstream renamed it from
+                ;; "CC Switch.desktop" to "cc-switch.desktop" in 4.0.46 (the
+                ;; file name must match the Wayland app id), so install
+                ;; whatever single entry the .deb ships.
+                (let ((entries (find-files "usr/share/applications"
+                                           "\\.desktop$")))
+                  (unless (= 1 (length entries))
+                    (error "cc-switch-bin: expected one desktop entry, got"
+                           entries))
+                  (mkdir-p (string-append share "/applications"))
+                  (let ((target (string-append
+                                 share "/applications/"
+                                 (basename (car entries)))))
+                    (copy-file (car entries) target)
+                    (substitute* target
+                      (("Exec=cc-switch")
+                       (string-append "Exec=" bin "/cc-switch")))))
 
                 ;; Install icons.
                 (for-each

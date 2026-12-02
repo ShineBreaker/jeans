@@ -448,7 +448,7 @@ binary release.")
 (define-public fresh-editor
   (package
     (name "fresh-editor")
-    (version "0.5.9")
+    (version "0.5.10")
     (source
      (origin
        (method git-fetch)
@@ -457,7 +457,7 @@ binary release.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0zd0jay7lpsyr49f276vzlqnwj7nv1n1vkwnkdmybi4nr4bj4zgv"))))
+        (base32 "0mbslyy24gdqvlr3awzymmba6wx450x6hx0arki3za0b4nj0w8vh"))))
     (build-system cargo-build-system)
     (arguments
      (list
