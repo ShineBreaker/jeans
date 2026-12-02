@@ -72,20 +72,21 @@
 
 ### (jeans packages desktop)
 
-| Package                     | Description                                                |
-| --------------------------- | ---------------------------------------------------------- |
-| `ai-usagebar`               | Waybar widget for AI coding assistant usage                |
-| `ai-usagebar-bin`           | Waybar widget for AI coding assistant usage                |
-| `flea`                      | Fast, keyboard-first file manager                          |
-| `flea-bin`                  | Fast, keyboard-first file manager                          |
-| `linux-wallpaperengine`     | Run Wallpaper Engine wallpapers on the Linux desktop       |
-| `msime-bin`                 | Chinese input method with IBus and Fcitx5 engines          |
-| `oo7`                       | Freedesktop Secret Service implementation                  |
-| `open-wallpaper-engine-bin` | Wallpaper Engine plugin for the Waywallen wallpaper daemon |
-| `satty`                     | Modern screenshot annotation tool                          |
-| `satty-bin`                 | Modern screenshot annotation tool                          |
-| `waypaper`                  | GUI wallpaper manager for Wayland and Xorg Linux systems   |
-| `waywallen-bin`             | Dynamic wallpaper manager for Linux desktops               |
+| Package                     | Description                                                  |
+| --------------------------- | ------------------------------------------------------------ |
+| `ai-usagebar`               | Waybar widget for AI coding assistant usage                  |
+| `ai-usagebar-bin`           | Waybar widget for AI coding assistant usage                  |
+| `flea`                      | Fast, keyboard-first file manager                            |
+| `flea-bin`                  | Fast, keyboard-first file manager                            |
+| `linux-wallpaperengine`     | Run Wallpaper Engine wallpapers on the Linux desktop         |
+| `msime-bin`                 | Chinese input method with IBus and Fcitx5 engines            |
+| `niricapture`               | Screenshot and screen recording tool for the niri compositor |
+| `oo7`                       | Freedesktop Secret Service implementation                    |
+| `open-wallpaper-engine-bin` | Wallpaper Engine plugin for the Waywallen wallpaper daemon   |
+| `satty`                     | Modern screenshot annotation tool                            |
+| `satty-bin`                 | Modern screenshot annotation tool                            |
+| `waypaper`                  | GUI wallpaper manager for Wayland and Xorg Linux systems     |
+| `waywallen-bin`             | Dynamic wallpaper manager for Linux desktops                 |
 
 ### (jeans packages editor)
 

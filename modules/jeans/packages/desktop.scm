@@ -6,6 +6,7 @@
 (define-module (jeans packages desktop)
   #:use-module (gnu packages)
   #:use-module (gnu packages admin)       ; fastfetch-minimal
+  #:use-module (gnu packages algebra)     ; fftw
   #:use-module (gnu packages assembly)    ; nasm
   #:use-module (gnu packages audio)       ; cava
   #:use-module (gnu packages backup)      ; libarchive
@@ -14,6 +15,7 @@
   #:use-module (gnu packages bootstrap)   ; glibc-dynamic-linker
   #:use-module (gnu packages calendar)    ; khal
   #:use-module (gnu packages compression) ; zlib, lz4
+  #:use-module (gnu packages cpp)         ; nlohmann-json
   #:use-module (gnu packages cups)        ; cups
   #:use-module (gnu packages sqlite)      ; sqlite-next
   #:use-module (gnu packages elf)         ; patchelf
@@ -25,13 +27,17 @@
   #:use-module (gnu packages gl)          ; mesa (libgbm), libglvnd
   #:use-module (gnu packages glib)        ; dbus, gobject-introspection
   #:use-module (gnu packages gnome)       ; network-manager
+  #:use-module (gnu packages gstreamer)   ; gstreamer, gst-plugins-base, gst-plugins-good
   #:use-module (gnu packages gtk)         ; gtk+, harfbuzz, cairo, pango, at-spi2-core
   #:use-module (gnu packages guile)       ; guile-3.0
   #:use-module (gnu packages hardware)    ; ddcutil
   #:use-module (gnu packages ibus)        ; ibus
-  #:use-module (gnu packages image)       ; libheif
+  #:use-module (gnu packages icu4c)       ; icu4c
+  #:use-module (gnu packages image)       ; libheif, grim, slurp
+  #:use-module (gnu packages image-processing) ; opencv
   #:use-module (gnu packages imagemagick) ; imagemagick
-  #:use-module (gnu packages linux)       ; alsa-lib, eudev
+  #:use-module (gnu packages kde-plasma)  ; layer-shell-qt
+  #:use-module (gnu packages linux)       ; alsa-lib, eudev, pipewire
   #:use-module (gnu packages maths)       ; glm
   #:use-module (gnu packages multiprecision) ; gmp
   #:use-module (gnu packages networking)  ; socat
@@ -46,6 +52,7 @@
   #:use-module (gnu packages rust)        ; rust
   #:use-module (gnu packages sdl)         ; sdl2
   #:use-module (gnu packages tcl)         ; expect
+  #:use-module (gnu packages tls)         ; openssl
   #:use-module (gnu packages video)       ; ffmpeg, mpv
   #:use-module (gnu packages version-control) ; git-minimal
   #:use-module (gnu packages vulkan)      ; vulkan-loader
@@ -1638,3 +1645,179 @@ The @command{git-credential-oo7} and
 registry authentication.")
     (license license:expat)
     (supported-systems '("x86_64-linux"))))
+
+;;; NiriCapture 是我们在 ShineBreaker/NiriCapture 维护的 HyprCapture fork：
+;;; 上游 gfhdhytghd/HyprCapture（GPL-3.0-only）只支持 Hyprland，fork 保留
+;;; 插件与共用的 Qt 编辑器，新增 niri 专用捕获后端（niri/、src/niri/、
+;;; cmake/Niri.cmake）。源码指向我们自己的 fork，按 conventions-naming.md
+;;; 加 -se 记号；$out 下的程序名（niricapture、niricapture-ui、
+;;; niricapture-shot、hyprcapture-ocr、hyprcapture-aec）与资源目录
+;;; share/niricapture 保持上游原名。
+;;;
+;;; 打包要点（不进 description）：
+;;; - 上游不打 tag，用 let + git-version 追 fork 默认分支；commit 追踪由
+;;;   Python updater 的 let-git-version 适配逻辑负责。
+;;; - 只构建 NIRI_ONLY 配置：不编译 Hyprland 插件，不需要 hyprland 头文件
+;;;   与 Lua。
+;;; - GAINMAP_HEIC 关闭：cmake/UltraHDR.cmake 会在构建期联网取
+;;;   libultrahdr/libheif 源码，niri 后端当前只输出 SDR。
+;;; - OCR 只装引擎框架（不预置识别后端与模型）；AEC 的 TensorFlow Lite
+;;;   运行时与 DTLN 模型也不预置，缺省时录屏使用原始麦克风。对应上游
+;;;   nix/package.nix 的 withAec=false。
+;;; - 运行时外部工具与 Python/GStreamer 环境由 wrapper 注入：gi/Pillow 走
+;;;   PYTHONPATH，GStreamer typelib 与 gstreamer/gst-plugins-base/
+;;;   gst-plugins-good/pipewire 插件走 GI_TYPELIB_PATH 与
+;;;   GST_PLUGIN_SYSTEM_PATH，grim/slurp/wl-clipboard/ffmpeg 进 PATH。
+(define-public niricapture
+  (let* ((commit "93ba3e3dd8af5938000e8612e41d03f1a135c628")
+         (revision "0")
+         (py-site (string-append "/lib/python"
+                                 (version-major+minor (package-version python))
+                                 "/site-packages")))
+    (package
+      (name "niricapture")
+      (version (git-version "0.7.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/ShineBreaker/NiriCapture")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1bxbxrwsw447jws7fv81iyx9fmlff597gv0k05rfp6fwhfm47c4d"))))
+      (build-system cmake-build-system)
+      (arguments
+       (list
+        ;; ctest 用例需要真实 niri/Wayland 会话、bwrap + /usr 布局和 GBM
+        ;; 设备，构建容器里跑不了；包装后的入口在 install 阶段做 --help 自检。
+        #:tests? #f
+        #:build-type "Release"
+        #:configure-flags
+        #~(list "-DHYPRCAPTURE_NIRI_ONLY=ON"
+                "-DHYPRCAPTURE_GAINMAP_HEIC=OFF"
+                "-DHYPRCAPTURE_USE_SYSTEM_OPENCV=ON"
+                "-DBUILD_TESTING=OFF")
+        #:modules '((guix build cmake-build-system)
+                    (guix build qt-utils)
+                    (guix build utils))
+        #:imported-modules `(,@%cmake-build-system-modules
+                             (guix build qt-utils))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'install 'wrap-runtime
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (bin (lambda (label)
+                              (string-append (assoc-ref inputs label) "/bin")))
+                       (python-site (lambda (label)
+                                      (string-append (assoc-ref inputs label)
+                                                     #$py-site)))
+                       (typelib (lambda (label)
+                                  (string-append (assoc-ref inputs label)
+                                                 "/lib/girepository-1.0")))
+                       (gst-plugin (lambda (label)
+                                     (string-append (assoc-ref inputs label)
+                                                    "/lib/gstreamer-1.0")))
+                       (niricapture-real (string-append out
+                                                        "/bin/.niricapture-real"))
+                       (bash (string-append (assoc-ref inputs "bash-minimal")
+                                            "/bin/bash"))
+                       (tools (list (bin "ffmpeg")
+                                    (bin "wl-clipboard")
+                                    (bin "grim")
+                                    (bin "slurp"))))
+                  ;; Qt 程序的插件路径来自 qtbase/qtsvg/qtwayland；
+                  ;; qt-utils 的默认是 Qt 5 的 /lib/qt5/...，必须显式传 6。
+                  (for-each (lambda (program)
+                              (wrap-qt-program program
+                                               #:sh bash
+                                               #:output out
+                                               #:inputs inputs
+                                               #:qt-major-version "6"))
+                            '("niricapture-ui" "hyprcapture-aec"))
+                  ;; UI 从 PATH 找 ffmpeg/wl-copy，shot 从 PATH 找 niricapture。
+                  (for-each (lambda (program)
+                              (wrap-program (string-append out "/bin/" program)
+                                #:sh bash
+                                `("PATH" ":" prefix
+                                  (,(string-append out "/bin")
+                                   ,@tools))))
+                            '("niricapture-ui" "niricapture-shot"
+                              "hyprcapture-aec"))
+                  ;; Python 启动器：gi/Pillow、GStreamer introspection、采集
+                  ;; 工具与 niri 自身。niri 放 suffix，会话里运行的版本优先。
+                  (wrap-program (string-append out "/bin/niricapture")
+                    #:sh bash
+                    `("PATH" ":" prefix
+                      (,(string-append out "/bin") ,@tools))
+                    `("PATH" ":" suffix (,(bin "niri")))
+                    `("PYTHONPATH" ":" prefix
+                      (,(python-site "python-pygobject")
+                       ,(python-site "python-pillow")))
+                    `("GI_TYPELIB_PATH" ":" prefix
+                      (,(typelib "glib")
+                       ,(typelib "gstreamer")
+                       ,(typelib "gst-plugins-base")))
+                    `("GST_PLUGIN_SYSTEM_PATH" ":" prefix
+                      (,(gst-plugin "gstreamer")
+                       ,(gst-plugin "gst-plugins-base")
+                       ,(gst-plugin "gst-plugins-good")
+                       ,(gst-plugin "pipewire"))))
+                  ;; wrapper 把脚本改名为 .niricapture-real，Python 的
+                  ;; sys.argv[0] 会带上这个内部名字，argparse 的 usage 因此
+                  ;; 显示 .niricapture-real；在解析前把 prog 改回上游程序名。
+                  (substitute* niricapture-real
+                    (("    options, extra = parser\\.parse_known_args\\(\\)" line)
+                     (string-append
+                      "    parser.prog = \"niricapture\"\n" line)))
+                  ;; 只验证 Python 入口能导入 gi/PIL 并解析参数，不启动会话；
+                  ;; 禁止把 __pycache__ 落进 store 输出。
+                  (setenv "PYTHONDONTWRITEBYTECODE" "1")
+                  (invoke (string-append out "/bin/niricapture") "--help")))))))
+      (native-inputs
+       (list pkg-config wayland-protocols))
+      (inputs
+       `(("bash-minimal" ,bash-minimal)
+         ("ffmpeg" ,ffmpeg)
+         ("fftw" ,fftw)
+         ("glib" ,glib)
+         ("grim" ,grim)
+         ("gstreamer" ,gstreamer)
+         ("gst-plugins-base" ,gst-plugins-base)
+         ("gst-plugins-good" ,gst-plugins-good)
+         ("icu4c" ,icu4c)
+         ("layer-shell-qt" ,layer-shell-qt)
+         ("libdrm" ,libdrm)
+         ("mesa" ,mesa)
+         ("niri" ,niri)
+         ("nlohmann-json" ,nlohmann-json)
+         ("opencv" ,opencv)
+         ("openssl" ,openssl)
+         ("pipewire" ,pipewire)
+         ("pulseaudio" ,pulseaudio)
+         ("python" ,python)
+         ("python-pillow" ,python-pillow)
+         ("python-pygobject" ,python-pygobject)
+         ("qtbase" ,qtbase)
+         ("qtsvg" ,qtsvg)
+         ("qtwayland" ,qtwayland)
+         ("slurp" ,slurp)
+         ("wayland" ,wayland)
+         ("wl-clipboard" ,wl-clipboard)))
+      (home-page "https://github.com/ShineBreaker/NiriCapture")
+      (synopsis "Screenshot and screen recording tool for the niri compositor")
+      (description
+       "NiriCapture is the niri backend of HyprCapture.  It captures the
+screen, a single window, or a scrolling region and hands the result to a Qt
+overlay for annotation, saving, pinning, and recording.  Region and fullscreen
+captures use @command{grim}; window capture and recording use niri's ScreenCast
+service through PipeWire.
+
+The package installs the @command{niricapture} launcher, the
+@command{niricapture-ui} editor, and @command{niricapture-shot} for scripts.
+Echo cancellation needs a separately installed TensorFlow Lite runtime and DTLN
+models, and OCR needs an external engine such as Tesseract or PaddleOCR; both
+are optional.")
+      (properties `((with-latest-git-commit . #t)))
+      (license license:gpl3))))
