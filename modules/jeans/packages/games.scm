@@ -2,6 +2,7 @@
 ;;; SPDX-FileCopyrightText: 2025 dan <i@dan.games>
 ;;; SPDX-FileCopyrightText: 2025 aurtzy <aurtzy@gmail.com>
 ;;; SPDX-FileCopyrightText: 2025 Demis Balbach <db@minikn.xyz>
+;;; SPDX-FileCopyrightText: 2025 Zhu Zihao <all_but_last@163.com>
 ;;;
 ;;; SPDX-License-Identifier: GPL-3.0-or-later
 ;;;
@@ -10,6 +11,11 @@
 ;;; https://issues.guix.gnu.org/70493 。版本与四个依赖的 commit 已更新到
 ;;; gamescope 3.17.0 的 gitlink，并补了 glm 的 subproject 与 --wrap-mode /
 ;;; enable_tests 的调整。
+;;;
+;;; hmcl-bin 移植自 guixcn-channel 的 hmcl（Zhu Zihao，GPL-3.0-or-later）：
+;;; https://codeberg.org/guixcn/guix-channel/src/branch/master/modules/guixcn/packages/games.scm
+;;; 上游 Todo 所说“使用系统 JavaFX”在此完成——原先它靠 Maven 提供的 JAR 占位，
+;;; 本通道改用自建的 openjfx21-sdk。
 
 (define-module (jeans packages games)
   #:use-module (srfi srfi-1)
@@ -85,6 +91,197 @@
   #:use-module (jeans packages java)          ; openjfx17-sdk
   #:use-module (jeans packages hardware)
   #:use-module (jeans packages tools))      ; bun-bin
+
+;;; HMCL 上游只发一个 universal jar，其中不含 JavaFX。EntryPoint 先试加载
+;;; javafx.application.Application：不可用时 SelfDependencyPatcher 按 JDK 主版本
+;;; 从 Maven Central/腾讯镜像下载 JavaFX（JDK < 23 选 21.0.8）到
+;;; HMCL_DEPENDENCIES_DIR 再挂进 classloader。本包因此用系统 openjfx21-sdk 走
+;;; --module-path（21.0.8 与上游 openjfx-dependencies.json 的 classic 版一致），
+;;; 首次启动不联网；JDK 用 temurin21-bin（3.17.3 的
+;;; MINIMUM_REQUIRED_JAVA_VERSION 是 17，JavaFX 21 与 JDK 21 配对）。
+;;;
+;;; 应用内更新：Launcher 启动时无条件调 UpdateChecker.init()（只读 GET，上游没有
+;;; 环境变量或系统属性开关），只有用户点“更新”才走 UpdateHandler 替换 jar；store
+;;; 只读下替换必然失败，故不存在会生效的自更新，版本由本仓库 auto-update CI 推进。
+;;; HMCL 没有遥测实现（countly 目录只剩本地崩溃报告窗口），通用遥测/自更新关闭
+;;; 变量留在 wrapper 里对它无副作用，所以不为 #:telemetry-opt-out? 写例外。
+;;;
+;;; jar 未做任何修改：IntegrityChecker 校验 jar 内的 hmcl_signature 通过后才认定
+;;; official，否则 Microsoft 登录页会弹“非官方构建”警告。
+;;;
+;;; 许可：GPL-3.0-or-later，另加 GPLv3 第 7 节的附加条款（分发修改版时必须改名
+;;; 或改版本号、不得移除软件内版权声明，见仓库 LICENSE 末尾 “Additional Terms for
+;;; Hello Minecraft! Launcher”）。本包分发的是未经修改的官方 jar，两条均不触发。
+(define-public hmcl-bin
+  (package
+    (name "hmcl-bin")
+    (version "3.17.3")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/HMCL-dev/HMCL/releases/download/v"
+             version "/HMCL-" version ".jar"))
+       (sha256
+        (base32 "0jlawpxhds5k7vd0fas09hmyixa1ssrhxvzvrwww2lgp0ihcpfw1"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'none
+      #:install-plan #~'()
+      #:patchelf? #f
+      #:wrap? #f
+      #:tests? #f
+      #:validate-runpath? #f
+      #:strip-binaries? #f
+      #:modules '((guix build utils))
+      #:phases
+      #~(modify-phases (@ (jeans build binary) %standard-phases)
+          (delete 'unpack)
+          (replace 'install
+            (lambda _
+              (let* ((out #$output)
+                     (share (string-append out "/share/hmcl"))
+                     (jar (string-append share "/HMCL-" #$version ".jar"))
+                     (bin (string-append out "/bin"))
+                     (wrapper (string-append bin "/hmcl")))
+                (mkdir-p share)
+                (copy-file #$source jar)
+                (mkdir-p bin)
+                ;; 数据目录与上游 .deb 的 /usr/bin/hmcl-stable 取值一致：
+                ;; HMCL_USER_HOME 默认 ${XDG_DATA_HOME:-~/.local/share}/hmcl。
+                ;; 上游启动器先 cd "$HOME"，这里照做，避免相对路径落到调用目录。
+                (call-with-output-file wrapper
+                  (lambda (port)
+                    (format port "#!~a/bin/bash~%" #$bash-minimal)
+                    (format port
+                            (string-append
+                             "if [ -n \"${HOME:-}\" ]; then cd \"$HOME\" || exit 1; fi~%"
+                             "if [ -z \"${HMCL_USER_HOME:-}\" ]; then~%"
+                             "  if [ -z \"${XDG_DATA_HOME:-}\" ]; then~%"
+                             "    export HMCL_USER_HOME=\"$HOME/.local/share/hmcl\"~%"
+                             "  else~%"
+                             "    export HMCL_USER_HOME=\"$XDG_DATA_HOME/hmcl\"~%"
+                             "  fi~%"
+                             "fi~%"
+                             "export HMCL_LOCAL_HOME=\"${HMCL_LOCAL_HOME:-"
+                             "$HMCL_USER_HOME/local-stable}\"~%"
+                             "export HMCL_DEPENDENCIES_DIR=\"${HMCL_DEPENDENCIES_DIR:-"
+                             "$HMCL_USER_HOME/dependencies}\"~%"))
+                    ;; JVM 参数取上游 HMCL-x.y.z.sh 的默认值，HMCL_JAVA_OPTS 可覆盖。
+                    (format port
+                            (string-append
+                             "HMCL_VM_OPTIONS=\"${HMCL_JAVA_OPTS:--XX:MinHeapFreeRatio=5"
+                             " -XX:MaxHeapFreeRatio=15 -XX:G1PeriodicGCInterval=900000"
+                             " -XX:G1PeriodicGCSystemLoadThreshold=0.6"
+                             " -XX:+UseStringDeduplication}\"~%"))
+                    ;; -jar 让 manifest 里的 Add-Opens 生效（HMCL 需要打开
+                    ;; javafx.* 与 jdk.attach 的内部包）；JavaFX 只需求上游
+                    ;; 自己也会补的 base/graphics/controls 三个模块。
+                    (format port
+                            (string-append
+                             "exec ~a/bin/java $HMCL_VM_OPTIONS \\~%"
+                             "  --module-path ~a/lib \\~%"
+                             "  --add-modules javafx.controls \\~%"
+                             "  -jar ~a \"$@\"~%")
+                            #$temurin21-bin #$openjfx21-sdk jar)))
+                (chmod wrapper #o755)
+                ;; 图标取自 jar 内的 assets/img/icon@8x.png（256x256）。
+                (invoke "unzip" "-o" #$source "assets/img/icon@8x.png"
+                        "-d" ".")
+                (let ((icon-dir (string-append out
+                                               "/share/icons/hicolor/256x256/apps"))
+                      (apps (string-append out "/share/applications")))
+                  (mkdir-p icon-dir)
+                  (copy-file "assets/img/icon@8x.png"
+                             (string-append icon-dir "/hmcl.png"))
+                  (mkdir-p apps)
+                  (call-with-output-file (string-append apps "/hmcl.desktop")
+                    (lambda (port)
+                      (format port
+                              (string-append
+                               "[Desktop Entry]~%"
+                               "Type=Application~%"
+                               "Name=HMCL~%"
+                               "GenericName=Minecraft Launcher~%"
+                               "Comment=Hello Minecraft! Launcher~%"
+                               "Exec=~a/bin/hmcl~%"
+                               "Icon=hmcl~%"
+                               "Terminal=false~%"
+                               "StartupNotify=false~%"
+                               "Categories=Game;~%"
+                               "Keywords=mc;minecraft;hmcl;~%"
+                               "StartupWMClass=org.jackhuang.hmcl.Launcher~%")
+                              out)))))))
+          (add-after 'install 'wrap-hmcl
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; gcc:lib 用 assoc-ref inputs 取“lib”输出：this-package-input
+              ;; 只按 label 取包，拿到的是 gcc 的 “out”（没有 /lib）。
+              (let ((wrapper (string-append #$output "/bin/hmcl"))
+                    (lib-dirs
+                     (list (string-append #$openjfx21-sdk "/lib")
+                           (string-append #$gtk+ "/lib")
+                           ;; libglassgtk3 直接 NEEDED libatk-1.0.so.0（该
+                           ;; Guix 里由 at-spi2-core 提供）；gtk+ 的 RUNPATH
+                           ;; 不会作用于引用它的对象。
+                           (string-append #$at-spi2-core "/lib")
+                           (string-append #$gdk-pixbuf "/lib")
+                           (string-append #$glib "/lib")
+                           (string-append #$pango "/lib")
+                           (string-append #$cairo "/lib")
+                           (string-append #$freetype "/lib")
+                           (string-append #$fontconfig "/lib")
+                           (string-append #$libx11 "/lib")
+                           (string-append #$libxrandr "/lib")
+                           (string-append #$libxrender "/lib")
+                           (string-append #$libxtst "/lib")
+                           (string-append #$libxxf86vm "/lib")
+                           (string-append #$mesa "/lib")
+                           (string-append #$libffi "/lib")
+                           (string-append #$alsa-lib "/lib")
+                           (string-append (assoc-ref inputs "gcc:lib")
+                                          "/lib"))))
+                (wrap-program wrapper
+                  `("LD_LIBRARY_PATH" ":" prefix ,lib-dirs)
+                  `("XDG_DATA_DIRS" ":" prefix
+                    (,(string-append #$output "/share")
+                     ,(string-append #$gdk-pixbuf "/share")
+                     ,(string-append #$gtk+ "/share"))))))))))
+    (native-inputs (list unzip))
+    (supported-systems '("x86_64-linux"))
+    (inputs `(("temurin21-bin" ,temurin21-bin)
+              ("openjfx21-sdk" ,openjfx21-sdk)
+              ("bash-minimal" ,bash-minimal)
+              ("gtk+" ,gtk+)
+              ("at-spi2-core" ,at-spi2-core)
+              ("gdk-pixbuf" ,gdk-pixbuf)
+              ("glib" ,glib)
+              ("pango" ,pango)
+              ("cairo" ,cairo)
+              ("freetype" ,freetype)
+              ("fontconfig-minimal" ,fontconfig)
+              ("libx11" ,libx11)
+              ("libxrandr" ,libxrandr)
+              ("libxrender" ,libxrender)
+              ("libxtst" ,libxtst)
+              ("libxxf86vm" ,libxxf86vm)
+              ("mesa" ,mesa)
+              ("libffi" ,libffi)
+              ("alsa-lib" ,alsa-lib)
+              ("gcc:lib" ,gcc "lib")))
+    (properties `((upstream-name . "HMCL")))
+    (home-page "https://hmcl.huangyuhui.net/")
+    (synopsis "Multi-functional cross-platform Minecraft launcher")
+    (description
+     "HMCL (Hello Minecraft! Launcher) is a free, cross-platform Minecraft
+launcher.  It manages game instances and mods, installs mod loaders (Forge,
+NeoForge, Fabric, Quilt, LiteLoader, OptiFine) and modpacks, downloads Java
+runtimes and game assets, and supports Microsoft and third-party accounts.
+
+Game data, settings and logs live under @file{~/.local/share/hmcl} (or the
+HMCL_USER_HOME environment variable) so the launcher needs no write access to
+the store.")
+    (license license:gpl3+)))
 
 (define-public lr2oraja-endlessdream-bin
   (package

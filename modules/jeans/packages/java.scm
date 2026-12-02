@@ -208,6 +208,70 @@ for Linux x86_64, containing the JavaFX runtime libraries
 (JARs and native .so files).")
     (license (license:non-copyleft "file://legal/javafx.base/LICENSE"))))
 
+;;; OpenJFX 21 SDK (binary) — hmcl-bin 用。
+;;;
+;;; HMCL 3.17 的 HMCL/src/main/resources/assets/openjfx-dependencies.json 在
+;;; JDK < 23 时选 org.openjfx:javafx-{base,graphics,controls}:21.0.8（classic），
+;;; MAJOR 与 JDK 主版本必须配对，所以与 temurin21-bin 一起用。
+;;;
+;;; 与 openjfx17-sdk 同构：只装 SDK 的 lib/（模块 JAR + 原生 .so）；原生库
+;;; 未 patchelf，GTK3/X11/GL/font 依赖由调用方 wrapper 的 LD_LIBRARY_PATH
+;;; 解析（本包 inputs 只是记录实际链接集，并跟随手提供 GC root）。
+(define-public openjfx21-sdk
+  (package
+    (name "openjfx21-sdk")
+    (version "21.0.8")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://download2.gluonhq.com/openjfx/" version
+             "/openjfx-" version "_linux-x64_bin-sdk.zip"))
+       (sha256
+        (base32 "0qmm0a2b44xqnmw0cg2jncai2jawkrbg4y4cbsva9d819qi30d90"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'none
+      #:patchelf? #f
+      #:tests? #f
+      #:validate-runpath? #f
+      #:strip-binaries? #f
+      #:modules '((guix build utils))
+      #:phases
+      #~(modify-phases (@ (jeans build binary) %standard-phases)
+          (replace 'unpack
+            (lambda _
+              (invoke "unzip" #$source)))
+          (replace 'install
+            (lambda _
+              (copy-recursively (string-append "javafx-sdk-" #$version "/lib")
+                                (string-append #$output "/lib")))))))
+    (native-inputs (list unzip))
+    (supported-systems '("x86_64-linux"))
+    (inputs `(("gtk+" ,gtk+)
+              ("gdk-pixbuf" ,gdk-pixbuf)
+              ("glib" ,glib)
+              ("pango" ,pango)
+              ("cairo" ,cairo)
+              ("freetype" ,freetype)
+              ("fontconfig-minimal" ,fontconfig)
+              ("libx11" ,libx11)
+              ("libxrandr" ,libxrandr)
+              ("libxrender" ,libxrender)
+              ("libxtst" ,libxtst)
+              ("libxxf86vm" ,libxxf86vm)
+              ("mesa" ,mesa)
+              ("libffi" ,libffi)
+              ("alsa-lib" ,alsa-lib)
+              ("gcc:lib" ,gcc "lib")))
+    (home-page "https://openjfx.io/")
+    (synopsis "OpenJFX 21 SDK (binary, Linux x86_64)")
+    (description "This package provides the Gluon OpenJFX 21 SDK
+for Linux x86_64, containing the JavaFX runtime libraries
+(JARs and native .so files).")
+    (license (license:non-copyleft "file://legal/javafx.base/LICENSE"))))
+
 ;;; curl-url-fetch：origin 下载 method，用 curl 替代内置下载器抓取。
 ;;;
 ;;; download.eclipse.org 现在经由代理层返回 "Cache-Control: private,

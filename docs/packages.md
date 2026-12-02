@@ -189,6 +189,7 @@
 | `ez2lazer-bin`              | Heavily customized osu!lazer client for Mania and BMS              |
 | `g0v0-bin`                  | Free and open rhythm game based on the osu!lazer codebase          |
 | `gamescope`                 | Micro-compositor for running games                                 |
+| `hmcl-bin`                  | Multi-functional cross-platform Minecraft launcher                 |
 | `inso-bin`                  | Performant osu! clone with Lua and GLSL shader support             |
 | `lr2oraja-endlessdream-bin` | Community fork of beatoraja BMS rhythm game with QoL improvements  |
 | `lzsync`                    | Sync beatmaps and settings across several osu! clients             |
@@ -219,6 +220,7 @@
 | `jdtls-bin`              | Java language server                                                     |
 | `kotlin-language-server` | Kotlin code completion and diagnostics over the Language Server Protocol |
 | `openjfx17-sdk`          | OpenJFX 17 SDK (binary, Linux x86_64)                                    |
+| `openjfx21-sdk`          | OpenJFX 21 SDK (binary, Linux x86_64)                                    |
 | `temurin17-bin`          | Eclipse Temurin OpenJDK 17 (prebuilt binary)                             |
 | `temurin21-bin`          | Eclipse Temurin OpenJDK 21 (prebuilt binary)                             |
 | `temurin25-bin`          | Eclipse Temurin OpenJDK 25 (prebuilt binary)                             |
