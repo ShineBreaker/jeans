@@ -1693,3 +1693,117 @@ warning.  It runs the @command{rustc} and @command{git} found on @env{PATH}.
 Guix's @code{rust} keeps the stock @command{cargo} in a separate @code{cargo}
 output; this package takes its place and supplies no compiler of its own.")
     (license (list license:expat license:asl2.0))))
+
+;;; logisim-evolution-bin：上游 jpackage 预编译包（.deb），非源码构建。
+;;;
+;;; 这是 jpackage app-image，不是普通 FHS 安装：bin/logisim-evolution 只是
+;;; 17 KB 的 C launcher，用 /proc/self/exe 定位 app 根目录，再按自身 basename
+;;; 读 lib/app/<name>.cfg、dlopen lib/libapplauncher.so、用 lib/runtime 这个
+;;; jlink 运行时起 JVM。basename 是资源名的一部分：改名即报 "Error opening
+;;; .../lib/app/<newname>.cfg"（实测）。所以真实 ELF 以原名住在
+;;; lib/logisim-evolution/bin/，$out/bin 下放一个只做环境注入的 thin
+;;; wrapper——wrap-program 的 `.real' 改名会踩到上面这条。
+;;;
+;;; 自带 runtime 是 JDK 26 的 jlink 产出（jar 的 class 版本 65 = Java 21），
+;;; 保留上游原样而不换成 Guix openjdk：省掉「jar 该配哪个 JDK」的长期维护，
+;;; 代价是包里多一份 ~70 MB 运行时。
+;;;
+;;; 字体是包装的重点：libfontmanager 的 NEEDED 里没有 libfontconfig（它经
+;;; Java 侧的 Fc* 调用按 soname 加载），漏掉就 "Fontconfig head is null,
+;;; check your fonts or fonts configuration" 崩在 FlatLaf 取字体阶段——
+;;; 所以 fontconfig 进 inputs 拿 RPATH，wrapper 再用 ${VAR:-} 语义设
+;;; FONTCONFIG_FILE（Guix System 上 /etc/fonts 不一定存在；用户
+;;; ~/.config/fontconfig 仍由 fontconfig 追加加载，不丢用户 alias）。
+;;;
+;;; .deb 的 postinst 用 xdg-desktop-menu / xdg-mime 注册菜单与 MIME 类型；
+;;; Guix 下按 FHS 位置安装（share/applications、share/mime/packages、
+;;; share/icons/hicolor），desktop 文件里的 /opt/... 由 #:desktop-files 重写。
+;;;
+;;; deb Depends 列了 libbrotli1 / libbz2 / libpng16，但本 bundle 的 ELF
+;;; NEEDED 里都不出现（JDK 内部静态链接），不加进 inputs。实测外部 NEEDED
+;;; 只有：glibc（dl/pthread/rt/m/ld-linux）、zlib（libjli/libsplashscreen/
+;;; libzip）、X11 五件套（libawt_xawt/libsplashscreen）、freetype
+;;; （libfontmanager）、alsa-lib（libjsound）。
+;;;
+;;; 上游无遥测端点、无应用内更新器（jpackage 只负责起 JVM），两个 opt-out
+;;; 默认值即全貌，无需例外。
+(define-public logisim-evolution-bin
+  (package
+    (name "logisim-evolution-bin")
+    (version "5.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/logisim-evolution/logisim-evolution"
+             "/releases/download/v" version
+             "/logisim-evolution_" version "_amd64.deb"))
+       (sha256
+        (base32 "0w6fsf1mzsb1barhjphxs7rpwbbvhb8bq8xjy4ss1rbrlf6v4kqa"))))
+    (build-system binary-build-system)
+    (supported-systems '("x86_64-linux"))
+    (arguments
+     (list
+      #:unpack-method 'deb-zst
+      #:app-dir "logisim-evolution"
+      #:wrap? #f
+      #:install-plan
+      #~'(("opt/logisim-evolution/bin" "lib/logisim-evolution/bin")
+          ("opt/logisim-evolution/lib" "lib/logisim-evolution/lib")
+          ("opt/logisim-evolution/lib/logisim-evolution-logisim-evolution.desktop"
+           "share/applications/logisim-evolution.desktop")
+          ("opt/logisim-evolution/lib/logisim-evolution.png"
+           "share/icons/hicolor/128x128/apps/logisim-evolution.png")
+          ("opt/logisim-evolution/lib/application-x-logisim-circuit.png"
+           "share/icons/hicolor/128x128/mimetypes/application-x-logisim-circuit.png")
+          ("opt/logisim-evolution/lib/logisim-evolution-logisim-evolution-MimeInfo.xml"
+           "share/mime/packages/logisim-evolution.xml"))
+      #:desktop-files
+      #~'(("share/applications/logisim-evolution.desktop"
+          "bin/logisim-evolution"
+          "share/icons/hicolor/128x128/apps/logisim-evolution.png"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-launcher
+            (lambda _
+              (let ((bin (string-append #$output "/bin"))
+                    (real (string-append
+                           #$output
+                           "/lib/logisim-evolution/bin/logisim-evolution"))
+                    (bash #$(file-append (this-package-input "bash-minimal")
+                                         "/bin/bash"))
+                    (fonts #$(this-package-input "fontconfig-minimal")))
+                (mkdir-p bin)
+                (call-with-output-file (string-append bin "/logisim-evolution")
+                  (lambda (port)
+                    (format port
+                            "#!~a~%export FONTCONFIG_FILE=~a~%exec ~a \"$@\"~%"
+                            bash
+                            (string-append "\"${FONTCONFIG_FILE:-"
+                                           fonts "/etc/fonts/fonts.conf}\"")
+                            real)))
+                (chmod (string-append bin "/logisim-evolution") #o555)))))))
+    (inputs `(("alsa-lib" ,alsa-lib)
+              ("bash-minimal" ,bash-minimal)
+              ("fontconfig-minimal" ,fontconfig)
+              ("freetype" ,freetype)
+              ("glibc" ,glibc)
+              ("libx11" ,libx11)
+              ("libxext" ,libxext)
+              ("libxi" ,libxi)
+              ("libxrender" ,libxrender)
+              ("libxtst" ,libxtst)
+              ("zlib" ,zlib)))
+    ;; 资产名 logisim-evolution_5.1.0_amd64.deb：文件名前缀（version 之前）
+    ;; 就是 upstream-name。
+    (properties `((upstream-name . "logisim-evolution")))
+    (home-page "https://github.com/logisim-evolution/logisim-evolution")
+    (synopsis "Digital logic design tool and simulator")
+    (description "Logisim-evolution is an educational tool for designing and
+simulating digital logic circuits.  Circuits are built from a palette of gates,
+flip-flops and input/output pins, run inside the simulator to watch signal
+propagation, and can be exported and analysed.  It targets courses on computer
+organization, but its VHDL/Verilog and board layouts make it usable for larger
+designs.  This package installs the upstream prebuilt bundle, which ships its
+own Java runtime.")
+    (license license:gpl3)))

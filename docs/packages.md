@@ -286,6 +286,7 @@
 | `disktree-bin`             | Treemap for finding and removing what fills your disk            |
 | `gh`                       | GitHub command-line tool                                         |
 | `git-credential-keepassxc` | Use KeePassXC as a command-line credential store                 |
+| `logisim-evolution-bin`    | Digital logic design tool and simulator                          |
 | `officecli-bin`            | Command-line tool for creating and editing Office documents      |
 | `peazip-bin`               | Cross-platform archive manager                                   |
 | `pnpm-bin`                 | Fast, disk space efficient package manager for Node.js           |
