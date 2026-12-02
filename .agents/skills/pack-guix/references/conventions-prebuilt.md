@@ -33,6 +33,14 @@
 
 `gnu-build-system`，删除 `configure`/`build` 阶段，自定义 `install`。解包前先 `tar tzf` / `unzip -l` 列出顶层布局——多数归档有 `<name>-<version>/` 顶层目录，但有的直接散装在根部（ai-usagebar-bin 的 tar.gz、inso-bin 的 zip），install-plan 按实际布局写。
 
+### jpackage app-image（带 JDK 的 .deb）
+
+jpackage 打出的 .deb 是 app-image：`bin/<launcher>`（十几 KB 的 C launcher）+ `lib/app/*.jar|*.cfg` + `lib/runtime/`（jlink 运行时），与 FHS 布局无关（logisim-evolution-bin 5.1.0 实证）。三条规则：
+
+- **launcher 的 basename 和位置都是资源名**：它用 `/proc/self/exe` 定位 app 根目录，再读 `lib/app/<自身 basename>.cfg`。改名（`wrap-program` 的 `.real`）或把 launcher 直接装进 `$out/bin` 都会失败：`Error opening ".../lib/app/foo.cfg"`。做法是整个 app-image 原样装到 `lib/<pkg>/`，`$out/bin/<name>` 写手写 thin wrapper（`exec <real> "$@"`），`#:wrap? #f`。
+- **NEEDED 照不到 fontconfig**：`libfontmanager.so` 的 NEEDED 里没有 `libfontconfig`（由 JDK 的 Java 侧按 soname 取），缺了就在 FlatLaf 取字体阶段崩 `Fontconfig head is null, check your fonts or fonts configuration`。fontconfig 进 inputs 拿 RPATH，wrapper 再 `export FONTCONFIG_FILE="${FONTCONFIG_FILE:-<fontconfig>/etc/fonts/fonts.conf}"`（Guix System 上 `/etc/fonts` 未必存在；用户 `~/.config/fontconfig` 仍被追加加载，alias 不丢）。
+- **`libjvm.so` 的 `ld.so --list` 失败是常态**：它在 `lib/runtime/lib/server/`，同级 .so 只写 `$ORIGIN`，靠 JVM 启动时自己加入的库搜索路径解析（实测启动正常）。CI 闸门只查带 PT_INTERP 的 ELF，不受影响；判据是 `--help` 能跑、窗口能开。
+
 ### 裸 ELF 可执行文件
 
 `gnu-build-system`，`replace 'unpack` 阶段用 `copy-file` 直接复制原始二进制。安装到 `lib/<pkg>/`，然后从 `bin/` 创建 ld-linux wrapper。**裸 ELF 的陷阱**：即使 `readelf -d` 显示 NEEDED 为空，运行时仍可能通过 `dlopen` 加载 native addon（如 oh-my-pi 的 `pi_natives.linux-x64-modern.node`）。这些 addon 可能依赖 `libgcc_s.so.1`，因此 inputs 中需要包含 gcc 的 `lib` 子输出。
