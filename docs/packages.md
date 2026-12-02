@@ -115,6 +115,7 @@
 | `emacs-magit-fast`       | Speed up Magit by caching Git status across refreshes        |
 | `emacs-minibuffer-frame` | Display the minibuffer in a centered child frame             |
 | `emacs-msgu`             | Utility functions for message output in Emacs                |
+| `emacs-superchat`        | Agent loop that runs inside Emacs and keeps what it learns   |
 | `neomacs-bin`            | Extensible text editor built on Emacs Lisp and the Neovim VM |
 
 ### (jeans packages fonts)

@@ -27,6 +27,8 @@
   #:use-module (gnu packages gstreamer)      ; gstreamer, gst-plugins-base
   #:use-module (gnu packages ncurses)        ; ncurses (libtinfo)
   #:use-module (gnu packages compression)    ; zlib
+  #:use-module (gnu packages curl)           ; curl
+  #:use-module (gnu packages version-control) ; git (emacs-superchat tests)
   #:use-module (gnu packages xdisorg)        ; libxkbcommon
   #:use-module (gnu packages xorg)           ; libx11, libxi, libxcursor
   #:use-module (gnu packages zig)
@@ -1019,3 +1021,113 @@ and disables a few Magit hooks that trigger avoidable work.  It is a
 companion to Magit, not a replacement.")
       (properties `((with-latest-git-commit . #t)))
       (license license:gpl3+))))
+
+;;; superchat runs its agent loop inside the user's Emacs.  Two things
+;;; decide the install layout:
+;;;
+;;; - emacs-build-system installs only root-level .el files, and Guix adds
+;;;   only the direct children of share/emacs/site-lisp to the load path.
+;;;   The model client under bridge/lisp is required from the root files
+;;;   (superchat-llm.el), so its .el files are copied into the source root
+;;;   after 'check: 'install then picks them up as root files, and the
+;;;   'build phase -- which compiles the store copy and resolves the
+;;;   relative file names it is given against this source directory --
+;;;   finds them there as well.  Upstream's own recipe puts both
+;;;   directories on load-path (docs/reference.md, "Installing by hand").
+;;;   The JSON model catalogs of bridge/data go to data/ in the same
+;;;   package directory.
+;;;
+;;; - superchat-bridge-data-directory defaults to "../data/" relative to
+;;;   the file being loaded, which holds in a checkout but not in the
+;;;   store: Emacs here is native-compiled, so the file is loaded from its
+;;;   .eln below lib/emacs/native-site-lisp and load-file-name names that
+;;;   .eln, not the .el.  The default is patched to the absolute store
+;;;   directory; the variable itself stays settable at runtime.
+;;;
+;;; Runtime requirements outside Elisp: curl (the bridge's HTTP client;
+;;; propagated so it lands on the profile PATH, while the lookup stays a
+;;; dynamic executable-find) and an Emacs 30.1+ built with SQLite (the
+;;; Tape), which Guix's emacs is -- but emacs-minimal, emacs-build-system's
+;;; default, is not, hence #:emacs below; sqlite-open is a void function
+;;; there and every Tape test fails.  Upstream keeps its gates and ERT
+;;; suite in scripts/check.sh; the ERT files live in test/, which the
+;;; default check discovery would not find, so #:test-command loads them
+;;; all in one batch Emacs the way check.sh does.  Those tests run git and
+;;; grep, hence the git-minimal native input.
+
+(define-public emacs-superchat
+  (package
+    (name "emacs-superchat")
+    (version "2.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/yibie/superchat")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1mvz34d2hzidf74l44d2s0lx3bchjb912lm8l73izkwapfwqb8la"))))
+    (build-system emacs-build-system)
+    (arguments
+     (list
+      #:emacs emacs
+      #:test-command
+      #~(list "emacs" "--batch" "-Q"
+              "-L" "." "-L" "bridge/lisp" "-L" "test"
+              "--eval" "(mapc #'load (file-expand-wildcards \"test/test-*.el\"))"
+              "-f" "ert-run-tests-batch-and-exit")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; The test suite expects a writable HOME (upstream's check.sh
+          ;; points it at a temp directory); the build's is
+          ;; /homeless-shelter, where e.g. the calendar test cannot create
+          ;; its directory.
+          (add-before 'check 'set-home
+            (lambda _
+              (let ((home (string-append (getcwd) "/home")))
+                (mkdir-p home)
+                (setenv "HOME" home))))
+          ;; After 'check on purpose: the tests run against the source
+          ;; tree, where the upstream "../data/" default resolves to
+          ;; bridge/data; only the installed files need the store path.
+          (add-after 'check 'patch-data-directory
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let ((data-dir (string-append (assoc-ref outputs "out")
+                                             "/share/emacs/site-lisp/superchat-"
+                                             #$version "/data/")))
+                (substitute* "bridge/lisp/superchat-bridge-model-catalog.el"
+                  (("\"\\.\\./data/\"")
+                   (string-append "\"" data-dir "\""))))))
+          ;; 'install takes root-level .el files only; 'build resolves the
+          ;; names of the files it compiles in the store against this
+          ;; directory and requires them from the load path.
+          (add-after 'patch-data-directory 'flatten-bridge
+            (lambda _
+              (for-each (lambda (file) (copy-file file (basename file)))
+                        (find-files "bridge/lisp" "\\.el$"))))
+          (add-after 'install 'install-data
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let ((data-dir (string-append (assoc-ref outputs "out")
+                                             "/share/emacs/site-lisp/superchat-"
+                                             #$version "/data")))
+                (mkdir-p data-dir)
+                (for-each (lambda (file) (install-file file data-dir))
+                          (find-files "bridge/data" "\\.json$"))))))))
+    (native-inputs (list git-minimal))
+    (propagated-inputs (list curl))
+    (home-page "https://github.com/yibie/superchat")
+    (synopsis "Agent loop that runs inside Emacs and keeps what it learns")
+    (description
+     "Superchat is an agent whose loop runs in the user's own Emacs.  It
+reads and edits buffers and files, evaluates Elisp in the session, searches
+with grep and find, runs shell commands, and looks up an installed package's
+API in Emacs's documentation instead of guessing.  Every conversation, tool
+call and result is appended to a single SQLite record, the Tape, which the
+agent queries to recall earlier work; a recipe that worked can be distilled
+into a skill with typed tools and used by later conversations.  Timers, an
+inbox and background runs let it follow up later and ask only when it must.
+It needs curl and an Emacs built with SQLite; @code{M-x superchat} opens a
+conversation for the current project.")
+    (properties `((upstream-name . "superchat")))
+    (license license:gpl3+)))
