@@ -2,7 +2,7 @@
 
 个人 [Guix channel](https://github.com/ShineBreaker/jeans)（Just Enough AI-geNerated Slops），用 AI 辅助打包前沿软件和闭源软件。包定义在 `modules/`（由 `.guix-channel` 声明），硬依赖 [nonguix](https://gitlab.com/nonguix/nonguix)——构建时必须可用。
 
-<critical>开始任何操作前先 `git pull`，再 `git status --short`。自动更新 CI 每周二/四/六 02:00 UTC 抢先提交包更新，不同步就是在过期的包定义上改东西。pull 后保留工作区已有的修改。</critical>
+<critical>开始任何操作前先 `git pull`，再 `git status --short`。自动更新 CI 每周二/四/六 02:00 UTC 跑预编译/数据包、周日 02:00 UTC 跑从源码编译的包，两边都会抢先提交更新，不同步就是在过期的包定义上改东西。`config.json` 的 `always_update`（作者自己的项目）两轮都跑。pull 后保留工作区已有的修改。</critical>
 
 <critical>设遥测/应用内更新 opt-out 前先读上游文档与源码：确认变量名、真值语义、作用范围和持久化行为，再决定写通用表还是包专属 wrapper；只凭通用变量表推断不算核实。细节走 `.agents/skills/pack-guix/SKILL.md`。</critical>
 

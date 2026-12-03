@@ -17,6 +17,45 @@ description: "Use when checking a channel package's latest upstream version, a r
 
 **Python 兜底**：非 GitHub 源（zcode 的 z.ai CDN、amber-pm 的 gitee、font-misans 的 ETag）、refresh 报 `no updater` 的边缘 case（reasonix-studio-bin、cua-driver-bin）、以及 stale 监控。逐包处理器与通用逻辑见 `references/updater-internals.md`；`config.json` 每个键的语义写在它自己的 `notes` 字段里。
 
+## 更新节奏（scope）：源码轮 / 常规轮 / 作者例外
+
+2026-12-05 起，计划任务按「这个包要不要编译」分成两轮，两条更新链路（`guix refresh` 与 Python 兜底）都只处理本轮 scope 的包：
+
+| 触发 | scope | 内容 |
+| --- | --- | --- |
+| 周日 02:00 UTC | `source` | 从源码编译的包（cargo/gnu/zig/meson/cmake/go/emacs/asdf-sbcl/python/pyproject/qt/linux-module）+ `always_update` |
+| 周二/四/六 02:00 UTC | `prebuilt` | 只重打包或装数据的包（`jeans-binary`/`jeans-electron`/`binary-build-system`/`copy`/`font`/`trivial`，以及名字带 `-bin` 的）+ `always_update` |
+| 手动触发 | `all` | 全通道，行为不变 |
+
+链路：`scripts/check-updates/package-scope.scm`（Guile，打印每个通道包的求值后 build-system）→ `package_scope.py`（分类 + 写出 `/tmp/scoped-packages.txt`）→ refresh 侧 `--packages`、Python 侧 `--only`。日志里那行 `scope=source: 63 of 208 …` 是判据；`--report` 写每个包的 scope 与 build-system，排查分类问题时直接看它。
+
+两处例外，都在 `config.json`，**不要改脚本里的构建系统表**：
+
+- `prebuilt_packages`：用编译型 build-system 但产物是预编译件或纯数据（`github-copilot` 是 .deb 解包，`amber-pm`/`winapps` 是上游脚本，主题/udev 规则是数据）。放进常规轮。
+- `always_update`：本通道作者自己的项目（源码指向 `github.com/ShineBreaker/*`）。它们**两轮都跑**，等于每次计划任务都跟最新，不受源码轮周节奏影响。新增自己的项目时在这里加一行；找候选 `grep -rn 'github.com/ShineBreaker' modules/jeans/packages/*.scm`。
+
+失效方向与判据：
+
+- 分类靠 `package-scope.scm` 的求值结果，**不是**包名或文本里的 `build-system` 字段——`inherit`、`hidden-package`、`package/inherit` 都会让文本不可信。
+- probe 覆盖率低于 90% 时 `package_scope.py` 直接退出 2（模块加载失败、`-L` 写错会让全部包被当成源码包）。CI 里还有一层：枚举结果少于 100 个包就 fail。
+- 空 scope 也会退出 2。`update_versions.py --only` 收空串会退化成「不过滤」，那是全通道重跑——这正是空列表必须变成硬失败的原因。
+- 枚举用 `guix repl` + `package-scope.scm`，不用 `guix package -A` + awk：`-A` 按包名去重，通道里与 Guix 同名的包（`python-jieba`/`python-pywayland`）不会出现在它的输出里。
+- 包「完全不更新」时先查它落在哪一轮：`package_scope.py --report` 的 `packages[].scope`，再查 `skip_packages`/`refresh_exclude`（那两处优先于 scope）。
+- 给 Python 兜底的是**第二份**名单（`--out-python`）：`update_versions.py` 把 `--only` 里的包名当人工显式点名，会绕过 `skip_packages` 把冻结包重新拉起来，所以那份要再剔除冻结包；refresh 侧仍用全量 scope 列表（冻结包的 refresh 覆盖由 `refresh_exclude` 负责，`osu-lazer-bin`/`font-sarasa-gothic-nerd*` 这类只由 refresh 更新的包不在此列）。
+
+本地复现分类（不需要网络）：
+
+```bash
+guix repl -L modules -L /tmp/nonguix scripts/check-updates/package-scope.scm > /tmp/bs.tsv
+guix package -L modules -A | awk -F'\t' '$4 ~ /modules\/jeans\// {print $1}' \
+  | sort -u > /tmp/pkgs.txt
+python3 scripts/check-updates/package_scope.py --packages /tmp/pkgs.txt \
+  --buildsystems /tmp/bs.tsv --scope source \
+  --out /tmp/src.txt --out-python /tmp/src-python.txt --report /tmp/scope.json
+```
+
+`scripts/check-updates/tests/test_package_scope.py` 是这套规则的回归测试（CI 每轮先跑）。
+
 ## 黑名单 + 守卫（2026-11-28 起，取代原 REFRESH_PACKAGES 白名单）
 
 CI 现在对**全通道每个包**跑 `guix refresh`——默认全收，只有 `config.json` 的 `refresh_exclude`（`包名 -> 理由`，每条必填）才跳过。换掉白名单的理由是失效方向：白名单漏登记新包时**不报错**，那个包从此静默不再更新；黑名单最坏也只是多跑几个本来就没有 updater 的包。

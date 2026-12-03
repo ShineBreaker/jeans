@@ -297,14 +297,47 @@ To install Neomacs without extra extensions, use `(service home-neomacs-service-
 
 `home-neomacs-configuration` fields:
 
-| Field      | Type         | Default          | Description                                                                                              |
-| ---------- | ------------ | ---------------- | -------------------------------------------------------------------------------------------------------- |
-| `neomacs`  | `<package>`  | `neomacs-bin`    | The Neomacs package.                                                                                     |
-| `packages` | `<manifest>` | `(manifest '())` | Manifest of Emacs Lisp packages to install. Extensions compiled with standard GNU Emacs load seamlessly. |
+| Field                  | Type                | Default          | Description                                                                                              |
+| ---------------------- | ------------------- | ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `neomacs`              | `<package>`         | `neomacs-bin`    | The Neomacs package, which also selects the version (see below).                                          |
+| `packages`             | `<manifest>`        | `(manifest '())` | Manifest of Emacs Lisp packages to install. Extensions compiled with standard GNU Emacs load seamlessly. |
+| `shepherd-requirement` | `(list-of-symbols)` | `'()`            | Shepherd services that must be up before the daemon; use `'(graphical-session)` to give it a display.     |
+
+#### Selecting the version
+
+`neomacs` is a `file-like` field, so whichever package you pass is the version
+you get -- the same mechanism Rosenthal's `home-emacs-service-type` uses for
+`emacs-next`.  The channel has two usable packages:
+
+- `neomacs-bin` (default): the released `.deb`, repackaged.
+- `neomacs-next`: the same editor built from source at a pinned upstream commit, with its 66 Info manuals.
+
+```scheme
+(use-modules (gnu home)
+             (gnu services)
+             (jeans home services emacs-xyz)
+             (jeans packages emacs-xyz))     ; neomacs-next lives here
+
+(home-environment
+  (services
+   (list (service home-neomacs-service-type
+                  (home-neomacs-configuration
+                   (neomacs neomacs-next)
+                   (packages (specifications->manifest '("emacs-magit"))))))))
+```
+
+Any package that provides the layout the binary probes for (`bin/neomacs`,
+`bin/neomacsclient`, `share/neomacs`, `libexec/neomacs/...`) works; the
+extension manifest, desktop entries and wrapper logic are version independent.
+Restart the daemon after switching (`herd restart neomacs-daemon`); the socket
+name does not change.
 
 #### Notes
 
-- Neomacs daemon mode is experimental upstream and not yet stable. This service intentionally does not register a Shepherd background daemon.
+- The service registers the user Shepherd service `neomacs-daemon`, which runs `--fg-daemon=neomacs` -- a **named** daemon whose socket is `$XDG_RUNTIME_DIR/emacs/neomacs`, so it does not collide with the unnamed daemon of GNU Emacs (`emacs/server`) and both can run side by side (verified with neomacs 0.0.21).
+- A daemon inherits the display available when it starts, and one started without a display cannot open a graphical frame later. Under niri and friends, set `shepherd-requirement` to `'(graphical-session)`.
+- `neomacsclient` reaches the named daemon through `EMACS_SOCKET_NAME=neomacs`; a value you set explicitly is left alone.
+- The wrapper takes over `share/applications` and `share/icons` (when present) and rewrites the desktop entry, so launching from a menu also goes through the wrapper that sets the search paths.
 
 ---
 

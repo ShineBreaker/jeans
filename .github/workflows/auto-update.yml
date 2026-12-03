@@ -2,6 +2,16 @@ name: Auto Update Packages
 
 on:
   schedule:
+    # 两档节奏（2026-12-05）：周二/四/六只跑预编译/数据包，周日单独跑从源码
+    # 编译的包（cargo/zig/cmake/… 一次构建几十分钟，不值得三次一周）。分档
+    # 规则在 scripts/check-updates/package_scope.py，构建系统来自
+    # package-scope.scm，例外名单在 config.json：prebuilt_packages（构建系统
+    # 看不出差别的重打包包）与 always_update（作者自己的项目，两轮都跑）。
+    #
+    # 必须是两条独立的 cron，不能写成 "0 2 * * 0,2,4,6"：github.event.schedule
+    # 返回的是**命中的那条 cron 字符串**，合并写法下四种日子完全相同，就无法在
+    # 后面区分源码轮与常规轮。
+    - cron: "0 2 * * 0"
     - cron: "0 2 * * 2,4,6"
   workflow_dispatch:
     inputs:
@@ -28,6 +38,14 @@ env:
   # 安全闸在 scripts/check-updates/refresh_all.py 的守卫（先 dry-run 后写盘，
   # G1 版本不以数字开头 / G2 正式版被推到 pre-release / G3 降级 / G4 未变），
   # 再加构建闸门逐个 guix build。
+  #
+  # 更新范围（scope）由 schedule 决定，两条更新链路（guix refresh 与 Python
+  # 兜底）都只处理本次 scope 的包：周日 = source（从源码编译），其余计划任务
+  # = prebuilt（重打包预编译件、字体、主题、数据），手动触发 = all。scope 列表
+  # 写进 /tmp/scoped-packages.txt，refresh 侧作 --packages；Python 侧用
+  # /tmp/scoped-python.txt（再剔除 skip_packages，否则 --only 会绕过冻结）。
+  # 例外：config.json 的 always_update（本通道作者自己的项目）在两轮里都跑，
+  # 它们每次计划任务都跟最新，不被源码轮的周节奏拖慢。
 
 jobs:
   auto-update:
@@ -69,6 +87,10 @@ jobs:
       - name: Test refresh blacklist driver
         shell: bash
         run: python3 scripts/check-updates/tests/test_refresh_all.py
+
+      - name: Test update scope split
+        shell: bash
+        run: python3 scripts/check-updates/tests/test_package_scope.py
 
       - name: Test updater package-failure exit code
         shell: bash
@@ -236,19 +258,67 @@ jobs:
           if [ -f "$HOME/.config/guix/current/etc/profile" ]; then
             . "$HOME/.config/guix/current/etc/profile"
           fi
-          # 只取定义位置在本仓库 modules/ 下的包；rust-crates 的 crate-source
-          # 不是 package，自然不会出现在 -A 里。
-          guix package -L modules -L /tmp/nonguix -A 2>/dev/null \
-            | awk -F'\t' '$4 ~ /(^|\/)modules\/jeans\// {print $1}' \
-            | sort -u > /tmp/channel-packages.txt
+          # 枚举与构建系统共用一次 Guile 求值。package-scope.scm 按定义位置
+          # 过滤出本通道的包，并打印每个包求值后的 build-system（inherit /
+          # hidden-package 之后的值，文本解析不可靠）。
+          #
+          # 不用 `guix package -A' + awk：它按包名去重，通道里与 Guix 同名的
+          # 包（python-jieba / python-pywayland）不会出现在它的输出里，那些包
+          # 就既收不到 refresh 也不会进任何 scope。
+          guix repl -L modules -L /tmp/nonguix \
+            scripts/check-updates/package-scope.scm > /tmp/channel-scope.tsv
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::error::通道包枚举失败（guix repl 退出 $status）"
+            exit 1
+          fi
+          cut -f1 /tmp/channel-scope.tsv | sort -u > /tmp/channel-packages.txt
           count=$(wc -l < /tmp/channel-packages.txt)
           echo "通道包数：$count"
           # 枚举失败（模块加载报错、-L 写错）会让后面的 refresh 静默空跑，
-          # 这里直接拦住：正常情况下本通道有 140+ 个包。
+          # 这里直接拦住：正常情况下本通道有 190+ 个包。
           if [ "$count" -lt 100 ]; then
             echo "::error::通道包枚举异常（$count 个），检查 -L 与模块加载"
             exit 1
           fi
+
+      - name: Resolve update scope
+        if: inputs.test_packages == ''
+        shell: bash
+        run: |
+          set -uo pipefail
+          # 周日 02:00 UTC 的计划任务跑源码轮，其余计划任务跑预编译轮；手动
+          # 触发不缩小范围（all）。github.event.schedule 是命中的那条 cron
+          # 字符串，只在 schedule 事件里有值——所以 on.schedule 必须写成两条
+          # 独立 cron，合并成 "0 2 * * 0,2,4,6" 就分不出周日了。
+          if [ "${{ github.event_name }}" = "schedule" ] && \
+             [ "${{ github.event.schedule }}" = "0 2 * * 0" ]; then
+            scope=source
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            scope=prebuilt
+          else
+            scope=all
+          fi
+          # 空 scope 会让 update_versions.py 的 --only 退化成「不过滤」，所以
+          # 脚本对空结果直接退出 2；这里再加一层：写出的列表必须非空。
+          python3 scripts/check-updates/package_scope.py \
+            --packages /tmp/channel-packages.txt \
+            --buildsystems /tmp/channel-scope.tsv \
+            --scope "$scope" \
+            --out /tmp/scoped-packages.txt \
+            --out-python /tmp/scoped-python.txt \
+            --report /tmp/update-scope.json
+          selected=$(wc -l < /tmp/scoped-packages.txt)
+          if [ "$selected" -eq 0 ]; then
+            echo "::error::scope $scope 一个包都没选中"
+            exit 1
+          fi
+          echo "UPDATE_SCOPE=$scope" >> "$GITHUB_ENV"
+          echo "本次更新范围：$scope（$selected 个包）"
+          echo "--- 例外 1：构建系统区分不出，按名单归入常规轮 ---"
+          python3 -c 'import json; print(", ".join(json.load(open("/tmp/update-scope.json", encoding="utf-8"))["prebuilt_packages"]))'
+          echo "--- 例外 2：本通道作者自己的项目，两轮都跑（最快节奏）---"
+          python3 -c 'import json; print(", ".join(json.load(open("/tmp/update-scope.json", encoding="utf-8"))["always_update"]))'
 
       - name: Plan guix refresh (blacklist + guard)
         id: refresh-plan
@@ -268,7 +338,7 @@ jobs:
           python3 scripts/check-updates/refresh_all.py --plan \
             --load-path "$GITHUB_WORKSPACE/modules" \
             --load-path /tmp/nonguix \
-            --packages /tmp/channel-packages.txt \
+            --packages /tmp/scoped-packages.txt \
             --accepted /tmp/refresh-accepted.txt \
             --report /tmp/refresh-plan.json
           echo "--- 守卫放行的包 ---"
@@ -329,8 +399,24 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
+          # scope 是 all 时不过滤（手动触发）；否则把本次范围的包名列表作为
+          # --only 传进去，让兜底 updater 与 refresh 侧处理同一批包。空列表
+          # 已经在 Resolve update scope 里拦住了——--only 收空串会退化成
+          # 「不过滤」，那是全通道重跑，不是本意。
+          # 名单用 Python 侧那份（已剔除 skip_packages）：update_versions.py
+          # 把 --only 里的包名当人工显式点名，会绕过 skip_packages，把那批
+          # 冻结包重新拉起来。refresh 侧仍用全量 scope 列表。
+          only_args=()
+          if [ "${UPDATE_SCOPE:-all}" != "all" ]; then
+            if [ ! -s /tmp/scoped-python.txt ]; then
+              echo "::warning::scope $UPDATE_SCOPE 的 Python 兜底名单为空（全部命中 skip_packages），跳过本步"
+              echo "exit_code=0" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            only_args=(--only "$(paste -sd, /tmp/scoped-python.txt)")
+          fi
           env CI=true GITHUB_TOKEN="$GITHUB_TOKEN" \
-            python3 scripts/check-updates/update_versions.py
+            python3 scripts/check-updates/update_versions.py "${only_args[@]}"
           status=$?
           echo "exit_code=$status" >> "$GITHUB_OUTPUT"
           # 退出码：0=无更新，1=有更新，>1=脚本级错误。

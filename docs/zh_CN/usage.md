@@ -297,14 +297,44 @@ waydroid session start
 
 `home-neomacs-configuration` 包含以下字段：
 
-| 字段名称   | 类型         | 默认值           | 说明                                                                      |
-| ---------- | ------------ | ---------------- | ------------------------------------------------------------------------- |
-| `neomacs`  | `<package>`  | `neomacs-bin`    | 使用的 Neomacs 软件包                                                     |
-| `packages` | `<manifest>` | `(manifest '())` | 随 Neomacs 一同安装的 Emacs Lisp 扩展清单（兼容 GNU Emacs 编译的 `.elc`） |
+| 字段名称               | 类型                | 默认值           | 说明                                                                      |
+| ---------------------- | ------------------- | ---------------- | ------------------------------------------------------------------------- |
+| `neomacs`              | `<package>`         | `neomacs-bin`    | 使用的 Neomacs 软件包，同时决定版本（见下节）                             |
+| `packages`             | `<manifest>`        | `(manifest '())` | 随 Neomacs 一同安装的 Emacs Lisp 扩展清单（兼容 GNU Emacs 编译的 `.elc`） |
+| `shepherd-requirement` | `(list-of-symbols)` | `'()`            | 守护进程启动前必须就绪的 Shepherd 服务；要给守护进程图形会话就写 `'(graphical-session)` |
+
+#### 选择版本
+
+`neomacs` 字段是 `file-like`，传哪个包就用哪个版本，和 Rosenthal 的
+`home-emacs-service-type` 用 `emacs` 字段选 `emacs-next` 是同一个机制。通道里有两个都能用：
+
+- `neomacs-bin`（默认）：官方 .deb 预编译包，版本随上游发布。
+- `neomacs-next`：同一个编辑器从上游最新 commit 的源码构建，带 66 本 Info 手册。
+
+```scheme
+(use-modules (gnu home)
+             (gnu services)
+             (jeans home services emacs-xyz)
+             (jeans packages emacs-xyz))     ; neomacs-next 在这个模块里
+
+(home-environment
+  (services
+   (list (service home-neomacs-service-type
+                  (home-neomacs-configuration
+                   (neomacs neomacs-next)
+                   (packages (specifications->manifest '("emacs-magit"))))))))
+```
+
+只要包满足二进制自己探测的布局（`bin/neomacs`、`bin/neomacsclient`、
+`share/neomacs`、`libexec/neomacs/…`）就能用，扩展清单、桌面入口和包装器逻辑与版本无关。
+换版本后重启守护进程（`herd restart neomacs-daemon`）即可，socket 名不变。
 
 #### 注意事项
 
-- Neomacs 上游的 `--fg-daemon` 等守护进程模式尚未成熟稳定，因此本服务暂未注册 Shepherd 后台守护进程。
+- 服务会注册用户级 Shepherd 服务 `neomacs-daemon`，以 `--fg-daemon=neomacs` 启动**命名**守护进程：socket 是 `$XDG_RUNTIME_DIR/emacs/neomacs`，与 GNU Emacs 未命名守护进程的 `emacs/server` 不冲突，两者可以同时运行（neomacs 0.0.21 验证）。
+- 守护进程只在启动时继承当时的显示环境，没有显示的守护进程之后无法打开图形 frame。所以在 niri 等合成器下要把 `shepherd-requirement` 设为 `'(graphical-session)`。
+- `neomacsclient` 通过 `EMACS_SOCKET_NAME=neomacs` 连命名守护进程；显式设置过的值不会被覆盖。
+- 包装器会接管 `share/applications` 与 `share/icons`（存在时）并重写桌面项，使菜单启动也走设置搜索路径的包装器。
 
 ---
 

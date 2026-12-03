@@ -69,13 +69,20 @@
 (define-configuration/no-serialization home-neomacs-configuration
   (neomacs
    (file-like neomacs-bin)
-   "The Neomacs package to use.")
+   "The Neomacs package to use.  This selects the version, the same way
+Rosenthal's @code{home-emacs-service-type} takes an @code{emacs} package:
+@code{neomacs-bin} (default) is the released @file{.deb} repackaged,
+@code{neomacs-next} is the same editor built from source at a pinned
+upstream commit.  Any package that installs @file{bin/neomacs},
+@file{bin/neomacsclient} and the FHS layout the binary probes for
+(@file{share/neomacs}, @file{libexec/neomacs}) works; both channel
+packages do.")
   (packages
    (manifest (manifest '()))
    "A manifest (@pxref{Writing Manifests,,, guix, GNU Guix Reference Manual})
 of Emacs Lisp extensions to install alongside Neomacs.  Extensions
 byte-compiled by GNU Emacs load fine (Neomacs reads standard .elc); the
-@code{site-start.el} shipped by @code{neomacs-bin} picks up their
+@code{site-start.el} shipped by the Neomacs package picks up their
 versioned @file{share/emacs/site-lisp} directories through
 @code{EMACSLOADPATH}.")
   (shepherd-requirement
@@ -166,31 +173,47 @@ frames later."))
                        (for-each (lambda (name)
                                    (symlink #$home-neomacs-program name))
                                  '("neomacs" "neomacsclient"))))
+                   ;; The profile is a symlink farm: single-provider
+                   ;; directories, and the files inside merged ones, are
+                   ;; symlinks into the entries.  Follow them, or the desktop
+                   ;; file below would stay a symlink into the read-only store
+                   ;; and substitute* could not rewrite it.
+                   ;;
+                   ;; A package may ship neither, either, or both of the
+                   ;; mirrored trees; a missing one is not an error, it just
+                   ;; leaves the wrapper without that asset.
                    (for-each
                     (lambda (path)
                       (let ((src (in-vicinity #$home-neomacs-profile path))
                             (dst (in-vicinity #$output path)))
-                        (mkdir-p (dirname dst))
-                        ;; The profile is a symlink farm: single-provider
-                        ;; directories, and the files inside merged ones,
-                        ;; are symlinks into the entries.  Follow them, or
-                        ;; the desktop file below would stay a symlink into
-                        ;; the read-only store and substitute* could not
-                        ;; rewrite it.
-                        (copy-recursively src dst #:follow-symlinks? #t)))
-                    ;; Unlike Emacs, the .deb ships no info or man pages,
-                    ;; so these two are all there is to mirror.
+                        (when (file-exists? src)
+                          (mkdir-p (dirname dst))
+                          (copy-recursively src dst #:follow-symlinks? #t))))
+                    ;; Neither channel package installs share/info or
+                    ;; share/man: the release .deb ships none, and
+                    ;; neomacs-next keeps its manuals under
+                    ;; share/neomacs/info, where the binary finds them
+                    ;; through its runtime root.  So these two are all
+                    ;; there is to mirror.
                     '("share/applications"
                       "share/icons"))
                    ;; Repoint the desktop entry at the wrapper, so that
                    ;; launching from a menu goes through the program that
-                   ;; sets the search paths.  The pattern is used as a
-                   ;; regexp verbatim (as in Rosenthal); the store path's
-                   ;; dots match themselves, which is all we need.
+                   ;; sets the search paths.  Two shapes occur: the package
+                   ;; ships an absolute Exec naming its own store path (both
+                   ;; channel packages, via patch-dot-desktop-files), or a
+                   ;; bare Exec=neomacs, which would resolve through PATH.
+                   ;; Substituting the bare name is anchored to Exec= so a
+                   ;; file that mentions the word elsewhere is left alone.
                    (let ((applications
                           (in-vicinity #$output "share/applications")))
-                     (substitute* (find-files applications "\\.desktop$")
-                       ((#$neomacs) #$output))))))
+                     (when (directory-exists? applications)
+                       (substitute*
+                           (find-files applications "\\.desktop$")
+                         ((#$neomacs) #$output)
+                         (("^Exec=neomacs( |$)" _ rest)
+                          (string-append "Exec=" #$output "/bin/neomacs"
+                                         rest))))))))
         (native-inputs '())
         (inputs '())
         (propagated-inputs '())
