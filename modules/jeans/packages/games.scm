@@ -1049,7 +1049,7 @@ them.")
                           "neomod.png")))
     (package
       (name "neomod-bin")
-      (version "45.01")
+      (version "45.02")
       (source
        (origin
          (method url-fetch)
@@ -1057,7 +1057,7 @@ them.")
                "https://github.com/neomodnet/neomod/releases/download/"
                "v" version "/neomod-linux-x64.tar.gz"))
          (sha256
-          (base32 "0iw8mwy1iaslc72l952ss60mgqxnd4ymc9hjvrhinvbx1k9vn4gl"))))
+          (base32 "1a79w4znfbq5bzgmasnh4aj10y9ncsr8ndkljac6hdprp70s0a57"))))
       (build-system binary-build-system)
       (arguments
        (list
@@ -1307,7 +1307,7 @@ through its @code{realmc} binding layer.")
 (define-public lzsync
   (package
     (name "lzsync")
-    (version "1.5.1")
+    (version "1.5.3")
     (source
      (origin
        (method git-fetch)
@@ -1316,7 +1316,7 @@ through its @code{realmc} binding layer.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0w3w469d8qdqywjih7w9y3rk8b7pmy2sah67cc5704vpsnxp068h"))))
+        (base32 "1c2n55gygfral4gb7mxsbjqvrqhvzxp8rahfrl7g1229sjk211w7"))))
     (build-system go-build-system)
       (arguments
        (list

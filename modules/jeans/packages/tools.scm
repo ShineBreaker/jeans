@@ -462,7 +462,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.46")
+    (version "4.0.47")
     (source
      (origin
        (method url-fetch)
@@ -470,7 +470,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "19qz26a6mcs14d7pj5w5sh1a76g9hl7x7id7ki1pncjpainhav50"))))
+        (base32 "11fx23qajs1f6z4c12c1zrn2dl9p2jvnvhc8m2k8krq3psdflddr"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -527,7 +527,7 @@ companion extension.  This package provides the prebuilt binary release.")
                            (string-append #$gdk-pixbuf "/share"))))
 
                 ;; Install desktop entry.  Upstream renamed it from
-                ;; "CC Switch.desktop" to "cc-switch.desktop" in 4.0.46 (the
+                ;; "CC Switch.desktop" to "cc-switch.desktop" in 4.0.47 (the
                 ;; file name must match the Wayland app id), so install
                 ;; whatever single entry the .deb ships.
                 (let ((entries (find-files "usr/share/applications"
@@ -623,8 +623,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "d005f90cdf2610200bb623b4cb418769c5c6f64a")
-        (revision "6"))
+  (let ((commit "bef187a285748a3542f623681d7f5b1f4bd1b471")
+        (revision "7"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -636,7 +636,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1pg8dzb6lwzyasidfqq019hlg5znkz9881sxwnkmj4p5g98088vc"))))
+          (base32 "1f586gjvfz7npj562rbxqkas1lafff09jx6yncm6374gc1wsclwy"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -785,7 +785,7 @@ It requires a writable @file{/var/lib/apm} directory at runtime; run the
 (define-public agenote
   (package
     (name "agenote")
-    (version "0.2.5")
+    (version "0.2.7")
     (source
      (origin
        (method git-fetch)
@@ -794,7 +794,7 @@ It requires a writable @file{/var/lib/apm} directory at runtime; run the
              (commit (string-append "agenote-v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "03m9wd0pdaw2azsc3d3brkc07v00szkqgn730982sj18pc978a8h"))))
+        (base32 "1my1yvxbrcmjsbj5hnk5c813q9hxw2qlbnz267x1gl11yk3z9apn"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -845,7 +845,7 @@ configurable knowledge-base root (@env{KB_ROOT}, default
 (define-public prettier-bin
   (package
     (name "prettier-bin")
-    (version "3.10.1")
+    (version "3.10.2")
     (source
       (origin
         (method url-fetch)
@@ -854,7 +854,7 @@ configurable knowledge-base root (@env{KB_ROOT}, default
               version
               ".tgz"))
         (sha256
-          (base32 "0g116jj88gp1h347m9d33rpilm9a9fdjdk4ya09xbmzhyh4d09c6"))))
+          (base32 "1fsk35manks02l7n96sly40i8slc857hjjkw450iy2rlr6z00pqv"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -945,7 +945,7 @@ prebuilt Linux binary.")
 (define-public biome-bin
   (package
     (name "biome-bin")
-    (version "2.6.9")
+    (version "2.6.10")
     (source
      (origin
        (method url-fetch)
@@ -953,7 +953,7 @@ prebuilt Linux binary.")
              "https://github.com/biomejs/biome/releases/download/"
              "@biomejs/biome@" version "/biome-linux-x64"))
        (sha256
-        (base32 "0mwaj5bi35smxv9gn64bbp1zk8gb96vi7wmvv78y0ivvn4pf62al"))))
+        (base32 "1imz44a1pkqfwvlvf75q59p75kbppjszh81jrlwmjw7iap2cr0cs"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1042,7 +1042,7 @@ prebuilt binary.")
 (define-public pnpm-bin
   (package
     (name "pnpm-bin")
-    (version "12.25.1")
+    (version "12.26.0")
     (source
       (origin
         (method url-fetch)
@@ -1050,7 +1050,7 @@ prebuilt binary.")
               "https://github.com/pnpm/pnpm/releases/download/v"
               version "/pnpm-linux-x64.tar.gz"))
         (sha256
-          (base32 "08vppgyyaig73cg0wjcmpnsx16p3ivb2ha4c1pq7zvfviblra11r"))))
+          (base32 "00j49qxn6xm4g23ksqcgzbf9skl99z1n7rd649bknxl6kln429qv"))))
     (build-system binary-build-system)
     (arguments
      (list

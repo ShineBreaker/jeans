@@ -65,7 +65,7 @@
 (define-public lem-next-bin
   (package
     (name "lem-next-bin")
-    (version "20261129-0602")
+    (version "20261202-2034")
     (source
      (origin
        (method url-fetch)
@@ -73,7 +73,7 @@
              "https://github.com/lem-project/lem/releases/download/"
              "nightly-latest/Lem-x86_64.AppImage"))
        (sha256
-        (base32 "0p0bl2cimx5r0vlwi5nccbiif34k0kmnyp3zh6k5nigvhmpxx44p"))))
+        (base32 "0mwrzf589hb4d96i4brqpccy6j2mjnpi2kdb3b584nvckb0669kn"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -656,7 +656,7 @@ other code intelligence for TypeScript and JavaScript files.")
 (define-public zed-bin
   (package
     (name "zed-bin")
-    (version "1.30.2")
+    (version "1.31.0")
     (source
      (origin
        (method url-fetch)
@@ -664,7 +664,7 @@ other code intelligence for TypeScript and JavaScript files.")
              "https://github.com/zed-industries/zed/releases/download/v"
              version "/zed-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "1px2ril7vgfi9v6rh3xiq9m8x0kfgbfvkafzahr14hskvh46l3i1"))))
+        (base32 "1drb6afai6igqcldrx445nhfc2cqzydln7yp42giw9q61g8fghr4"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -782,7 +782,7 @@ package provides the prebuilt binary release.")
 (define-public wu-bin
   (package
     (name "wu-bin")
-    (version "1.5.0")
+    (version "1.6.0")
     (source
      (origin
        (method url-fetch)
@@ -790,7 +790,7 @@ package provides the prebuilt binary release.")
              "https://github.com/dstrml/wu/releases/download/v"
              version "/wu-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "05wd410104mjr08m96b1rgnkqk51vgzc985jl6ns6b27f8bgc9i4"))))
+        (base32 "1an8nyzwrzbjkc9k1x5fjq2y4gp13p495jsv3k7iihn72xv9hrmg"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -954,7 +954,7 @@ interpreter embedded as its scripting and event engine.")
 (define-public openidea-bin
   (package
     (name "openidea-bin")
-    (version "0.1.56")
+    (version "0.1.57")
     (source
      (origin
        (method url-fetch)
@@ -962,7 +962,7 @@ interpreter embedded as its scripting and event engine.")
              "https://github.com/l0ng-ai/openidea/releases/download/v"
              version "/OpenIDEA_" version "_amd64.deb"))
        (sha256
-        (base32 "083yva6h9mx73vb3p2jqf9g94jvy500q4cb0f7pidgyb6w0kkb3m"))))
+        (base32 "0gyr41wgf36qcxlkill4vvp8hjd5795japa9ak69g4dkw731br0y"))))
     (build-system binary-build-system)
     (arguments
      (list
