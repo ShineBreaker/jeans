@@ -25,7 +25,7 @@ description: "Use when checking a channel package's latest upstream version, a r
 | --- | --- | --- |
 | 周日 02:00 UTC | `source` | 从源码编译的包（cargo/gnu/zig/meson/cmake/go/emacs/asdf-sbcl/python/pyproject/qt/linux-module）+ `always_update` |
 | 周二/四/六 02:00 UTC | `prebuilt` | 只重打包或装数据的包（`jeans-binary`/`jeans-electron`/`binary-build-system`/`copy`/`font`/`trivial`，以及名字带 `-bin` 的）+ `always_update` |
-| 手动触发 | `all` | 全通道，行为不变 |
+| 手动触发 | `all`（默认，可选择 `source`/`prebuilt`） | 排障时用 dispatch 的 `scope` 输入只跑一轮 |
 
 链路：`scripts/check-updates/package-scope.scm`（Guile，打印每个通道包的求值后 build-system）→ `package_scope.py`（分类 + 写出 `/tmp/scoped-packages.txt`）→ refresh 侧 `--packages`、Python 侧 `--only`。日志里那行 `scope=source: 63 of 208 …` 是判据；`--report` 写每个包的 scope 与 build-system，排查分类问题时直接看它。
 
@@ -37,6 +37,7 @@ description: "Use when checking a channel package's latest upstream version, a r
 失效方向与判据：
 
 - 分类靠 `package-scope.scm` 的求值结果，**不是**包名或文本里的 `build-system` 字段——`inherit`、`hidden-package`、`package/inherit` 都会让文本不可信。
+- 枚举靠 `GUIX_PACKAGE_PATH`，不是 `-L`（见上面的命令块）。判断枚举是否读到了工作区，看探针 stderr 的 `working-tree module dirs:` 那行。
 - probe 覆盖率低于 90% 时 `package_scope.py` 直接退出 2（模块加载失败、`-L` 写错会让全部包被当成源码包）。CI 里还有一层：枚举结果少于 100 个包就 fail。
 - 空 scope 也会退出 2。`update_versions.py --only` 收空串会退化成「不过滤」，那是全通道重跑——这正是空列表必须变成硬失败的原因。
 - 枚举用 `guix repl` + `package-scope.scm`，不用 `guix package -A` + awk：`-A` 按包名去重，通道里与 Guix 同名的包（`python-jieba`/`python-pywayland`）不会出现在它的输出里。
@@ -46,13 +47,17 @@ description: "Use when checking a channel package's latest upstream version, a r
 本地复现分类（不需要网络）：
 
 ```bash
-guix repl -L modules -L /tmp/nonguix scripts/check-updates/package-scope.scm > /tmp/bs.tsv
-guix package -L modules -A | awk -F'\t' '$4 ~ /modules\/jeans\// {print $1}' \
-  | sort -u > /tmp/pkgs.txt
+GUIX_PACKAGE_PATH="$PWD/modules" \
+  guix repl -L modules -L /tmp/nonguix \
+  -- scripts/check-updates/package-scope.scm > /tmp/bs.tsv 2> /tmp/bs.err
+head -1 /tmp/bs.err            # working-tree module dirs: …（none = 没读到工作区）
+cut -f1 /tmp/bs.tsv | sort -u > /tmp/pkgs.txt
 python3 scripts/check-updates/package_scope.py --packages /tmp/pkgs.txt \
   --buildsystems /tmp/bs.tsv --scope source \
   --out /tmp/src.txt --out-python /tmp/src-python.txt --report /tmp/scope.json
 ```
+
+`GUIX_PACKAGE_PATH` 不能省：`guix repl -L` 只改 `%load-path`，而 `fold-packages` 扫的是 `%package-module-path`（= `GUIX_PACKAGE_PATH` + 当前 profile 的频道）。漏了它，CI 上枚举到 0 个包（2026-12-03 首跑就是这样挂的，被「少于 100 个包」的闸门拦住），本地则会静默枚举 profile 里那份旧 jeans checkout——名字齐、版本旧，看起来一切正常。探针把实际读到的模块目录打到 stderr 第一行，`none` 就说明没读到工作区。
 
 `scripts/check-updates/tests/test_package_scope.py` 是这套规则的回归测试（CI 每轮先跑）。
 
