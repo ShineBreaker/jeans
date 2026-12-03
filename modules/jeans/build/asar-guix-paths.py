@@ -102,7 +102,7 @@ SPECS = {
     ('"/usr/bin/python3"', 'gxResolveBin("python3")', None),
     ('process.platform==="win32"?windowsTarBin():"/usr/bin/tar"',
      'process.platform==="win32"?windowsTarBin():gxResolveBin("tar")', 1),
-    ('"/usr/bin/xdotool"', 'gxResolveBin("xdotool")', 1),
+    ('"/usr/bin/xdotool"', 'gxResolveBin("xdotool")', 2),
     ('"/usr/bin/pw-record"', 'gxResolveBin("pw-record")', 1),
     ('"/usr/bin/grim"', 'gxResolveBin("grim")', 1),
     ('"/usr/bin/hyprctl"', 'gxResolveBin("hyprctl")', 4),
@@ -145,7 +145,8 @@ SPECS = {
     # CuaDriver 安装器：外层 exec 目标与脚本里两处 `bash -c` 都写死了
     # /bin/bash。0.1.153 去掉了 0.1.148 的 `curl | bash` 管道写法，脚本体改成
     # 先下载再执行，故不再有管道解释器那条锚点。
-    ('qa("/bin/bash",["-c",', 'qa(gxResolveBin("bash"),["-c",', 1),
+    (re.compile(r'([A-Za-z_$][\w$]*)\("/bin/bash",\["-c",'),
+     r'\1(gxResolveBin("bash"),["-c",', 1),
     ('/bin/bash -c "$cua_script"',
      '${gxResolveBin("bash")} -c "$cua_script"', 2),
     # /usr/bin/env 在本机由系统配置创建，不是 Guix System 标配。
@@ -159,10 +160,14 @@ SPECS = {
     (re.compile(r'(exec\$[A-Za-z0-9_$]+)\(`/usr/bin/\$\{([A-Za-z_$][\w$]*)\}`,'),
      r'\1(gxResolveBin(\2),', 1),
     # 默认浏览器解析：候选表前缀 + desktop entry 搜索目录。
-    ("function mG(){const e=[{kind:\"chrome\",path:\"/usr/bin/google-chrome\"}",
-     "function mG(){const e=[...gxChromiumBins(),"
-     "{kind:\"chrome\",path:\"/usr/bin/google-chrome\"}", 1),
-    ("function iG(e){const t=[", "function iG(e){const t=[...gxDesktopEntryPaths(e),", 1),
+    (re.compile(r'function ([A-Za-z_$][\w$]*)\(\)\{const ([A-Za-z_$][\w$]*)=\['
+                r'\{kind:"chrome",path:"/usr/bin/google-chrome"\}'),
+     r'function \1(){const \2=[...gxChromiumBins(),'
+     r'{kind:"chrome",path:"/usr/bin/google-chrome"}', 1),
+    (re.compile(r'function ([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*)\)\{const '
+                r'([A-Za-z_$][\w$]*)=\[(?=[A-Za-z_$][\w$]*\.join\('
+                r'[A-Za-z_$][\w$]*\.homedir\(\),"\.local","share","applications")'),
+     r'function \1(\2){const \3=[...gxDesktopEntryPaths(\2),', 1),
     ]},
     # Qoder：重启脚本、ELECTRON_RUN_AS_NODE 包装、进程清理、硬件探测。
     #
