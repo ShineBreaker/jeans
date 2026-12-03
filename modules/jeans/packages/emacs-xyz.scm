@@ -9,6 +9,7 @@
   #:use-module (guix download)
   #:use-module (guix git-download)
   #:use-module (guix gexp)
+  #:use-module (guix build-system cargo)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system emacs)
   #:use-module (guix build-system gnu)
@@ -18,7 +19,12 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages bootstrap)      ; glibc-dynamic-linker
   #:use-module (gnu packages elf)            ; patchelf
-  #:use-module (gnu packages fontutils)      ; fontconfig
+  #:use-module (gnu packages fontutils)      ; fontconfig, freetype
+  #:use-module (gnu packages gawk)           ; gawk (neovm-core generates Lisp)
+  #:use-module (gnu packages pkg-config)     ; pkg-config (-sys crates)
+  #:use-module (gnu packages rust)           ; rust (cargo-build-system)
+  #:use-module (gnu packages texinfo)        ; makeinfo, install-info
+  #:use-module (gnu packages vulkan)         ; vulkan-loader (dlopen'd by wgpu)
   #:use-module (gnu packages freedesktop)    ; wayland (libwayland-*)
   #:use-module (gnu packages gcc)            ; gcc "lib"
   #:use-module (gnu packages ghostscript)    ; lcms (liblcms2)
@@ -817,6 +823,465 @@ dedicated layout engine.  This package wraps the official prebuilt Linux
 x86_64 release.")
     (license license:gpl3+)
     (supported-systems '("x86_64-linux"))))
+
+;;; neomacs-next builds the same editor from source at a pinned upstream
+;;; commit.  It sits beside neomacs-bin above: that one repackages the
+;;; released .deb, this one compiles the tree the release is cut from and
+;;; follows the development line between releases (`-next').
+;;;
+;;; == What the build does ==
+;;;
+;;; The checkout is not only Rust: lisp/, etc/ and leim/ (the runtime the
+;;; dump loads) and the Texinfo sources are data committed to the repo.  The
+;;; build is two stages, the same pair nix/package.nix runs:
+;;;
+;;;   cargo build --release -p neomacs --features neomacs/video
+;;;   target/release/xtask fresh-build --release --skip-build
+;;;
+;;; The second stage byte-compiles the Lisp tree with the editor it just
+;;; built, generates all 66 Info manuals and dumps neomacs.pdump, so the
+;;; build executes its own product.  That is also why #:tests? is #f: the
+;;; suites compare against a pinned GNU Emacs 31.0.90 oracle and drive real
+;;; GUI sessions.  `smoke-test' runs the installed binary instead: --batch
+;;; must load the Lisp tree and the dump from their installed paths.
+;;;
+;;; == The [patch.crates-io] forks ==
+;;;
+;;; Cargo.toml patches seven crates onto six forked repositories (winit,
+;;; wgpu, cosmic-text, freetype-sys, sctk-adwaita, zune-image).  In three of
+;;; them (winit, wgpu, zune-image) the patched crates are workspace members
+;;; rather than the repository root package, and crate-src? can only vendor a
+;;; directory that is a package itself -- so the crates cannot be vendored
+;;; individually: each checkout is an input and `patch-rust-forks' rewrites
+;;; the git declarations to path dependencies inside it, from where the
+;;; crates resolve their own path members (the helix-steel / flea pattern).
+;;;
+;;; == Differences from the release artifacts ==
+;;;
+;;; * freetype comes from the system, not the fork's bundled submodule.  The
+;;;   release passes neomacs-layout-engine/freetype-bundled, which compiles
+;;;   freetype2 from a git submodule; a Guix package links the packaged
+;;;   freetype instead (freetype-sys probes pkg-config and asks for 24.3.18;
+;;;   Guix's freetype 2.13.3 reports 26.2.20).
+;;; * cargo-build-system deletes Cargo.lock and writes .cargo/config for the
+;;;   vendored sources, but Cargo prefers the .cargo/config.toml the repo
+;;;   ships and ignores .cargo/config entirely.  That file carries
+;;;   CARGO_WORKSPACE_DIR (neovm-core/build.rs panics without it) and the
+;;;   release link flags, so `merge-cargo-config' appends the vendored-source
+;;;   stanzas to config.toml, exports the workspace root, and repeats the
+;;;   flags in RUSTFLAGS -- which cargo-build-system sets, and an environment
+;;;   RUSTFLAGS replaces target.<cfg>.rustflags wholesale.
+;;; * LIBSQLITE3_SYS_USE_PKG_CONFIG is unset: cargo-build-system forces it on
+;;;   for every package and it would link a system sqlite behind rusqlite's
+;;;   `bundled' feature (upstream ships SQLite inside the binary).
+;;;
+;;; == Install layout ==
+;;;
+;;; Exactly what scripts/package-release.sh stages, because the binary probes
+;;; for it (crates/neovm-core/src/emacs_core/system/path_exec):
+;;;
+;;;   bin/{neomacs,neomacsclient}
+;;;   libexec/neomacs/<cargo version>/x86_64-unknown-linux-gnu/
+;;;     {neomacs-temacs,bootstrap-neomacs,neomacs.pdump}
+;;;   share/neomacs/{lisp,etc,leim,info}
+;;;
+;;; The version in the archlib path is the Cargo workspace version the binary
+;;; was compiled with, read from the checkout at install time rather than
+;;; taken from the Guix package version, so a refresh that bumps it cannot
+;;; silently install the dump where the binary will not look.  The GUI/GPU
+;;; libraries (wayland, mesa, xkbcommon, X11, lcms, Vulkan) are dlopen'd and
+;;; never enter NEEDED, so `add-runtime-runpath' puts the runtime inputs'
+;;; /lib on RUNPATH -- the same set neomacs-bin's install phase patches in.
+;;;
+;;; The autoloads integration (site-start.el + guix-emacs.el in
+;;; share/neomacs/lisp) and the native-search-paths are shared with
+;;; neomacs-bin; see the comment block above it.  GStreamer plugins are not
+;;; wired into the package: like the release artifacts, video playback uses
+;;; whatever the profile's GST_PLUGIN_SYSTEM_PATH provides.
+(define %neomacs-next-base-version "0.0.21")
+
+;; The Guix autoloads glue neomacs-bin ships (see its comment block), as one
+;; directory input: cargo-build-system probes every non-directory input with
+;; tar to decide whether it is a crate tarball, so the two .el files cannot
+;; travel as individual plain files.
+(define %neomacs-next-guix-elisp
+  (local-file (dirname (search-path %load-path
+                                    "jeans/packages/neomacs/site-start.el"))
+              "neomacs-elisp"
+              #:recursive? #t))
+
+;; The six forked repositories Cargo.toml patches crates onto, each at the
+;; revision the source pins.  Labels are (git-file-name ...) values, which is
+;; what `patch-rust-forks' looks up in INPUTS.
+(define %neomacs-next-winit-fork
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/eval-exec/winit")
+          (commit "598fe4b1bf0ac36746d49085a680645d5ef99230")))
+    (file-name (git-file-name "winit" "0.31.0-beta.3"))
+    (sha256
+     (base32 "1blmf7lfhf8zi8k4l0p604irvkaqxp66ni8wdf8jwz3pzbihf136"))))
+
+(define %neomacs-next-wgpu-fork
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/eval-exec/wgpu")
+          (commit "9717f9fe277beec2c98df550662a626f8fc0248c")))
+    (file-name (git-file-name "wgpu" "30.0.1"))
+    (sha256
+     (base32 "01fsqbmp5dllv04qyxlc9s85wj5p2wjcgh1yn772cjv45w0darf1"))))
+
+(define %neomacs-next-cosmic-text-fork
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/eval-exec/cosmic-text")
+          (commit "5951ae9b0a4c794e594c56f596ba04e5f57416a1")))
+    (file-name (git-file-name "cosmic-text" "0.18.2"))
+    (sha256
+     (base32 "15zsmn1z419c55l4x7325mnpa57vhzjf4zps7kdlyrvvca62bbm3"))))
+
+(define %neomacs-next-freetype-sys-fork
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/eval-exec/freetype-sys")
+          (commit "a4eb0a7cf08d9b503bda7d7261c97f8973d34bf1")))
+    (file-name (git-file-name "freetype-sys" "0.23.0"))
+    (sha256
+     (base32 "01xqfgg3x6rkwrjix235872bllwqlgv6pi18a8cz62ynhqr573sa"))))
+
+(define %neomacs-next-sctk-adwaita-fork
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/eval-exec/sctk-adwaita")
+          (commit "2cf76b09b5c2044305baa493d9929fe8d5a8856c")))
+    (file-name (git-file-name "sctk-adwaita" "0.12.0"))
+    (sha256
+     (base32 "0wilj9009wl6fzjdgz9m5lgscvgghnv3xmbzmhp7cbk34f2s74nc"))))
+
+(define %neomacs-next-zune-image-fork
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/eval-exec/zune-image")
+          (commit "39dd805e32d74b2092405b5da0bec86747f04e34")))
+    (file-name (git-file-name "zune-image" "0.5.3"))
+    (sha256
+     (base32 "0pg75qp6h8zhwnxs8gw5lwp616akggcnx8argz3nj2nxbmxc7jnd"))))
+
+;; The inputs whose /lib directories the built editor links, or dlopen's at
+;; runtime; `add-runtime-runpath' puts exactly these on RUNPATH.  Keep in step
+;; with the library entries of the INPUTS alist below.
+(define %neomacs-next-runtime-libs
+  '("gstreamer" "gst-plugins-base" "glib" "dbus" "fontconfig-minimal" "freetype"
+    "ncurses" "zlib" "lcms" "mesa" "wayland" "libxkbcommon" "libx11"
+    "libxi" "libxcursor" "vulkan-loader" "gcc:lib"))
+
+(define-public neomacs-next
+  (let ((commit "0f48e2eea2151ab739ebe1ca334988726b3180e9")
+        (revision "0"))
+    (package
+      (name "neomacs-next")
+      (version (git-version %neomacs-next-base-version revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/eval-exec/neomacs")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1mjgaj7xbv6w9b1j2vx1kssdj9gby2095indyk69mp4n2b3grlxk"))))
+      (build-system cargo-build-system)
+      (arguments
+       (list
+        #:rust rust
+        #:tests? #f
+        #:install-source? #f
+        ;; The Linux production capability from Cargo.toml's
+        ;; [workspace.metadata.neomacs-production-capabilities]; the inline
+        ;; browser (webview) is a macOS-only capability.
+        #:features ''("neomacs/video")
+        #:cargo-build-flags ''("--release")
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-rust-forks
+              (lambda* (#:key inputs #:allow-other-keys)
+                ;; Cargo.toml's [patch.crates-io] points seven crates at six
+                ;; forked repositories; turn each declaration into a path
+                ;; dependency inside the matching checkout input.
+                (define (fork label)
+                  (assoc-ref inputs label))
+                (define (rewrite crate url path)
+                  (substitute* "Cargo.toml"
+                    (((string-append crate " = \\{ git = \"" url "\","
+                                     " rev = \"[0-9a-f]+\" \\}"))
+                     (string-append crate " = { path = \"" path "\" }"))))
+                (rewrite "winit" "https://github.com/eval-exec/winit"
+                         (string-append (fork "winit-0.31.0-beta.3-checkout")
+                                        "/winit"))
+                (rewrite "sctk-adwaita"
+                         "https://github.com/eval-exec/sctk-adwaita"
+                         (fork "sctk-adwaita-0.12.0-checkout"))
+                (rewrite "wgpu-hal" "https://github.com/eval-exec/wgpu"
+                         (string-append (fork "wgpu-30.0.1-checkout")
+                                        "/wgpu-hal"))
+                (rewrite "cosmic-text" "https://github.com/eval-exec/cosmic-text"
+                         (fork "cosmic-text-0.18.2-checkout"))
+                (rewrite "freetype-sys"
+                         "https://github.com/eval-exec/freetype-sys"
+                         (fork "freetype-sys-0.23.0-checkout"))
+                (rewrite "zune-jpeg" "https://github.com/eval-exec/zune-image"
+                         (string-append (fork "zune-image-0.5.3-checkout")
+                                        "/crates/zune-jpeg"))
+                (rewrite "zune-core" "https://github.com/eval-exec/zune-image"
+                         (string-append (fork "zune-image-0.5.3-checkout")
+                                        "/crates/zune-core"))))
+            (add-after 'configure 'merge-cargo-config
+              (lambda _
+                ;; Cargo reads .cargo/config.toml in preference to the
+                ;; .cargo/config cargo-build-system just wrote, so the
+                ;; vendored sources have to be declared in the file the
+                ;; repository ships (which also keeps its [env] and [alias]).
+                (let ((port (open-file ".cargo/config.toml" "a")))
+                  (display "\n" port)
+                  (call-with-input-file ".cargo/config"
+                    (lambda (in) (dump-port in port)))
+                  (close-port port))
+                ;; neovm-core/build.rs refuses to run without it.
+                (setenv "CARGO_WORKSPACE_DIR" (getcwd))
+                ;; tikv-jemalloc-sys builds jemalloc's bundled autoconf
+                ;; configure, which re-execs itself through $CONFIG_SHELL
+                ;; (default /bin/sh, absent from the build chroot), and the
+                ;; Makefile.in it generates hardcodes SHELL := /bin/sh, so
+                ;; the template has to be rewritten as well -- make reads
+                ;; SHELL from the makefile, not from the environment.
+                (setenv "CONFIG_SHELL" (which "bash"))
+                (for-each (lambda (makefile)
+                            ;; find-files matches basenames, so the path is
+                            ;; filtered here.
+                            (when (string-contains makefile
+                                                   "/jemalloc/Makefile.in")
+                              (substitute* makefile
+                                (("^SHELL := /bin/sh")
+                                 (string-append "SHELL := "
+                                                (which "bash"))))))
+                          (find-files "guix-vendor" "^Makefile\\.in$"))
+                ;; rusqlite builds its bundled SQLite; the pkg-config switch
+                ;; cargo-build-system exports would replace it silently.
+                (unsetenv "LIBSQLITE3_SYS_USE_PKG_CONFIG")
+                ;; RUSTFLAGS replaced target.<cfg>.rustflags: repeat the two
+                ;; flags the release build relies on -- 64-byte function
+                ;; starts for the VM dispatch loop, and the 2 MiB page
+                ;; alignment text_huge_pages folds.
+                (setenv "RUSTFLAGS"
+                        (string-append
+                         (or (getenv "RUSTFLAGS") "")
+                         " -Cllvm-args=-align-all-functions=6"
+                         " -Clink-arg=-Wl,--build-id"
+                         " -Clink-arg=-Wl,-z,max-page-size=0x200000"
+                         " -Clink-arg=-Wl,-z,common-page-size=0x200000"))))
+            (add-after 'build 'add-runtime-runpath
+              (lambda* (#:key inputs #:allow-other-keys)
+                ;; rustc embeds only the -L directories of libraries a build
+                ;; script actually linked.  The windowing/GPU stack is
+                ;; dlopen'd at runtime and never appears in NEEDED, so it goes
+                ;; on RUNPATH explicitly.  The list names runtime inputs only:
+                ;; a generic sweep over INPUTS would also pick up the native
+                ;; inputs' /lib (the Rust toolchain among them) and pull them
+                ;; into the closure.  Needed here already, because
+                ;; `bootstrap-lisp' runs these binaries.
+                (let ((rpath (string-join
+                              (delete #f
+                                      (map (lambda (label)
+                                             (let ((lib (string-append
+                                                         (assoc-ref inputs label)
+                                                         "/lib")))
+                                               (and (directory-exists? lib)
+                                                    lib)))
+                                           '#$%neomacs-next-runtime-libs))
+                              ":")))
+                  (for-each (lambda (elf)
+                              (invoke "patchelf" "--set-rpath" rpath elf))
+                            '("target/release/neomacs"
+                              "target/release/neomacsclient")))))
+            (add-after 'add-runtime-runpath 'bootstrap-lisp
+              (lambda _
+                ;; Byte-compile the Lisp tree, generate the Info manuals and
+                ;; dump the pdump with the editor that was just built.
+                ;; --skip-build: the standard build phase already compiled
+                ;; the workspace (default members: neomacs and xtask).
+                (setenv "HOME" (string-append (getcwd) "/.build-home"))
+                (mkdir-p (getenv "HOME"))
+                (invoke "target/release/xtask" "fresh-build"
+                        "--release" "--skip-build")))
+            (replace 'install
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (bin (string-append out "/bin"))
+                       (share (string-append out "/share/neomacs"))
+                       ;; The binary bakes in CARGO_PKG_VERSION (the workspace
+                       ;; version), and probes PATH_EXEC for the dump there;
+                       ;; read the same string from the manifest it compiled.
+                       ;; (Plain string operations: the builder script only
+                       ;; has (guix build utils) and the Guile core.)
+                       (cargo-version
+                        (let* ((slurp
+                                (lambda (file)
+                                  (call-with-output-string
+                                    (lambda (out)
+                                      (call-with-input-file
+                                          file
+                                        (lambda (in) (dump-port in out)))))))
+                               (toml (slurp "Cargo.toml"))
+                               (section (string-contains
+                                         toml "[workspace.package]"))
+                               (rest (and section
+                                          (substring toml section
+                                                     (string-length toml))))
+                               (key "version = \"")
+                               (start (and rest (string-contains rest key))))
+                          (unless start
+                            (error "cannot read [workspace.package] version"))
+                          (let* ((tail (substring rest (+ start (string-length key))
+                                                  (string-length rest)))
+                                 (end (string-contains tail "\"")))
+                            (substring tail 0 end))))
+                       (archlib (string-append out "/libexec/neomacs/"
+                                               cargo-version
+                                               "/x86_64-unknown-linux-gnu")))
+                  (for-each (lambda (file) (install-file file bin))
+                            '("target/release/neomacs"
+                              "target/release/neomacsclient"))
+                  ;; PATH_EXEC holds the role binaries (byte copies the
+                  ;; bootstrap made) and the dump; load_pdump's last rung is
+                  ;; PATH_EXEC/<exe-stem>.pdump, hence the upstream file name.
+                  (for-each (lambda (file) (install-file file archlib))
+                            '("target/release/neomacs-temacs"
+                              "target/release/bootstrap-neomacs"))
+                  (install-file "target/release/neomacs.pdump" archlib)
+                  (mkdir-p share)
+                  (for-each (lambda (dir)
+                              (copy-recursively dir
+                                                (string-append share "/" dir)))
+                            '("lisp" "etc" "leim" "info"))
+                  ;; Guix package autoloads integration, identical to
+                  ;; neomacs-bin: share/neomacs/lisp is on the built-in
+                  ;; load-path and site-run-file loads "site-start" there.
+                  ;; copy-file (not install-file) for the store basenames.
+                  (let ((elisp (assoc-ref inputs "neomacs-elisp")))
+                    (copy-file (string-append elisp "/site-start.el")
+                               (string-append share "/lisp/site-start.el"))
+                    (copy-file (string-append elisp "/guix-emacs.el")
+                               (string-append share "/lisp/guix-emacs.el")))
+                  ;; Desktop entry and icon, upstream's own assets.
+                  (let ((apps (string-append out "/share/applications"))
+                        (icons (string-append
+                                out "/share/icons/hicolor/scalable/apps")))
+                    (mkdir-p apps)
+                    (mkdir-p icons)
+                    (copy-file
+                     "crates/neomacs-display-runtime/assets/neomacs.desktop"
+                     (string-append apps "/neomacs.desktop"))
+                    (substitute* (string-append apps "/neomacs.desktop")
+                      (("Exec=neomacs")
+                       (string-append "Exec=" bin "/neomacs")))
+                    (copy-file
+                     "crates/neomacs-display-runtime/assets/window-icon.svg"
+                     (string-append icons "/neomacs.svg")))
+                  (let ((doc (string-append out "/share/doc/neomacs-next")))
+                    (mkdir-p doc)
+                    (install-file "README.md" doc)
+                    (install-file "COPYING" doc)))))
+            (add-after 'install 'smoke-test
+              (lambda* (#:key outputs #:allow-other-keys)
+                ;; Run the installed binary from the installed tree: --batch
+                ;; resolves the Lisp tree through exe-dir/../share/neomacs
+                ;; and the dump through PATH_EXEC, so this fails if either
+                ;; landed somewhere else.
+                (let ((neomacs (string-append (assoc-ref outputs "out")
+                                              "/bin/neomacs"))
+                      (home (string-append (getcwd) "/.smoke-home")))
+                  (mkdir-p home)
+                  (setenv "HOME" home)
+                  (invoke neomacs "--batch" "--eval"
+                          "(kill-emacs (if (= 3 (+ 1 2)) 0 1))")
+                  (invoke neomacs "--version")))))))
+      (native-inputs
+       `(("pkg-config" ,pkg-config)
+         ("texinfo" ,texinfo)
+         ("gawk" ,gawk)
+         ("patchelf" ,patchelf)))
+      (inputs
+       ;; Labelled alist, not the (list ...) form: an output selector written
+       ;; as (list gcc "lib") is labelled "gcc" and shadows the implicit gcc
+       ;; input, so cargo-build-system's configure would export CC as
+       ;; <gcc-lib>/bin/gcc, which does not exist.  The vendored crates are
+       ;; labelled the way the (list ...) form labels them, by their
+       ;; <crate>-<version>.tar.gz file name.
+       `(("winit-0.31.0-beta.3-checkout" ,%neomacs-next-winit-fork)
+         ("wgpu-30.0.1-checkout" ,%neomacs-next-wgpu-fork)
+         ("cosmic-text-0.18.2-checkout" ,%neomacs-next-cosmic-text-fork)
+         ("freetype-sys-0.23.0-checkout" ,%neomacs-next-freetype-sys-fork)
+         ("sctk-adwaita-0.12.0-checkout" ,%neomacs-next-sctk-adwaita-fork)
+         ("zune-image-0.5.3-checkout" ,%neomacs-next-zune-image-fork)
+         ;; Runtime dependencies.  gst-plugins-base and gstreamer are hard
+         ;; NEEDED entries once the video capability is on; glib, dbus and
+         ;; fontconfig likewise; freetype and ncurses (ncursesw) are linked
+         ;; by the layout engine and neomacs-terminfo.
+         ("gstreamer" ,gstreamer)
+         ("gst-plugins-base" ,gst-plugins-base)
+         ("glib" ,glib)
+         ("dbus" ,dbus)
+         ("fontconfig-minimal" ,fontconfig)
+         ("freetype" ,freetype)
+         ("ncurses" ,ncurses)
+         ("zlib" ,zlib)
+         ;; dlopen'd: lcms subrs, libEGL/libgbm (mesa), Wayland, X11,
+         ;; xkbcommon, Vulkan dispatch.
+         ("lcms" ,lcms)
+         ("mesa" ,mesa)
+         ("wayland" ,wayland)
+         ("libxkbcommon" ,libxkbcommon)
+         ("libx11" ,libx11)
+         ("libxi" ,libxi)
+         ("libxcursor" ,libxcursor)
+         ("vulkan-loader" ,vulkan-loader)
+         ;; simdutf (via rio-vt) is C++ and needs libstdc++/libgcc_s.
+         ("gcc:lib" ,gcc "lib")
+         ;; The autoloads glue copied into share/neomacs/lisp.
+         ("neomacs-elisp" ,%neomacs-next-guix-elisp)
+         ,@(map (lambda (origin)
+                  (list (origin-actual-file-name origin) origin))
+                (cargo-inputs 'neomacs-next
+                              #:module '(jeans packages rust-crates)))))
+      (native-search-paths
+       (list (search-path-specification
+              (variable "EMACSLOADPATH")
+              (files '("share/emacs/site-lisp")))
+             (search-path-specification
+              (variable "INFOPATH")
+              (files '("share/info")))
+             (search-path-specification
+              (variable "TREE_SITTER_GRAMMAR_PATH")
+              (files '("lib/tree-sitter")))))
+      (home-page "https://github.com/eval-exec/neomacs")
+      (synopsis "Extensible text editor built on Emacs Lisp and the Neovim VM")
+      (description
+       "Neomacs (NEO Emacs) is an extensible, programmable text editor written
+in Rust.  Instead of the GNU Emacs C engine it runs Emacs Lisp on top of a
+Neovim-derived virtual machine (neovm), and renders its GUI with wgpu and a
+dedicated layout engine.  This package builds the editor from source at a
+pinned upstream commit, with the runtime Lisp tree, the Info manuals and the
+portable dump generated by the build itself (neomacs-bin repackages the
+prebuilt release instead).")
+      (properties `((with-latest-git-commit . #t)))
+      (license license:gpl3+)
+      (supported-systems '("x86_64-linux")))))
 
 ;;; agenote-el is the Emacs integration for the agenote cross-Agent
 ;;; experience platform knowledge-base CLI.  It ships six root-level .el

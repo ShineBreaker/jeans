@@ -118,6 +118,7 @@
 | `emacs-msgu`             | Utility functions for message output in Emacs                |
 | `emacs-superchat`        | Agent loop that runs inside Emacs and keeps what it learns   |
 | `neomacs-bin`            | Extensible text editor built on Emacs Lisp and the Neovim VM |
+| `neomacs-next`           | Extensible text editor built on Emacs Lisp and the Neovim VM |
 
 ### (jeans packages fonts)
 
