@@ -1323,7 +1323,7 @@ prebuilt release binary.")
 (define-public gh
   (package
     (name "gh")
-    (version "2.106.0")
+    (version "2.106.1")
     (source
      (origin
        (method url-fetch)
@@ -1332,7 +1332,7 @@ prebuilt release binary.")
        (uri (string-append "https://github.com/cli/cli/releases/download/v"
                            version "/gh_" version "_linux_amd64.tar.gz"))
        (sha256
-        (base32 "0cx0b707jf1vgy7g07s2kzj81r79cbnysd1p9b2i6m32m6gl8xm4"))))
+        (base32 "0v96alcr93q1j9ka53dkh6kb0n19b7flisi9nz7jv23c02kv3fhv"))))
     (build-system copy-build-system)
     (arguments
      '(#:install-plan

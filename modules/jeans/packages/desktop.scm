@@ -131,7 +131,7 @@ and Xorg.")
 (define-public ai-usagebar-bin
   (package
     (name "ai-usagebar-bin")
-    (version "1.57.0")
+    (version "1.57.1")
     (source
      (origin
        (method url-fetch)
@@ -139,7 +139,7 @@ and Xorg.")
              "https://github.com/akitaonrails/ai-usagebar/releases/download/"
              "v" version "/ai-usagebar-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "03f7l4n3x66r4afvm4lij3w3k2gz9i9w834bi74zpq5jkzny6fvv"))))
+        (base32 "10xsf2x4fchafn25yy57nrhk8jpkbpa45pmycyi4jycdagcnjl4b"))))
     (build-system binary-build-system)
     (arguments
      (list

@@ -165,7 +165,7 @@ release.")
 (define-public pi-bin
   (package
     (name "pi-bin")
-    (version "1.7.0")
+    (version "1.8.0")
     (source
      (origin
        (method url-fetch)
@@ -173,7 +173,7 @@ release.")
              "https://github.com/earendil-works/pi/releases/download/v"
              version "/pi-linux-x64.tar.gz"))
        (sha256
-        (base32 "0jlgqqm410m2js153aar85wd3is5vi86sx6j3pjpywizx1kyvxs2"))))
+        (base32 "1w5264c4dmz0nyvddifavhhglhrz9mr6ky46nx6nzzki7vil7fdc"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -559,7 +559,7 @@ control, and a companion system.")
 (define-public codex-bin
   (package
     (name "codex-bin")
-    (version "0.173.0")
+    (version "0.174.0")
     (source
      (origin
        (method url-fetch)
@@ -568,7 +568,7 @@ control, and a companion system.")
              version
              "/codex-package-x86_64-unknown-linux-musl.tar.gz"))
        (sha256
-        (base32 "1v1xw5f88zvshlapl945q8mnpw6rc8rnb1mdv1w6bpkqi2f6d8wy"))))
+        (base32 "04qhlnkmd81vh0g447v2xxr1dayf3q6f13gnnzqlj5aj2j3x0m63"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -658,7 +658,7 @@ package installs the upstream prebuilt Linux binary.")
             ("FORCE_AUTOUPDATE_PLUGINS" . "1")))))
     (package
      (name "claude-code")
-     (version "2.1.335")
+     (version "2.1.336")
      (source
       (origin
         (method url-fetch)
@@ -666,7 +666,7 @@ package installs the upstream prebuilt Linux binary.")
               "https://github.com/anthropics/claude-code/releases/download/"
               "v" version "/claude-linux-x64.tar.gz"))
         (sha256
-         (base32 "19car4zg9np5lky9jfiny57x2hwhw1z6db17zj6xqnvhkhrzdhnc"))))
+         (base32 "0v5q6xf89f2c3rlj7iksjwg9a13njjk6g91m0fc4rnwm7xy6j5z3"))))
      (build-system binary-build-system)
      (arguments
       (list
@@ -743,7 +743,7 @@ state live in @file{~/.claude}.  This package provides the prebuilt
 (define-public github-copilot
   (package
     (name "github-copilot")
-    (version "1.5.0")
+    (version "1.6.1")
     (source
      (origin
        (method url-fetch)
@@ -751,7 +751,7 @@ state live in @file{~/.claude}.  This package provides the prebuilt
              "https://github.com/github/app/releases/download/"
              "v" version "/GitHub-Copilot-linux-x64.deb"))
        (sha256
-        (base32 "1hrjinzkils99fs9b5r5l8p58n2ixhjzw35jinrdg8fy7a05ajs7"))))
+        (base32 "0i7qm4w0r53sbl8fmp8g7b3cql8n0nd0g1nb5q81s8hhscb9rfq2"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1176,7 +1176,7 @@ coding experience with context awareness.")
 (define-public paseo-bin
   (package
     (name "paseo-bin")
-    (version "0.19.0")
+    (version "0.19.1")
     (source
      (origin
        (method url-fetch)
@@ -1184,7 +1184,7 @@ coding experience with context awareness.")
              "https://github.com/getpaseo/paseo/releases/download/"
              "v" version "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "1mgnf0s2i16xd5i7w20q1zs08qh2f9qgih2sw8gq1c7jnh2rsp2g"))))
+        (base32 "16yjr462m8g3zzqav51vid9w640a471n6myp3ahdra2sy5w0w91p"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -1982,7 +1982,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.5501")
+    (version "0.1.5564")
     (source
      (origin
        (method url-fetch)
@@ -1990,7 +1990,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "1l65ilnp912k59a65r97l5fk5wqp12fpzhsj6mbwgmpwbxcq47h0"))))
+        (base32 "0rvnxvp0nvisldcx9zxwzwl8lqmh8v4q7sp95lbnvz04ssll54zy"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2394,7 +2394,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.0.24")
+    (version "1.0.27")
     (source
      (origin
        (method url-fetch)
@@ -2402,7 +2402,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "0zpkslcdwxx6h6kql9m8490x4fqcjxxvi0dd9im19j3r377gaxhl"))))
+        (base32 "1sndpq09y9y6kx2ydg4sw5mrby21q0p2wllcw266qrxvi9zzi067"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2744,7 +2744,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.1.1-rc.8")
+    (version "0.1.1-rc.9")
     (source
      (origin
        (method url-fetch)
@@ -2752,7 +2752,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "1j9msbpqfl44873dq5jqwqhbbz9ilvc6zxdhk0igxfnpncn6pfbl"))))
+        (base32 "0y2iwbr5hnggm4jia0bwc2x0a61bfyp9zpa3v17s50f4ihai2gi5"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2932,7 +2932,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.287")
+    (version "1.4.288")
     (source
      (origin
        (method url-fetch)
@@ -2940,7 +2940,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "16m9x0zq02sz6hf0fgc9hvkcapi1qzzp4rcy9zxdhlw0li92vhw2"))))
+        (base32 "0ynsnxh1yfyag8rbn015lbbzqzi19c0c645xrspqv7pzibjq7blm"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
