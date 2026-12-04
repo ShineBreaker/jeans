@@ -894,6 +894,9 @@ JSON, YAML, Markdown and GraphQL.")
 ;;; self-contained single-file Linux binary; its bundled runtime still
 ;;; resolves the system ICU for globalization, so icu4c must be an input
 ;;; (without it the binary aborts with "Couldn't find a valid ICU package").
+;;; The same runtime dlopens libssl for its crypto shim; without openssl in
+;;; the RPATH every command prints "No usable version of libssl was found"
+;;; (and still exits 0, so callers see an empty file).
 (define-public officecli-bin
   (package
     (name "officecli-bin")
@@ -925,6 +928,7 @@ JSON, YAML, Markdown and GraphQL.")
             (lambda _
               (chmod (string-append #$output "/bin/officecli") #o755))))))
     (inputs `(("icu4c" ,icu4c)
+              ("openssl" ,openssl)
               ("gcc:lib" ,gcc "lib")))
     (properties '((upstream-name . "OfficeCLI")))
     (home-page "https://github.com/iOfficeAI/OfficeCLI")
