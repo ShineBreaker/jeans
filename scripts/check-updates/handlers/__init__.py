@@ -22,6 +22,7 @@ from handlers.temurin_bin import (
     update_temurin25_bin,
 )
 from handlers.mysql_workbench_bin import update_mysql_workbench_bin
+from handlers.piliplus_bin import update_piliplus_bin
 from handlers.prettier_bin import update_npm_package, update_prettier_bin
 from handlers.sarasa_nerd_fonts import LEAF_RE, update_sarasa_nerd_font
 from handlers.qoder_cn import update_qoder_cn
@@ -52,6 +53,7 @@ SPECIAL_UPDATERS: Dict[str, Callable[[Dict[str, Any], Dict[str, Any], Path], Opt
     "libfprint-next": update_gitlab_package,
     "fprintd-next": update_gitlab_package,
     "ghostty-bin": update_conda_bin,
+    "piliplus-bin": update_piliplus_bin,
     "imgui-docking": update_imgui_docking,
 }
 

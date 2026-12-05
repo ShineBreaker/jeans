@@ -21,12 +21,12 @@
   #:use-module (gnu packages elf)         ; patchelf
   #:use-module (gnu packages fcitx5)      ; fcitx5
   #:use-module (gnu packages fontutils)   ; fontconfig, freetype
-  #:use-module (gnu packages freedesktop) ; wayland, xdg-utils
+  #:use-module (gnu packages freedesktop) ; wayland, xdg-utils, xdg-user-dirs
   #:use-module (gnu packages gcc)         ; gcc:lib
   #:use-module (gnu packages gettext)     ; gettext-minimal
   #:use-module (gnu packages gl)          ; mesa (libgbm), libglvnd
   #:use-module (gnu packages glib)        ; dbus, gobject-introspection
-  #:use-module (gnu packages gnome)       ; network-manager
+  #:use-module (gnu packages gnome)       ; network-manager, glib-networking, libsoup
   #:use-module (gnu packages gstreamer)   ; gstreamer, gst-plugins-base, gst-plugins-good
   #:use-module (gnu packages gtk)         ; gtk+, harfbuzz, cairo, pango, at-spi2-core
   #:use-module (gnu packages guile)       ; guile-3.0
@@ -1821,3 +1821,165 @@ models, and OCR needs an external engine such as Tesseract or PaddleOCR; both
 are optional.")
       (properties `((with-latest-git-commit . #t)))
       (license license:gpl3))))
+
+
+;;; PiliPlus —— 用 Flutter 写的第三方哔哩哔哩客户端（上游 GPL-3.0）。
+;;;
+;;; 上游 GitHub Releases 按平台发多套资产，Linux 侧同时提供 .deb/.rpm/
+;;; AppImage/tar.gz；本包取 .deb（payload 是 Flutter Linux bundle：
+;;; opt/PiliPlus/{piliplus,lib/,data/}，control 与 data 两层都是 zstd，
+;;; 用 libarchive 的 bsdtar 解，gnu tar 解 zst 要靠构建环境里没有的外部
+;;; zstd）。主二进制按自身路径定位 data/flutter_assets 与 lib/，因此整棵
+;;; bundle 原样装进 lib/piliplus/，bin/piliplus 是手写 thin wrapper：
+;;; 不 wrap-program、不改名，/proc/self/exe 仍指向 bundle 内的真身。
+;;;
+;;; 运行期依赖：GTK3 栈（gtk+/pango/cairo/harfbuzz/at-spi2-core/gdk-pixbuf/
+;;; glib）、libepoxy + mesa（Flutter 引擎经 GdkGLContext 走 OpenGL；
+;;; libepoxy 自己的 RUNPATH 里没有 GL 实现，libGL.so.1/libEGL.so.1 由调用方
+;;; dlopen，只有 LD_LIBRARY_PATH 能覆盖，故 wrapper 里放 mesa/lib）、
+;;; fontconfig、alsa-lib（音量插件）、mpv 的 libmpv.so.2（media_kit 播放
+;;; 内核）、webkitgtk-for-gtk3（libwebview_all_linux_plugin 承载应用内
+;;; 网页）与 glib-networking（libsoup 的 TLS 走 GIO 模块，不靠 NEEDED）。
+;;;
+;;; libdartjni.so 是 jni 包的附带产物：NEEDED 要求 libjvm.so，RUNPATH 写死
+;;; 上游构建机的 Temurin 路径。本应用没有任何代码引用它（libapp.so 里没有
+;;; libdartjni 字符串，也没有 dlopen 它的路径），因此不为它拖 openjdk 闭包。
+;;;
+;;; 应用内「检查更新」是用户设置项（autoUpdate / checkUpdate），没有环境变量
+;;; 开关，且只做版本比对与跳转 release 页，不能在 store 内自我升级；版本推进
+;;; 归本通道 auto-update。资产文件名带不可推导的构建号（2.2.1+5655），
+;;; guix refresh 只能替换版本号、重建出的 URL 必然 404，故由 config.json 的
+;;; refresh_exclude + handlers/piliplus_bin.py 负责（按 release 资产实际文件名
+;;; 重算 URL 与 hash）。
+(define-public piliplus-bin
+  (package
+    (name "piliplus-bin")
+    (version "2.2.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/bggRGjQaUbCoE/PiliPlus/releases/download/"
+             version "/PiliPlus_linux_" version "+5655_amd64.deb"))
+       (sha256
+        (base32 "1v97y3881rpcwgyva8w6xfvi9s6fcfhr8145zyw0f3pg7vqv8pcg"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'bsdtar
+      ;; 资源根是上游名（lib/piliplus），-bin 只留在 Guix 包名。
+      #:app-dir "piliplus"
+      #:install-plan
+      #~'(("opt/PiliPlus/" "lib/piliplus/")
+          ("usr/share/applications/" "share/applications/")
+          ("usr/share/icons/" "share/icons/"))
+      ;; bundle/lib 下的插件 NEEDED libflutter_linux_gtk.so（同目录）。运行时
+      ;; 由主程序先加载，所以看不出问题；给每个 ELF 补 $ORIGIN 后自足，
+      ;; ld.so --list 单文件也能解析。
+      #:preserve-rpath? #t
+      #:desktop-files
+      #~'(("share/applications/com.example.piliplus.desktop"
+           "bin/piliplus"
+           "piliplus"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-launcher
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (bundle (string-append out "/lib/piliplus"))
+                     (wrapper (string-append out "/bin/piliplus"))
+                     (sh (string-append #$(this-package-input "bash-minimal")
+                                        "/bin/sh"))
+                     (gtk #$(this-package-input "gtk+"))
+                     (webkit #$(this-package-input "webkitgtk-for-gtk3"))
+                     (glib #$(this-package-input "glib"))
+                     (gio-modules #$(this-package-input "glib-networking"))
+                     (gdk-pixbuf #$(this-package-input "gdk-pixbuf"))
+                     (fontconfig #$(this-package-input "fontconfig-minimal"))
+                     (mesa #$(this-package-input "mesa"))
+                     ;; path_provider_linux 用 xdg-user-dir 找 Documents，
+                     ;; 缺这个二进制时启动即抛 MissingPlatformDirectoryException，
+                     ;; 日志与 JSON 持久化全部失效（实测）。
+                     (xdg-user-dirs #$(this-package-input "xdg-user-dirs")))
+                (mkdir-p (dirname wrapper))
+                (with-output-to-file wrapper
+                  (lambda ()
+                    ;; `${VAR:-默认}' / `${VAR:+:$VAR}' 都是「默认关/前缀追加」
+                    ;; 语义：用户或桌面会话已设的值优先，且不会被覆盖掉。
+                    ;; XDG_DATA_DIRS 必须保留原值，精确替换会让 gdk-pixbuf
+                    ;; 找不到 loader 与 mime 数据，GTK 在开窗前就 abort。
+                    (display (string-append "#!" sh "\n"))
+                    (display
+                     (string-append
+                      "export PATH=\"" xdg-user-dirs "/bin"
+                      "${PATH:+:$PATH}\"\n"))
+                    (display
+                     (string-append
+                      "export FONTCONFIG_FILE=\"${FONTCONFIG_FILE:-"
+                      fontconfig "/etc/fonts/fonts.conf}\"\n"))
+                    (display
+                     (string-append
+                      "export XDG_DATA_DIRS=\"" out "/share:"
+                      gtk "/share:" webkit "/share"
+                      "${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}\"\n"))
+                    (display
+                     (string-append
+                      "export GI_TYPELIB_PATH=\""
+                      glib "/lib/girepository-1.0:"
+                      gtk "/lib/girepository-1.0:"
+                      webkit "/lib/girepository-1.0:"
+                      gdk-pixbuf "/lib/girepository-1.0"
+                      "${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}\"\n"))
+                    (display
+                     (string-append
+                      "export GIO_EXTRA_MODULES=\""
+                      gio-modules "/lib/gio/modules"
+                      "${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}\"\n"))
+                    ;; 应用自带的 .so 与 mesa 的 GL 库都走 LD_LIBRARY_PATH：
+                    ;; 前者给 dlopen 找插件，后者给 libepoxy 找 libGL/libEGL
+                    ;; （DT_RUNPATH 只对被加载对象自己的 NEEDED 生效）。
+                    (display
+                     (string-append
+                      "export LD_LIBRARY_PATH=\""
+                      bundle ":" bundle "/lib:" mesa "/lib"
+                      "${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\"\n"))
+                    (display
+                     (string-append "exec " bundle
+                                    "/piliplus \"$@\"\n"))))
+                (chmod wrapper #o755)))))))
+    (native-inputs
+     (list libarchive))
+    (inputs
+     `(("bash-minimal" ,bash-minimal)
+       ("glibc" ,glibc)
+       ("gcc:lib" ,gcc "lib")
+       ("gtk+" ,gtk+)
+       ("pango" ,pango)
+       ("cairo" ,cairo)
+       ("harfbuzz" ,harfbuzz)
+       ("at-spi2-core" ,at-spi2-core)
+       ("gdk-pixbuf" ,gdk-pixbuf)
+       ("glib" ,glib)
+       ("glib-networking" ,glib-networking)
+       ("libepoxy" ,libepoxy)
+       ("fontconfig-minimal" ,fontconfig)
+       ("alsa-lib" ,alsa-lib)
+       ("libx11" ,libx11)
+       ("libxi" ,libxi)
+       ("mpv" ,mpv)
+       ("webkitgtk-for-gtk3" ,webkitgtk-for-gtk3)
+       ("libsoup" ,libsoup)
+       ("mesa" ,mesa)
+       ("xdg-user-dirs" ,xdg-user-dirs)))
+    (properties `((upstream-name . "PiliPlus_linux")))
+    (home-page "https://github.com/bggRGjQaUbCoE/PiliPlus")
+    (synopsis "Third-party Bilibili client for the desktop")
+    (description
+     "PiliPlus is a third-party Bilibili client written in Flutter.  It
+offers video, live and audio playback through an embedded mpv based player,
+danmaku, dynamic feeds, search, favourites, history, Bangumi and PGC pages,
+message and reply browsing, plus an account login flow that also works
+through the embedded browser.  This package provides the prebuilt upstream
+Linux release.")
+    (license license:gpl3)
+    (supported-systems '("x86_64-linux"))))

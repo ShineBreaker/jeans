@@ -85,6 +85,7 @@
 | `niricapture`               | Screenshot and screen recording tool for the niri compositor |
 | `oo7`                       | Freedesktop Secret Service implementation                    |
 | `open-wallpaper-engine-bin` | Wallpaper Engine plugin for the Waywallen wallpaper daemon   |
+| `piliplus-bin`              | Third-party Bilibili client for the desktop                  |
 | `satty`                     | Modern screenshot annotation tool                            |
 | `satty-bin`                 | Modern screenshot annotation tool                            |
 | `waypaper`                  | GUI wallpaper manager for Wayland and Xorg Linux systems     |

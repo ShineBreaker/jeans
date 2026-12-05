@@ -143,7 +143,8 @@
     "font-sarasa-gothic-nerd-fixed-slab-j": "构造器（make-sarasa-gothic-nerd-font）形式的包，guix refresh 的 package-field-location 只认字面 (package ...) 形式，写盘必失败；版本更新由 handlers/sarasa_nerd_fonts.py 专用 updater 负责",
     "font-sarasa-gothic-nerd-fixed-slab-k": "构造器（make-sarasa-gothic-nerd-font）形式的包，guix refresh 的 package-field-location 只认字面 (package ...) 形式，写盘必失败；版本更新由 handlers/sarasa_nerd_fonts.py 专用 updater 负责",
     "font-sarasa-gothic-nerd-fixed-slab-sc": "构造器（make-sarasa-gothic-nerd-font）形式的包，guix refresh 的 package-field-location 只认字面 (package ...) 形式，写盘必失败；版本更新由 handlers/sarasa_nerd_fonts.py 专用 updater 负责",
-    "font-sarasa-gothic-nerd-fixed-slab-tc": "构造器（make-sarasa-gothic-nerd-font）形式的包，guix refresh 的 package-field-location 只认字面 (package ...) 形式，写盘必失败；版本更新由 handlers/sarasa_nerd_fonts.py 专用 updater 负责"
+    "font-sarasa-gothic-nerd-fixed-slab-tc": "构造器（make-sarasa-gothic-nerd-font）形式的包，guix refresh 的 package-field-location 只认字面 (package ...) 形式，写盘必失败；版本更新由 handlers/sarasa_nerd_fonts.py 专用 updater 负责",
+    "piliplus-bin": "release 资产名带不可推导的构建号（2.2.1 → PiliPlus_linux_2.2.1+5655_amd64.deb，构建号每次发布都变），guix refresh 只换版本号、重建出的 URL 必然 404；由 SPECIAL_UPDATERS 的 piliplus_bin handler 按 release 实际资产名更新"
   },
   "stale_days": 14,
   "stale_watch": {
