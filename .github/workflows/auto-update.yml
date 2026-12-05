@@ -71,9 +71,12 @@ jobs:
 
       # 单元测试并行跑（run_unit_tests.sh：xargs -P8，输出按确定性顺序回放）。
       # 原先 15 个独立步骤串行，每个步骤都有 runner 固定开销；合并后整套 <5s。
+      # 注意：此处不带 --with-guix——Guix 还没装。需要 store ld.so 的
+      # test_elf_deps 由后面的独立步骤 "Unit test ELF dependency checker"
+      # 负责（它在 Install Guix 之后）。
       - name: Run unit tests
         shell: bash
-        run: sh scripts/check-updates/run_unit_tests.sh --with-guix
+        run: sh scripts/check-updates/run_unit_tests.sh
 
       # ── Guix 环境准备（提前到 updater 之前，供 guix refresh 使用）──
       # 原先这些步骤受 has_changes 条件控制，因为只有 Python updater 产生
@@ -719,6 +722,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # 上游步骤失败时本步（always）仍会执行，但 runner 上可能没有
+          # Guix——此时快照无意义，直接跳过而不是失败。
+          if [ ! -d /gnu/store ]; then
+            echo "本 runner 没有 Guix 安装（上游步骤未完成），跳过快照"
+            exit 0
+          fi
           sudo systemctl stop guix-daemon
           args=(/gnu /var/guix)
           [ -d /etc/guix ] && args+=(/etc/guix) || true
