@@ -11,6 +11,7 @@ from handlers.crommacode import update_crommacode
 from handlers.font_misans import update_font_misans
 from handlers.gh import update_gh
 from handlers.gitlab_tags import update_gitlab_package
+from handlers.herdr_releases import update_herdr_app_bin, update_herdr_core_bin
 from handlers.imgui_docking import update_imgui_docking
 from handlers.jdtls_bin import update_jdtls_bin
 from handlers.lem_next_bin import update_lem_next_bin
@@ -46,6 +47,8 @@ SPECIAL_UPDATERS: Dict[str, Callable[[Dict[str, Any], Dict[str, Any], Path], Opt
     "qoder-cn": update_qoder_cn,
     "workbuddy-cn": update_workbuddy_cn,
     "crommacode": update_crommacode,
+    "herdr-app-bin": update_herdr_app_bin,
+    "herdr-core-bin": update_herdr_core_bin,
     "libfprint-next": update_gitlab_package,
     "fprintd-next": update_gitlab_package,
     "ghostty-bin": update_conda_bin,

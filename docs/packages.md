@@ -22,7 +22,9 @@
 | `eta-desktop-bin`              | Native desktop client for the Eta multi-agent workspace        |
 | `eta-host-bin`                 | Always-on host for the Eta multi-agent workspace               |
 | `github-copilot`               | Agent-native GitHub Copilot desktop application                |
+| `herdr-app-bin`                | Desktop window for Herdr terminals and coding agents           |
 | `herdr-bin`                    | Terminal workspace manager for AI coding agents                |
+| `herdr-core-bin`               | Core that runs and keeps Herdr terminals and agents alive      |
 | `magpie-bin`                   | Menu-bar hub that routes AI coding agents to any model         |
 | `minimax-code-bin`             | Open-source coding agent for your terminal, powered by MiniMax |
 | `omo-bin`                      | AI coding agent CLI with memory system and extensions          |

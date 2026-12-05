@@ -17,6 +17,7 @@
   #:use-module (gnu packages bootstrap)    ; glibc-dynamic-linker
   #:use-module (gnu packages compression)  ; xz, gzip
   #:use-module (gnu packages cups)         ; cups
+  #:use-module (gnu packages curl)         ; curl
   #:use-module (gnu packages elf)          ; patchelf
   #:use-module (gnu packages fontutils)    ; fontconfig
   #:use-module (gnu packages freedesktop)  ; libappindicator
@@ -949,6 +950,223 @@ agents can spawn panes, run commands, read output and wait on each other.
 This package provides the prebuilt binary release.")
     (license license:agpl3+)
     (properties `((upstream-name . "herdr")))
+    (supported-systems '("x86_64-linux"))))
+
+;;; Herdr desktop suite: the app window (herdrdev/herdr-app) and the core it
+;;; drives (herdrdev/herdr-core), both Apache-2.0 with prebuilt releases from
+;;; the vendor's own service.  Upstream's install.sh reads app/latest.json,
+;;; unpacks <version>/herdr-app-linux-x86_64.tar.gz into ~/.local/share/herdr-app
+;;; and installs the core from core/latest.json into ~/.local/bin only when no
+;;; core exists; after that the app keeps the core current itself.
+;;;
+;;; The app tarball is a folder holding the ELF, its svg icon, LICENSE and
+;;; THIRD-PARTY-NOTICES.  The ELF lives in lib/herdr-app/ so wrap-program's
+;;; rename keeps it in a folder of its own; bin/herdr-app is the wrapper, and
+;;; share/ carries the launcher entry and the icon.
+;;;
+;;; Self-update has to be switched off structurally.  src/update.rs calls a
+;;; folder with herdr-app.svg next to the running executable "an installed
+;;; release" (find_root), then downloads app/latest.json and unpacks the new
+;;; build beside itself — in a read-only store every attempt fails and the
+;;; window keeps offering a restart it can never apply.  Without that svg the
+;;; build counts as "from source", which neither checks nor updates.  Hence the
+;;; icon goes into share/icons/hicolor only, never beside the ELF.
+;;;
+;;; NEEDED is libxcb, libxkbcommon, libgcc_s, libm and libc; wgpu dlopen()s
+;;; libEGL.so.1, libvulkan.so.1, libwayland-client.so.0, libwayland-egl.so.1,
+;;; and xkbcommon-dl the xkbcommon-x11 plugin.  All of them are inputs and the
+;;; RUNPATH #:app-dir puts on the ELF serves dlopen too (glibc looks up the
+;;; caller's DT_RUNPATH), so the wrapper needs no LD_LIBRARY_PATH — which would
+;;; otherwise leak into every terminal the app starts.
+;;;
+;;; Networking is always a subprocess: the app shells out to curl for manifests,
+;;; release notes and feedback, and to `sh -c "curl … | sh"' (plus tar) for the
+;;; herdr-core installer it offers when no core is on PATH.  Guix's curl has no
+;;; compiled-in CA bundle, so the wrapper puts tar/curl/sh on PATH and adds
+;;; nss-certs to SSL_CERT_DIR.
+;;;
+;;; Fonts: GPUI's fontdb parses fontconfig files in pure Rust, and a set
+;;; FONTCONFIG_FILE *replaces* ~/.config/fontconfig/fonts.conf instead of being
+;;; read alongside it (fontdb's load_fontconfig).  Guix System ships no
+;;; /etc/fonts, so the wrapper points FONTCONFIG_FILE at fontconfig's own
+;;; fonts.conf only when neither the user's nor the system's config exists.
+;;;
+;;; The core is herdr-core-bin, installed as a hard input: the wrapper pins
+;;; it with HERDR_CORE_DIRS, which src/core_bin.rs's find_host() reads before
+;;; PATH and the usual install dirs (a settings.json "core" still wins; that
+;;; is upstream's documented per-user override), and puts its bin/ ahead on
+;;; PATH so mods and the terminals resolve the same hc.  A store core reports
+;;; installed_by "system package manager" (client.rs::installed_by_path: the
+;;; folder is not writable), so the app shows its version and leaves updating
+;;; to this channel instead of running `hc update'.
+;;;
+;;; The two versions speak one protocol generation (app src/hc.rs GENERATION,
+;;; core manifest "generation"); a core from a newer generation makes the app
+;;; refuse it, so handlers/herdr_releases.py pins the constant and refuses
+;;; cross-generation updates for both packages.
+
+;;; Herdr core: the daemon that owns terminals and keeps them alive.
+;;;
+;;; Same release service as the app, its own version line and manifest
+;;; (core/latest.json, "generation": 1).  The tarball is flat — herdr-core
+;;; (static-pie, stripped), LICENSE, THIRD-PARTY-NOTICES — so there is no
+;;; top-level folder to enter and nothing to patchelf.
+;;;
+;;; `hc' is the same binary under its short name: upstream's installer
+;;; symlinks it only when no hc exists, and herdr-app looks for either name
+;;; in the folder HERDR_CORE_DIRS names.
+;;;
+;;; Self-update: `hc update' refuses to replace a binary whose folder is not
+;;; writable (cli/update.rs installed_by_path → "system package manager", and
+;;; the _ arm of the refusal); `hc' never checks for releases on its own.
+
+(define-public herdr-core-bin
+  (package
+    (name "herdr-core-bin")
+    (version "0.1.23")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://releases.herdr.dev/core/" version
+                           "/herdr-core-linux-x86_64.tar.gz"))
+       (sha256
+        (base32 "0v860af4m22s6ql68f16vbarakmjzjvr4d4aw21m3bld7lc9lxy2"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'gnu-unpack
+      #:install-plan
+      #~'(("herdr-core" "bin/herdr-core")
+          ("LICENSE" "share/doc/herdr-core-bin/")
+          ("THIRD-PARTY-NOTICES" "share/doc/herdr-core-bin/"))
+      ;; Fully static, stripped: nothing to patch, and no wrapper to write —
+      ;; the core only talks to $HOME and the app's socket.
+      #:patchelf? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-hc-link
+            (lambda _
+              (symlink "herdr-core"
+                       (string-append #$output "/bin/hc")))))))
+    (home-page "https://herdr.dev")
+    (synopsis "Core that runs and keeps Herdr terminals and agents alive")
+    (description
+     "herdr-core (hc) runs the programs and coding agents of Herdr in
+terminals that outlive the window that started them.  It owns persistent
+PTYs, lets programs resume after a reboot or crash, and exposes a
+Unix-domain socket API so apps and agents can start, read, wait on and talk
+to each other's terminals.  Settings live in ~/.config/herdr-core/config.toml.
+This package provides the vendor's prebuilt Linux x86_64 release.")
+    (license license:asl2.0)
+    (supported-systems '("x86_64-linux"))))
+
+(define-public herdr-app-bin
+  (package
+    (name "herdr-app-bin")
+    (version "0.1.20")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://releases.herdr.dev/app/" version
+                           "/herdr-app-linux-x86_64.tar.gz"))
+       (sha256
+        (base32 "1m6jpk11fzgv683yby7vvdpn6nzarf4p9yfcgd2y06dkf9xsjaym"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'gnu-unpack
+      ;; lib/herdr-app is the resource root: #:app-dir makes it the RPATH's
+      ;; first entry and the directory patchelf walks when no plan is given.
+      #:app-dir "herdr-app"
+      ;; gnu-unpack enters the tarball's single top-level folder, so paths
+      ;; below are relative to herdr-app/.
+      #:install-plan
+      #~'(("herdr-app" "lib/herdr-app/herdr-app")
+          ("herdr-app.svg" "share/icons/hicolor/scalable/apps/")
+          ("LICENSE" "share/doc/herdr-app-bin/")
+          ("THIRD-PARTY-NOTICES" "share/doc/herdr-app-bin/"))
+      #:wrap-plan
+      #~'(("lib/herdr-app/herdr-app"
+           ;; The core first: find_host() takes the first working hc on
+           ;; PATH, and mods plus the terminals resolve the same one.
+           ("PATH" ":" prefix
+            (#$(file-append herdr-core-bin "/bin")
+             #$(file-append bash-minimal "/bin")
+             #$(file-append tar "/bin")
+             #$(file-append curl "/bin")))
+           ;; Exclusive pin: find_host() checks HERDR_CORE_DIRS before PATH
+           ;; and never falls back to ~/.local/bin once it is set.  A
+           ;; settings.json "core" still wins (upstream's user override).
+           ("HERDR_CORE_DIRS" ":" = (#$(file-append herdr-core-bin "/bin")))
+           ("SSL_CERT_DIR" ":" prefix
+            (#$(file-append nss-certs "/etc/ssl/certs")))))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; The wrapper lives in lib/, so the build system's
+          ;; telemetry/auto-update phases (bin/ only) do not see it.
+          (add-after 'wrap 'wrap-opt-outs
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute*
+                  (string-append #$output "/lib/herdr-app/herdr-app")
+                (("^exec -a ")
+                 (string-append
+                  #$(telemetry-off-shell-snippet)
+                  #$(telemetry-off-shell-snippet
+                     #:variables %update-optout-variables)
+                  ;; fontdb reads FONTCONFIG_FILE *instead of* the user's
+                  ;; config, so only fall back when no config exists at all.
+                  "if [ ! -e \"${XDG_CONFIG_HOME:-$HOME/.config}"
+                  "/fontconfig/fonts.conf\" ]"
+                  " && [ ! -e /etc/fonts/local.conf ]"
+                  " && [ ! -e /etc/fonts/fonts.conf ]; then\n"
+                  "  export FONTCONFIG_FILE=\"${FONTCONFIG_FILE:-"
+                  #$(file-append fontconfig "/etc/fonts/fonts.conf")
+                  "}\"\n"
+                  "fi\n"
+                  "exec -a ")))))
+          (add-after 'wrap-opt-outs 'install-launcher
+            (lambda _
+              (let* ((out #$output)
+                     (bin (string-append out "/bin"))
+                     (apps (string-append out "/share/applications")))
+                (mkdir-p bin)
+                (symlink (string-append out "/lib/herdr-app/herdr-app")
+                         (string-append bin "/herdr-app"))
+                (mkdir-p apps)
+                (make-desktop-entry-file
+                 (string-append apps "/herdr-app.desktop")
+                 #:name "Herdr"
+                 #:comment "Terminals and coding agents that keep running"
+                 #:exec (string-append out "/bin/herdr-app")
+                 #:icon "herdr-app"
+                 #:categories '("Development")
+                 #:startup-w-m-class "herdr-app")))))))
+    (inputs
+     `(("bash-minimal" ,bash-minimal)
+       ("curl" ,curl)
+       ("fontconfig-minimal" ,fontconfig)
+       ("gcc:lib" ,gcc "lib")
+       ("glibc" ,glibc)
+       ("herdr-core-bin" ,herdr-core-bin)
+       ("libglvnd" ,libglvnd)
+       ("libxcb" ,libxcb)
+       ("libxkbcommon" ,libxkbcommon)
+       ("nss-certs" ,nss-certs)
+       ("tar" ,tar)
+       ("vulkan-loader" ,vulkan-loader)
+       ("wayland" ,wayland)))
+    (home-page "https://herdr.dev")
+    (synopsis "Desktop window for Herdr terminals and coding agents")
+    (description
+     "Herdr shows coding agents and their terminals as spaces and tabs in a
+desktop window.  The window is only a view: terminals and agents run in
+herdr-core (hc), which keeps them alive when the window closes and lets other
+agents drive them through a socket API.  Window state, keys, layouts and mods
+live in ~/.config/herdr-app; HERDR_APP_HOME picks another directory.  The
+wrapper always uses the packaged herdr-core (a settings.json \"core\" entry
+overrides it).  This package provides the vendor's prebuilt Linux x86_64
+release.")
+    (license license:asl2.0)
     (supported-systems '("x86_64-linux"))))
 
 ;;; MiniMax Code: open-source AI coding agent for the terminal
