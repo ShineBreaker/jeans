@@ -103,7 +103,7 @@ SPECS = {
     ('process.platform==="win32"?windowsTarBin():"/usr/bin/tar"',
      'process.platform==="win32"?windowsTarBin():gxResolveBin("tar")', 1),
     ('"/usr/bin/xdotool"', 'gxResolveBin("xdotool")', 2),
-    ('"/usr/bin/pw-record"', 'gxResolveBin("pw-record")', 1),
+    ('"/usr/bin/pw-record"', 'gxResolveBin("pw-record")', None),
     ('"/usr/bin/grim"', 'gxResolveBin("grim")', 1),
     ('"/usr/bin/hyprctl"', 'gxResolveBin("hyprctl")', 4),
     ('"/usr/bin/omarchy"', 'gxResolveBin("omarchy")', 2),
