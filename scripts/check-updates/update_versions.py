@@ -242,6 +242,9 @@ def scan_package(ctx: ScanContext, scm_file: Path, package: Dict[str, Any]) -> T
             )
             if change:
                 print(f"     ✓ 已更新: {package_name}")
+                # let-git-version 包的 version 字段是表达式（求值时生成），
+                # 报告里用 change 计算出的可读版本串，不留 None。
+                package_report["old_version"] = change["old_version"]
                 finish("updated", new_version=change["new_version"])
                 return package_report, change
             print(f"     ❌ 更新失败")
