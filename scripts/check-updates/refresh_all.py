@@ -62,7 +62,7 @@ from typing import Iterable, Optional
 # warning 行里的单词当包名。
 
 _UPGRADE_RE = re.compile(
-    r"^[^\s:]+:\d+:\d+: (?P<name>[A-Za-z0-9_.+-]+) would be upgraded "
+    r"^(?P<file>[^\s:]+):\d+:\d+: (?P<name>[A-Za-z0-9_.+-]+) would be upgraded "
     r"from (?P<old>\S+) to (?P<new>\S+)\s*$"
 )
 
@@ -83,6 +83,20 @@ def parse_upgrades(text: str) -> dict[str, tuple[str, str]]:
         m = _UPGRADE_RE.match(line)
         if m:
             found[m.group("name")] = (m.group("old"), m.group("new"))
+    return found
+
+
+def parse_locations(text: str) -> dict[str, str]:
+    """从 refresh 输出里抽出 name -> 定义文件路径（apply 阶段按文件分组并行的依据）。
+
+    同一包重复出现时后者覆盖前者——同一变量只有一处定义，重复行来自
+    多块重试，文件必然相同。
+    """
+    found: dict[str, str] = {}
+    for line in text.splitlines():
+        m = _UPGRADE_RE.match(line)
+        if m:
+            found[m.group("name")] = m.group("file")
     return found
 
 
@@ -214,6 +228,149 @@ def call_refresh(
     return result.returncode == 0, result.stdout + result.stderr, False
 
 
+def run_batch_list(
+    guix: str,
+    load_paths: list[str],
+    batches: list[list[str]],
+    apply: bool,
+    retries: int,
+    timeout: int,
+    deadline: float | None = None,
+    label: str = "",
+) -> tuple[str, list[str]]:
+    """串行处理一批 chunk 列表（单个 worker 的工作单元）。
+
+    失败分两种处理：
+    - **崩溃**（TLS 抖动等）：先整块重试 `retries` 次，仍失败再逐包；
+    - **超时**：直接逐包，不重试整块（整块再等一遍没有意义）。
+
+    逐包仍然失败/超时的包记进失败清单，交给 Python 兜底 updater。
+    `deadline`（time.monotonic 上限）是整轮墙钟预算，超了就停手。
+    """
+    output: list[str] = []
+    failed: list[str] = []
+    for index, batch in enumerate(batches, 1):
+        if deadline is not None and time.monotonic() > deadline:
+            print(
+                f"[refresh{label}] 墙钟预算用尽，跳过剩余 {len(batches) - index + 1} 批",
+                file=sys.stderr,
+            )
+            failed.extend(p for b in batches[index - 1 :] for p in b)
+            break
+        print(
+            f"[refresh{label}] 批 {index}/{len(batches)}：{' '.join(batch)}",
+            file=sys.stderr,
+            flush=True,
+        )
+        attempt = 0
+        ok = False
+        while True:
+            ok, text, timed_out = call_refresh(
+                guix, load_paths, batch, apply, timeout
+            )
+            output.append(text)
+            if ok or timed_out:
+                if not ok:
+                    print(f"[refresh{label}] 批超时（{timeout}s），改为逐个重跑", file=sys.stderr)
+                break
+            attempt += 1
+            if attempt > retries:
+                break
+
+        if ok:
+            continue
+
+        if len(batch) == 1:
+            print(f"[refresh{label}] 放弃 {batch[0]}（网络/上游故障）", file=sys.stderr)
+            failed.append(batch[0])
+            continue
+
+        for name in batch:
+            if deadline is not None and time.monotonic() > deadline:
+                failed.append(name)
+                continue
+            ok2, text2, timed_out2 = call_refresh(
+                guix, load_paths, [name], apply, timeout
+            )
+            output.append(text2)
+            if not ok2:
+                why = "超时" if timed_out2 else "网络/上游故障"
+                print(f"[refresh{label}] 放弃 {name}（{why}）", file=sys.stderr)
+                failed.append(name)
+    return "\n".join(output), failed
+
+
+def run_parallel(
+    guix: str,
+    load_paths: list[str],
+    groups: list[list[str]],
+    apply: bool,
+    chunk_size: int,
+    retries: int,
+    timeout: int,
+    deadline: float | None = None,
+    jobs: int = 4,
+) -> tuple[str, list[str]]:
+    """并行跑 refresh：groups 是互不冲突的包组列表（plan=任意划分；apply=按文件分组）。
+
+    每组分配一个 worker 线程，组内分块串行；guix refresh 是子进程，
+    GIL 不挡真并行。输出按组拼接（顺序不确定，解析按键名不依赖顺序）。
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    if not groups:
+        return "", []
+    if jobs <= 1 or len(groups) == 1:
+        batches = [chunk for group in groups for chunk in chunks(group, chunk_size)]
+        return run_batch_list(
+            guix, load_paths, batches, apply, retries, timeout, deadline
+        )
+
+    def work(group_index: int, group: list[str]) -> tuple[str, list[str]]:
+        batches = chunks(group, chunk_size)
+        return run_batch_list(
+            guix, load_paths, batches, apply, retries, timeout, deadline,
+            label=f"/w{group_index}",
+        )
+
+    output_parts: list[str] = []
+    failed: list[str] = []
+    with ThreadPoolExecutor(max_workers=min(jobs, len(groups))) as pool:
+        futures = [pool.submit(work, i + 1, group) for i, group in enumerate(groups)]
+        for future in futures:
+            text, group_failed = future.result()
+            output_parts.append(text)
+            failed.extend(group_failed)
+    return "\n".join(output_parts), failed
+
+
+def spread(packages: list[str], jobs: int) -> list[list[str]]:
+    """把包尽量均匀地分成 jobs 组（plan 阶段用，组间无冲突约束）。"""
+    jobs = max(1, min(jobs, len(packages)))
+    groups: list[list[str]] = [[] for _ in range(jobs)]
+    for index, name in enumerate(packages):
+        groups[index % jobs].append(name)
+    return [group for group in groups if group]
+
+
+def group_by_file(packages: list[str], locations: dict[str, str]) -> list[list[str]]:
+    """apply 阶段按定义文件分组：guix refresh -u 直接改写 .scm 文件，
+    并发写同一文件会互相覆盖；不同文件之间无冲突。文件未知的包
+    （plan 输出缺 location）归入同一兜底组串行处理。"""
+    by_file: dict[str, list[str]] = {}
+    fallback: list[str] = []
+    for name in packages:
+        path = locations.get(name)
+        if path:
+            by_file.setdefault(path, []).append(name)
+        else:
+            fallback.append(name)
+    groups = list(by_file.values())
+    if fallback:
+        groups.append(fallback)
+    return groups
+
+
 def run_batched(
     guix: str,
     load_paths: list[str],
@@ -326,6 +483,18 @@ def main(argv: list[str]) -> int:
         help="整轮墙钟预算秒数（默认 2400=40min；超了停止探测，剩余包交 Python 兜底）",
     )
     parser.add_argument("--only", default="", help="只处理逗号分隔的这些包（Recover 用）")
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=1,
+        help="并行 worker 数（默认 1=串行）。plan 阶段按均匀分组并行；"
+        "apply 按定义文件分组，同文件内串行防并发写冲突。",
+    )
+    parser.add_argument(
+        "--locations",
+        default="",
+        help="plan 写出的 name->定义文件 映射 JSON（apply 阶段读入分组用）",
+    )
     args = parser.parse_args(argv)
 
     only = {p.strip() for p in args.only.split(",") if p.strip()}
@@ -341,21 +510,39 @@ def main(argv: list[str]) -> int:
             f"本轮检查 {len(to_check)} 个",
             file=sys.stderr,
         )
-        text, failed = run_batched(
-            args.guix,
-            args.load_path,
-            to_check,
-            apply=False,
-            chunk_size=args.chunk,
-            retries=args.retries,
-            timeout=args.timeout,
-            deadline=time.monotonic() + args.deadline,
-        )
+        if args.jobs > 1:
+            text, failed = run_parallel(
+                args.guix,
+                args.load_path,
+                spread(to_check, args.jobs),
+                apply=False,
+                chunk_size=args.chunk,
+                retries=args.retries,
+                timeout=args.timeout,
+                deadline=time.monotonic() + args.deadline,
+                jobs=args.jobs,
+            )
+        else:
+            text, failed = run_batched(
+                args.guix,
+                args.load_path,
+                to_check,
+                apply=False,
+                chunk_size=args.chunk,
+                retries=args.retries,
+                timeout=args.timeout,
+                deadline=time.monotonic() + args.deadline,
+            )
+        locations = parse_locations(text)
         decisions, skipped = plan(packages, excludes, parse_upgrades(text))
         accepted = [d.name for d in decisions if d.verdict == "accept"]
         rejected = [d for d in decisions if d.verdict == "reject"]
         with open(args.accepted, "w", encoding="utf-8") as port:
             port.write(" ".join(accepted) + "\n")
+        if args.locations:
+            with open(args.locations, "w", encoding="utf-8") as port:
+                json.dump(locations, port, ensure_ascii=False, indent=2)
+                port.write("\n")
         if args.report:
             with open(args.report, "w", encoding="utf-8") as port:
                 json.dump(
@@ -400,16 +587,36 @@ def main(argv: list[str]) -> int:
         print("[refresh] 名单为空，跳过 apply", file=sys.stderr)
         return 0
     print(f"[refresh] 应用 {len(names)} 个包的更新", file=sys.stderr)
-    _, failed = run_batched(
-        args.guix,
-        args.load_path,
-        names,
-        apply=True,
-        chunk_size=args.chunk,
-        retries=args.retries,
-        timeout=args.timeout,
-        deadline=time.monotonic() + args.deadline,
-    )
+    locations: dict[str, str] = {}
+    if args.locations and os.path.exists(args.locations):
+        try:
+            with open(args.locations, encoding="utf-8") as port:
+                locations = json.load(port)
+        except (json.JSONDecodeError, OSError) as e:
+            print(f"[refresh] locations 文件损坏（{e}），退化为单组串行", file=sys.stderr)
+    if args.jobs > 1:
+        _, failed = run_parallel(
+            args.guix,
+            args.load_path,
+            group_by_file(names, locations),
+            apply=True,
+            chunk_size=args.chunk,
+            retries=args.retries,
+            timeout=args.timeout,
+            deadline=time.monotonic() + args.deadline,
+            jobs=args.jobs,
+        )
+    else:
+        _, failed = run_batched(
+            args.guix,
+            args.load_path,
+            names,
+            apply=True,
+            chunk_size=args.chunk,
+            retries=args.retries,
+            timeout=args.timeout,
+            deadline=time.monotonic() + args.deadline,
+        )
     if failed:
         print(f"[refresh] apply 阶段失败 {len(failed)} 个: {' '.join(failed)}", file=sys.stderr)
         return 1

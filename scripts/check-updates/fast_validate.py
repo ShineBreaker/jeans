@@ -1,0 +1,344 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 BrokenShine <xchai404@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-only
+"""无 Guix daemon 的快速验证：下载制品的解包冒烟测试。
+
+日更流水线（fast-update.yml）不装 Guix，没有 `guix build` 这道闸。
+本模块补上它最脆弱的一环：上游制品格式变化（改打包格式、挪动可执行
+文件、砍资产）在 hash 校验里完全隐身——hash 只证明"字节就是上游发的
+那份"，不证明"那份还能装"。
+
+硬失败（挡住这次更新的提交）：
+  - 可解格式解包失败（zip/tar 损坏、deb 结构异常）
+  - 名字带 `-bin` 的包解包后找不到任何 ELF（资产内容变了）
+
+放行但留痕（skipped）：
+  - git-fetch 包（克隆成功本身就是验证）
+  - 无制品缓存的包（git 源、或未走 url 下载缓存路径的特殊源处理器）
+  - 无法纯本地解包的格式（AppImage 挂载需要 fusermount）
+  - config.json `fast_validate_skip` 里列出的包
+
+这道验证**故意不做** ld.so 依赖解析：patchelf 过的二进制 RUNPATH 指向
+store 路径，无 daemon 环境无从构造；拿系统库凑数既有假阳性也漏真问题
+（magpie-bin 新增 libfontconfig 那类 NEEDED 漂移只有周检的
+`guix build` + ld.so --list 能抓）。它是冒烟网，不是替代闸门——
+周检流水线仍是真闸。
+"""
+
+import hashlib
+import io
+import json
+import lzma
+import os
+import re
+import shutil
+import stat
+import struct
+import subprocess
+import tarfile
+import tempfile
+import zipfile
+import zlib
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+#: 解包总量上限（防 zip bomb 把 runner 磁盘打爆）
+MAX_EXTRACT_BYTES = 4 * 1024 * 1024 * 1024
+
+#: 单个制品的解包时间预算
+EXTRACT_TIMEOUT_S = 180
+
+
+def artifact_key(url: str) -> str:
+    """制品缓存文件名：与 common/hashing.cache_artifact 同一套 key。"""
+    return hashlib.sha256(url.encode("utf-8")).hexdigest()
+
+
+def cached_artifact_path(cache_dir: str, url: str) -> Optional[str]:
+    """缓存命中返回路径，未命中 None。"""
+    if not cache_dir or not url:
+        return None
+    path = os.path.join(cache_dir, artifact_key(url))
+    return path if os.path.exists(path) else None
+
+
+def _is_elf_bytes(header: bytes) -> bool:
+    return header[:4] == b"\x7fELF"
+
+
+def count_elfs(root: Path) -> int:
+    """数解包树里的 ELF 文件数（magic 判定，不看扩展名与可执行位）。"""
+    count = 0
+    for dirpath, _dirs, files in os.walk(root):
+        for name in files:
+            path = Path(dirpath) / name
+            try:
+                with open(path, "rb") as f:
+                    if _is_elf_bytes(f.read(4)):
+                        count += 1
+            except OSError:
+                continue
+    return count
+
+
+def detect_format(path: str) -> str:
+    """按 magic + 扩展名粗分制品格式。"""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(300)
+    except OSError:
+        return "unreadable"
+    lower = path.lower()
+    if head[:4] == b"PK\x03\x04":
+        return "zip"
+    if head[:8] == b"!<arch>\n":
+        return "deb"
+    if head[:2] == b"\x1f\x8b":
+        return "tar.gz"
+    if head[:6] == b"\xfd7zXZ\x00":
+        return "tar.xz"
+    if head[:4] == b"\x28\xb5\x2f\xfd":
+        return "tar.zst"
+    if head[:3] == b"BZh":
+        return "tar.bz2"
+    if len(head) > 262 and head[257:262] == b"ustar":
+        return "tar"
+    if _is_elf_bytes(head):
+        # 裸 ELF：可能是直接下载的单二进制（无包格式），也可能是 AppImage。
+        # AppImage type-2 在偏移 8 处有 AI magic (0x4149), 但 type-1 没有可靠
+        # magic；统一按"裸 ELF"放行——执行冒烟留给周检。
+        return "elf"
+    if lower.endswith(".zip"):
+        return "zip"
+    if lower.endswith(".deb"):
+        return "deb"
+    m = re.search(r"\.tar\.(gz|xz|zst|bz2)$", lower)
+    if m:
+        return "tar." + m.group(1)
+    if lower.endswith(".tgz"):
+        return "tar.gz"
+    return "unknown"
+
+
+class ExtractError(Exception):
+    """制品解包失败。"""
+
+
+def _check_extract_budget(total: int) -> None:
+    if total > MAX_EXTRACT_BYTES:
+        raise ExtractError(f"解包总量超过 {MAX_EXTRACT_BYTES} 上限（zip bomb 防护）")
+
+
+def extract_zip(path: str, dest: Path) -> None:
+    total = 0
+    with zipfile.ZipFile(path) as zf:
+        for info in zf.infolist():
+            total += info.file_size
+            _check_extract_budget(total)
+        zf.extractall(dest)
+
+
+def extract_tar(path: str, dest: Path, fmt: str) -> None:
+    mode = {
+        "tar": "r:", "tar.gz": "r:gz", "tar.xz": "r:xz",
+        "tar.bz2": "r:bz2", "tar.zst": "r:*",
+    }.get(fmt, "r:*")
+    if fmt == "tar.zst":
+        # tarfile 3.12+ 原生 zst；老版本退回 zstd CLI
+        try:
+            with tarfile.open(path, "r:zst") as tf:
+                _extract_tar_members(tf, dest)
+            return
+        except tarfile.CompressionError:
+            zstd = shutil.which("zstd")
+            if not zstd:
+                raise ExtractError("tar.zst 需要 zstd 或 Python 3.14 tarfile，均不可用")
+            proc = subprocess.run(
+                [zstd, "-dc", path], capture_output=True, timeout=EXTRACT_TIMEOUT_S
+            )
+            if proc.returncode != 0:
+                raise ExtractError(f"zstd 解压失败: {proc.stderr[:200]!r}")
+            with tarfile.open(fileobj=io.BytesIO(proc.stdout), mode="r:") as tf:
+                _extract_tar_members(tf, dest)
+            return
+    with tarfile.open(path, mode) as tf:
+        _extract_tar_members(tf, dest)
+
+
+def _extract_tar_members(tf: tarfile.TarFile, dest: Path) -> None:
+    total = 0
+    for member in tf.getmembers():
+        total += member.size
+        _check_extract_budget(total)
+    # filter="data" 防路径穿越（Python 3.12+ 默认 data）
+    try:
+        tf.extractall(dest, filter="data")
+    except TypeError:
+        tf.extractall(dest)
+
+
+# ── .deb（ar 归档）纯 Python 解析 ─────────────────────────────────────────
+#
+# ar 格式：全局头 "!<arch>\n" 后逐成员 60 字节头：
+#   name[16] mtime[12] uid[6] gid[6] mode[8] size[10] end[2]="`\n"
+# data.tar 成员名可能是 data.tar.gz/xz/zst 或 GNU 长文件名表里的扩展名。
+
+
+def _ar_members(blob: bytes):
+    if not blob.startswith(b"!<arch>\n"):
+        raise ExtractError("不是 ar 归档（deb 外层格式）")
+    pos = 8
+    long_names = b""
+    while pos + 60 <= len(blob):
+        header = blob[pos : pos + 60]
+        name = header[0:16].decode("ascii", "replace").strip()
+        try:
+            size = int(header[48:58].decode("ascii", "replace").strip())
+        except ValueError:
+            raise ExtractError(f"ar 成员头损坏（{name!r}）")
+        pos += 60
+        data = blob[pos : pos + size]
+        pos += size + (size % 2)  # 成员按 2 字节对齐
+        if name == "//":
+            long_names = data
+            continue
+        if name.startswith("/") and len(name) > 1 and name[1:].isdigit():
+            # GNU 长文件名：/N 指向 // 表内偏移
+            off = int(name[1:])
+            end = long_names.find(b"/\n", off)
+            end = end if end != -1 else long_names.find(b"\n", off)
+            name = long_names[off:end].decode("ascii", "replace") if end != -1 else name
+        yield name.rstrip("/"), data
+
+
+def extract_deb(path: str, dest: Path) -> None:
+    with open(path, "rb") as f:
+        blob = f.read()
+    data_member = None
+    data_name = ""
+    for name, data in _ar_members(blob):
+        if name.startswith("data.tar"):
+            data_member, data_name = data, name
+            break
+    if data_member is None:
+        raise ExtractError("deb 里没有 data.tar 成员")
+    if data_name.endswith(".gz"):
+        raw = zlib.decompress(data_member, zlib.MAX_WBITS | 16)
+    elif data_name.endswith(".xz"):
+        raw = lzma.decompress(data_member)
+    elif data_name.endswith(".zst"):
+        zstd = shutil.which("zstd")
+        if not zstd:
+            raise ExtractError("data.tar.zst 需要 zstd CLI，不可用")
+        proc = subprocess.run(
+            [zstd, "-dc"], input=data_member, capture_output=True,
+            timeout=EXTRACT_TIMEOUT_S,
+        )
+        if proc.returncode != 0:
+            raise ExtractError(f"data.tar.zst 解压失败: {proc.stderr[:200]!r}")
+        raw = proc.stdout
+    elif data_name.endswith(".bz2"):
+        import bz2
+
+        raw = bz2.decompress(data_member)
+    else:
+        raw = data_member  # data.tar 无压缩
+    _check_extract_budget(len(raw))
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as tf:
+        _extract_tar_members(tf, dest)
+
+
+def validate_artifact(
+    artifact_path: str,
+    package_name: str,
+    expect_binary: bool,
+    timeout: int = EXTRACT_TIMEOUT_S,
+) -> Dict[str, Any]:
+    """解包冒烟验证单个制品。
+
+    返回 {"verdict": "pass"|"fail"|"skipped", "reason": str,
+          "format": str, "elf_count": int}。
+    """
+    fmt = detect_format(artifact_path)
+    result: Dict[str, Any] = {
+        "verdict": "skipped", "reason": "", "format": fmt, "elf_count": 0,
+    }
+    if fmt in ("unknown", "unreadable"):
+        result["reason"] = f"无法识别/读取的制品格式（{fmt}），跳过解包验证"
+        return result
+    if fmt == "elf":
+        result["verdict"] = "pass"
+        result["reason"] = "制品本身是 ELF（裸二进制下载）"
+        result["elf_count"] = 1
+        return result
+
+    tmpdir = Path(tempfile.mkdtemp(prefix="fast-validate-"))
+    try:
+        if fmt == "zip":
+            extract_zip(artifact_path, tmpdir)
+        elif fmt.startswith("tar"):
+            extract_tar(artifact_path, tmpdir, fmt)
+        elif fmt == "deb":
+            extract_deb(artifact_path, tmpdir)
+        else:
+            result["reason"] = f"格式 {fmt} 不支持本地解包，跳过"
+            return result
+    except ExtractError as e:
+        result["verdict"] = "fail"
+        result["reason"] = f"解包失败: {e}"
+        return result
+    except (zipfile.BadZipFile, tarfile.TarError, OSError, EOFError) as e:
+        result["verdict"] = "fail"
+        result["reason"] = f"解包失败（{type(e).__name__}）: {e}"
+        return result
+    finally:
+        pass
+
+    try:
+        elf_count = count_elfs(tmpdir)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+    result["elf_count"] = elf_count
+    if expect_binary and elf_count == 0:
+        result["verdict"] = "fail"
+        result["reason"] = (
+            f"解包后没有任何 ELF 可执行文件（{package_name} 是 -bin 包）"
+        )
+        return result
+    result["verdict"] = "pass"
+    result["reason"] = f"解包正常（{fmt}，{elf_count} 个 ELF）"
+    return result
+
+
+def validate_pending_changes(
+    pending: List[Dict[str, Any]],
+    cache_dir: Optional[str],
+    skip_packages: Optional[set] = None,
+) -> Dict[str, Dict[str, Any]]:
+    """对一批待落盘更新跑解包验证，返回 {包名: 结果}。
+
+    无法验证的包（git 源、无缓存制品、config 豁免）记 skipped——
+    不挡提交，靠周检兜底。
+    """
+    outcomes: Dict[str, Dict[str, Any]] = {}
+    skip = skip_packages or set()
+    for change in pending:
+        name = change["package"]
+        if name in skip:
+            outcomes[name] = {"verdict": "skipped", "reason": "config fast_validate_skip"}
+            continue
+        if change.get("is_let_git_version") or change.get("new_commit") or change.get("is_shared_source"):
+            outcomes[name] = {"verdict": "skipped", "reason": "git 源（克隆已验证）"}
+            continue
+        url = change.get("artifact_url")
+        path = cached_artifact_path(cache_dir or "", url) if url else None
+        if not path:
+            outcomes[name] = {"verdict": "skipped", "reason": "无缓存制品（未经 url 下载）"}
+            continue
+        # 零 ELF 硬失败只针对真正的二进制包：字体/图标/主题包即使名字
+        # 带 -bin，解包后没有 ELF 也是正常形态。
+        data_like = bool(re.search(r"font|icon|theme|cursor|wallpaper", name, re.IGNORECASE))
+        expect_binary = bool(re.search(r"-bin$", name)) and not data_like
+        outcomes[name] = validate_artifact(path, name, expect_binary)
+    return outcomes

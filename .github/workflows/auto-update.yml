@@ -2,17 +2,15 @@ name: Auto Update Packages
 
 on:
   schedule:
-    # 两档节奏（2026-12-05）：周二/四/六只跑预编译/数据包，周日单独跑从源码
-    # 编译的包（cargo/zig/cmake/… 一次构建几十分钟，不值得三次一周）。分档
-    # 规则在 scripts/check-updates/package_scope.py，构建系统来自
+    # 每周日 02:00 UTC 全量轮（2026-12-06 起）：
+    # - 预编译/数据包的工作日更新由 fast-update.yml 的日更流水线承担
+    #   （纯 Python，不装 Guix），本轮为它们补做 guix build 深度验证
+    #   ——ledger 在 scripts/check-updates/fast-ledger.json。
+    # - 源码编译包（cargo/zig/cmake/…）保持周更节奏，由本轮直接更新。
+    # 分档规则在 scripts/check-updates/package_scope.py，构建系统来自
     # package-scope.scm，例外名单在 config.json：prebuilt_packages（构建系统
-    # 看不出差别的重打包包）与 always_update（作者自己的项目，两轮都跑）。
-    #
-    # 必须是两条独立的 cron，不能写成 "0 2 * * 0,2,4,6"：github.event.schedule
-    # 返回的是**命中的那条 cron 字符串**，合并写法下四种日子完全相同，就无法在
-    # 后面区分源码轮与常规轮。
+    # 看不出差别的重打包包）与 always_update（作者自己的项目）。
     - cron: "0 2 * * 0"
-    - cron: "0 2 * * 2,4,6"
   workflow_dispatch:
     inputs:
       test_packages:
@@ -48,13 +46,15 @@ env:
   # G1 版本不以数字开头 / G2 正式版被推到 pre-release / G3 降级 / G4 未变），
   # 再加构建闸门逐个 guix build。
   #
-  # 更新范围（scope）由 schedule 决定，两条更新链路（guix refresh 与 Python
-  # 兜底）都只处理本次 scope 的包：周日 = source（从源码编译），其余计划任务
-  # = prebuilt（重打包预编译件、字体、主题、数据），手动触发 = all。scope 列表
-  # 写进 /tmp/scoped-packages.txt，refresh 侧作 --packages；Python 侧用
-  # /tmp/scoped-python.txt（再剔除 skip_packages，否则 --only 会绕过冻结）。
-  # 例外：config.json 的 always_update（本通道作者自己的项目）在两轮里都跑，
-  # 它们每次计划任务都跟最新，不被源码轮的周节奏拖慢。
+  # 更新范围（scope）：schedule（周日）一律跑 all——预编译包的工作日更新
+  # 已由 fast-update.yml 日更流水线承担，本轮为它们做深度验证 + 兜底追赶；
+  # 源码包保持周更。手动触发可用 inputs.scope 缩到 source/prebuilt 排障。
+  # scope 列表写进 /tmp/scoped-packages.txt，refresh 侧作 --packages；Python 侧
+  # 用 /tmp/scoped-python.txt（再剔除 skip_packages，否则 --only 会绕过冻结）。
+  #
+  # scope 分类结果同时持久化到 scripts/check-updates/package-scopes.json 并随
+  # 自动更新提交入库——fast-update.yml 的日更流水线没有 Guix、跑不了求值探针，
+  # 靠这份文件判断哪些包可以日更（见 fast_scope.py）。
 
 jobs:
   auto-update:
@@ -69,69 +69,11 @@ jobs:
         shell: bash
         run: pip install requests
 
-      - name: Test updater release tag prefixes
+      # 单元测试并行跑（run_unit_tests.sh：xargs -P8，输出按确定性顺序回放）。
+      # 原先 15 个独立步骤串行，每个步骤都有 runner 固定开销；合并后整套 <5s。
+      - name: Run unit tests
         shell: bash
-        run: python3 scripts/check-updates/tests/test_tag_prefix.py
-
-      - name: Test gh single/double-arch handler
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_gh.py
-
-      - name: Test gitlab tags handler
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_gitlab_tags.py
-
-      - name: Test conda-forge handler
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_conda_bin.py
-
-      - name: Test updater shared-variable sources
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_shared_source.py
-
-      - name: Test updater release candidate guard
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_release_candidate.py
-
-      - name: Test refresh blacklist driver
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_refresh_all.py
-
-      - name: Test update scope split
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_package_scope.py
-
-      - name: Test updater package-failure exit code
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_package_failure_exit.py
-
-      - name: Test updater package-failure handling end to end
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_package_failure_e2e.py
-
-      - name: Test workbuddy-cn update decisions
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_workbuddy_cn.py
-
-      - name: Test qoder-cn update decisions
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_qoder_cn.py
-
-      - name: Test temurin handler tag parsing and writeback
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_temurin_bin.py
-
-      - name: Test sarasa nerd fonts constructor updater
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_sarasa_nerd_fonts.py
-
-      - name: Test herdr app/core update gates
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_herdr_releases.py
-
-      - name: Test piliplus release asset selection
-        shell: bash
-        run: python3 scripts/check-updates/tests/test_piliplus_bin.py
+        run: sh scripts/check-updates/run_unit_tests.sh
 
       # ── Guix 环境准备（提前到 updater 之前，供 guix refresh 使用）──
       # 原先这些步骤受 has_changes 条件控制，因为只有 Python updater 产生
@@ -245,7 +187,33 @@ jobs:
           if [ -f "$HOME/.config/guix/current/etc/profile" ]; then
             . "$HOME/.config/guix/current/etc/profile"
           fi
-          guix pull --verbosity=0
+          # guix pull 条件化（2026-12-06）：它是 Install Guix 步骤的绝大部分
+          # 开销（hit 轮实测 4-8 分钟，miss 轮 20+ 分钟）。refresh/构建验证对
+          # guix 本体的新旧不敏感（GitHub release 元数据直接走 API，上游二进制
+          # 由包定义 pin），所以快照 21 天内 pull 过就跳过；marker 文件
+          # /var/guix/.jeans-last-pull 在 /var/guix 里，随快照一起走。
+          # 代价：验证用的依赖图可能比用户最新 pull 滞后至多三周——上游的
+          # 渐进式破坏仍会被构建闸门抓（它只是拦不住"只有最新 guix 才炸"的
+          # 边缘情形，这类情况本来也随用户 pull 时间漂移）。
+          PULL_MARKER=/var/guix/.jeans-last-pull
+          need_pull=1
+          if [ -f "$PULL_MARKER" ]; then
+            last=$(cat "$PULL_MARKER" 2>/dev/null || echo 0)
+            now=$(date +%s)
+            age=$(( (now - last) / 86400 ))
+            if [ "$age" -lt 21 ]; then
+              echo "guix pull 已在 ${age} 天前执行（< 21 天），跳过"
+              need_pull=0
+            else
+              echo "guix pull 已 ${age} 天未执行，重新拉取"
+            fi
+          else
+            echo "无 pull 记录（新安装或旧快照），执行 guix pull"
+          fi
+          if [ "$need_pull" -eq 1 ]; then
+            guix pull --verbosity=0
+            echo "$(date +%s)" | sudo tee "$PULL_MARKER" > /dev/null
+          fi
           hash guix
           guix --version
 
@@ -311,19 +279,11 @@ jobs:
         run: |
           set -uo pipefail
           # 手动触发可以用 inputs.scope 只跑一轮（默认 all，排障时不必等整通道）；
-          # 计划任务由命中哪条 cron 决定：周日 02:00 UTC 跑源码轮，其余跑预编译轮。
-          # github.event.schedule 只在 schedule 事件里有值，所以 on.schedule 必须
-          # 写成两条独立 cron，合并成 "0 2 * * 0,2,4,6" 就分不出周日了。
+          # 计划任务（周日）一律 all：预编译包工作日已由 fast-update.yml 日更，
+          # 本轮做全通道的深度验证与兜底追赶。
           scope="${{ inputs.scope }}"
           if [ -z "$scope" ]; then
-            if [ "${{ github.event_name }}" = "schedule" ] && \
-               [ "${{ github.event.schedule }}" = "0 2 * * 0" ]; then
-              scope=source
-            elif [ "${{ github.event_name }}" = "schedule" ]; then
-              scope=prebuilt
-            else
-              scope=all
-            fi
+            scope=all
           fi
           # 空 scope 会让 update_versions.py 的 --only 退化成「不过滤」，所以
           # 脚本对空结果直接退出 2；这里再加一层：写出的列表必须非空。
@@ -341,6 +301,10 @@ jobs:
           fi
           echo "UPDATE_SCOPE=$scope" >> "$GITHUB_ENV"
           echo "本次更新范围：$scope（$selected 个包）"
+          # 持久化分类：fast-update.yml 日更流水线没有 Guix、跑不了求值探针，
+          # 它靠这份入库的 package-scopes.json 判断哪些包可以日更（fast_scope.py）。
+          # 每周日随自动更新提交刷新一次。
+          cp /tmp/update-scope.json scripts/check-updates/package-scopes.json
           echo "--- 例外 1：构建系统区分不出，按名单归入常规轮 ---"
           python3 -c 'import json; print(", ".join(json.load(open("/tmp/update-scope.json", encoding="utf-8"))["prebuilt_packages"]))'
           echo "--- 例外 2：本通道作者自己的项目，两轮都跑（最快节奏）---"
@@ -361,12 +325,16 @@ jobs:
           if [ -f "$HOME/.config/guix/current/etc/profile" ]; then
             . "$HOME/.config/guix/current/etc/profile"
           fi
+          # --jobs 8：plan 阶段只读，8 个 worker 分组并行；每组内分块串行。
+          # locations 记录每个包的定义文件，apply 阶段按文件分组防并发写冲突。
           python3 scripts/check-updates/refresh_all.py --plan \
             --load-path "$GITHUB_WORKSPACE/modules" \
             --load-path /tmp/nonguix \
             --packages /tmp/scoped-packages.txt \
             --accepted /tmp/refresh-accepted.txt \
-            --report /tmp/refresh-plan.json
+            --report /tmp/refresh-plan.json \
+            --locations /tmp/refresh-locations.json \
+            --jobs 8
           echo "--- 守卫放行的包 ---"
           cat /tmp/refresh-accepted.txt
 
@@ -394,6 +362,8 @@ jobs:
             --load-path "$GITHUB_WORKSPACE/modules" \
             --load-path /tmp/nonguix \
             --accepted /tmp/refresh-accepted.txt \
+            --locations /tmp/refresh-locations.json \
+            --jobs 8 \
             2>&1 | tee /tmp/refresh.log
           echo "apply 结束（失败包已记录，交由 Python 兜底与构建闸门）"
 
@@ -442,7 +412,7 @@ jobs:
             only_args=(--only "$(paste -sd, /tmp/scoped-python.txt)")
           fi
           env CI=true GITHUB_TOKEN="$GITHUB_TOKEN" \
-            python3 scripts/check-updates/update_versions.py "${only_args[@]}"
+            python3 scripts/check-updates/update_versions.py --jobs 8 "${only_args[@]}"
           status=$?
           echo "exit_code=$status" >> "$GITHUB_OUTPUT"
           # 退出码：0=无更新，1=有更新，>1=脚本级错误。
@@ -463,10 +433,20 @@ jobs:
           # 未跟踪文件，不检查的话它们永远不会入库，下轮 CI 又从头开始。
           untracked_state=""
           for f in scripts/check-updates/font-misans-state.json \
-                   scripts/check-updates/stale-state.json; do
+                   scripts/check-updates/stale-state.json \
+                   scripts/check-updates/package-scopes.json \
+                   scripts/check-updates/fast-ledger.json; do
             [ -f "$f" ] && [ -z "$(git ls-files -- "$f")" ] && untracked_state="$f"
           done
-          if git diff --quiet && [ -z "$untracked_state" ]; then
+          ledger_pending=""
+          if [ -f scripts/check-updates/fast-ledger.json ]; then
+            entries=$(python3 -c "import json; print(len(json.load(open('scripts/check-updates/fast-ledger.json')).get('entries', [])))" 2>/dev/null || echo 0)
+            # 台账非空 = 本周日更的更新还没被深度验证。即使本轮 updater 没
+            # 产生新改动，也必须提交一次（把验证后的空台账入库），否则下周
+            # 还会重复验证同一批包。
+            [ "$entries" -gt 0 ] && ledger_pending=yes
+          fi
+          if git diff --quiet && [ -z "$untracked_state" ] && [ -z "$ledger_pending" ]; then
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
           else
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
@@ -574,11 +554,13 @@ jobs:
             --load-path "$GITHUB_WORKSPACE/modules" \
             --load-path /tmp/nonguix \
             --accepted /tmp/refresh-accepted.txt \
+            --locations /tmp/refresh-locations.json \
+            --jobs 8 \
             --only "$ok_list" || true
 
           rc=0
           env CI=true GITHUB_TOKEN="$GITHUB_TOKEN" \
-            python3 scripts/check-updates/update_versions.py --only "$ok_list" \
+            python3 scripts/check-updates/update_versions.py --jobs 8 --only "$ok_list" \
             || rc=$?
           # updater 退出码：0=无更新 1=已应用更新，>1 才是错误
           [ "$rc" -le 1 ] || exit "$rc"
@@ -665,12 +647,19 @@ jobs:
           set -euo pipefail
           git add modules/
           # 状态文件必须入库：font-misans-state.json 是 MiSans ETag 基线，
-          # stale-state.json 是提醒周期记忆。不提交则 CI 每次都是全新状态，
-          # stale 提醒永不触发、且会无限触发 has_changes。
+          # stale-state.json 是提醒周期记忆；package-scopes.json 是日更流水线
+          # 的 scope 数据源。不提交则 CI 每次都是全新状态。
+          # fast-ledger.json 在本轮构建验证后清空（entries 重置为空数组）：
+          # 验证责任移交给本轮的构建结果与 issue，台账不留历史（git 历史即档案）。
           for f in scripts/check-updates/font-misans-state.json \
-                   scripts/check-updates/stale-state.json; do
+                   scripts/check-updates/stale-state.json \
+                   scripts/check-updates/package-scopes.json; do
             [ -f "$f" ] && git add "$f"
           done
+          if [ -f scripts/check-updates/fast-ledger.json ]; then
+            printf '{\n  "entries": []\n}\n' > scripts/check-updates/fast-ledger.json
+            git add scripts/check-updates/fast-ledger.json
+          fi
           git commit -S -m "feat(packages): auto package update $(date -u +%Y-%m-%d)"
 
       - name: Push updates to GitHub
@@ -680,7 +669,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git push origin "HEAD:${{ github.ref_name }}"
+          # 与 fast-update.yml 同日撞车（手动触发）时 rebase 后重推一次；
+          # 仍失败留红，下一轮 schedule 重新计算更新。
+          if ! git push origin "HEAD:${{ github.ref_name }}"; then
+            echo "push 被拒，rebase 后重试..."
+            git pull --rebase origin "${{ github.ref_name }}"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
 
       - name: Mirror updated branch to Codeberg
         # 正常路径（build-test 通过且首轮检出有改动），或 Recover 路径

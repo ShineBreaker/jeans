@@ -1,0 +1,50 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 BrokenShine <xchai404@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# 并行跑 check-updates 的全部单元测试（CI 用）。
+#
+# 取代 auto-update.yml 里 15 个逐个列出的 "Test ..." 步骤：它们合计不到
+# 20 秒，但 GitHub Actions 每个步骤有固定开销（步骤初始化 + 日志滚动），
+# 而且串行。这里用 xargs -P 并行，输出先落盘后按确定性顺序回放，
+# 任一失败退出 1。
+#
+# test_updated_packages.py 不在此列：它是构建闸门（需要 guix），
+# 由 CI 单独调用。
+
+set -u
+
+cd "$(dirname "$0")"
+
+TMPDIR_TESTS=$(mktemp -d)
+trap 'rm -rf "$TMPDIR_TESTS"' EXIT
+
+ls tests/test_*.py \
+    | grep -v 'test_updated_packages\.py' \
+    | xargs -P 8 -I{} sh -c '
+        name=$(basename "{}" .py)
+        if python3 "{}" > "'"$TMPDIR_TESTS"'/$name.log" 2>&1; then
+            echo "PASS $name" >> "'"$TMPDIR_TESTS"'/results"
+        else
+            echo "FAIL $name" >> "'"$TMPDIR_TESTS"'/results"
+        fi
+    '
+
+status=0
+for log in "$TMPDIR_TESTS"/*.log; do
+    name=$(basename "$log" .log)
+    if grep -q "^PASS $name\$" "$TMPDIR_TESTS/results" 2>/dev/null; then
+        echo "✓ $name"
+    else
+        echo "❌ $name"
+        echo "--- $name 输出 ---"
+        cat "$log"
+        echo "---"
+        status=1
+    fi
+done
+
+if [ "$status" -eq 0 ]; then
+    echo "全部单元测试通过（$(ls "$TMPDIR_TESTS"/*.log | wc -l) 个）"
+fi
+exit "$status"

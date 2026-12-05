@@ -1,0 +1,2400 @@
+{
+  "created": "2026-12-06T04:13:59",
+  "repo": "ShineBreaker/jeans",
+  "workflow": "auto-update.yml",
+  "runs": [
+    47509189770,
+    47255597247,
+    47085165760,
+    47059529058,
+    46720196065,
+    46133830207,
+    46132964624,
+    46128740703,
+    45803103867,
+    45478343534
+  ],
+  "totals": {
+    "mean_min": 45.84,
+    "median_min": 52.12,
+    "hit_mean_min": 15.85,
+    "miss_mean_min": 60.95,
+    "hit_n": 2,
+    "miss_n": 7,
+    "n": 10
+  },
+  "step_means": {
+    "Set up job": {
+      "mean_s": 1.1,
+      "max_s": 2.0,
+      "n": 10
+    },
+    "Checkout repository": {
+      "mean_s": 2.5,
+      "max_s": 6.0,
+      "n": 10
+    },
+    "Install Python dependencies": {
+      "mean_s": 2.3,
+      "max_s": 4.0,
+      "n": 10
+    },
+    "Test updater release tag prefixes": {
+      "mean_s": 0.8,
+      "max_s": 3.0,
+      "n": 10
+    },
+    "Test gh single/double-arch handler": {
+      "mean_s": 0.3,
+      "max_s": 1.0,
+      "n": 10
+    },
+    "Test gitlab tags handler": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 10
+    },
+    "Test conda-forge handler": {
+      "mean_s": 0.2,
+      "max_s": 1.0,
+      "n": 10
+    },
+    "Test updater shared-variable sources": {
+      "mean_s": 0.2,
+      "max_s": 1.0,
+      "n": 10
+    },
+    "Test updater release candidate guard": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 10
+    },
+    "Test refresh blacklist driver": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 8
+    },
+    "Test update scope split": {
+      "mean_s": 0.2,
+      "max_s": 1.0,
+      "n": 4
+    },
+    "Test updater package-failure exit code": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 10
+    },
+    "Test updater package-failure handling end to end": {
+      "mean_s": 0.3,
+      "max_s": 1.0,
+      "n": 10
+    },
+    "Test workbuddy-cn update decisions": {
+      "mean_s": 0.2,
+      "max_s": 1.0,
+      "n": 10
+    },
+    "Test qoder-cn update decisions": {
+      "mean_s": 0.1,
+      "max_s": 1.0,
+      "n": 10
+    },
+    "Test temurin handler tag parsing and writeback": {
+      "mean_s": 0.2,
+      "max_s": 1.0,
+      "n": 5
+    },
+    "Test sarasa nerd fonts constructor updater": {
+      "mean_s": 0.2,
+      "max_s": 1.0,
+      "n": 5
+    },
+    "Test herdr app/core update gates": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 1
+    },
+    "Prepare /etc/gitconfig for Guix sandbox": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 10
+    },
+    "Compute Guix snapshot cache key": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 10
+    },
+    "Lift Ubuntu userns restrictions before daemon start": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 10
+    },
+    "Restore Guix installation snapshot": {
+      "mean_s": 193.2,
+      "max_s": 475.0,
+      "n": 10
+    },
+    "Install Guix": {
+      "mean_s": 784.3,
+      "max_s": 1417.0,
+      "n": 10
+    },
+    "Checkout nonguix channel": {
+      "mean_s": 0.9,
+      "max_s": 2.0,
+      "n": 10
+    },
+    "List channel packages for refresh": {
+      "mean_s": 5.4,
+      "max_s": 11.0,
+      "n": 8
+    },
+    "Resolve update scope": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 4
+    },
+    "Plan guix refresh (blacklist + guard)": {
+      "mean_s": 111.8,
+      "max_s": 188.0,
+      "n": 8
+    },
+    "Run guix refresh": {
+      "mean_s": 345.6,
+      "max_s": 955.0,
+      "n": 10
+    },
+    "Record refresh-changed packages": {
+      "mean_s": 0.2,
+      "max_s": 1.0,
+      "n": 10
+    },
+    "Run auto-update script": {
+      "mean_s": 142.5,
+      "max_s": 267.0,
+      "n": 10
+    },
+    "Detect changes": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 10
+    },
+    "Unit test ELF dependency checker": {
+      "mean_s": 0.2,
+      "max_s": 1.0,
+      "n": 10
+    },
+    "Build test updated packages": {
+      "mean_s": 892.2,
+      "max_s": 2647.0,
+      "n": 10
+    },
+    "Upload build report artifact": {
+      "mean_s": 1.3,
+      "max_s": 2.0,
+      "n": 10
+    },
+    "Recover successful updates": {
+      "mean_s": 122.6,
+      "max_s": 261.0,
+      "n": 10
+    },
+    "Configure GPG signing": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 10
+    },
+    "Commit updates": {
+      "mean_s": 1.1,
+      "max_s": 2.0,
+      "n": 10
+    },
+    "Push updates to GitHub": {
+      "mean_s": 1.1,
+      "max_s": 2.0,
+      "n": 10
+    },
+    "Mirror updated branch to Codeberg": {
+      "mean_s": 2.0,
+      "max_s": 6.0,
+      "n": 10
+    },
+    "Fail run on unresolved build failures": {
+      "mean_s": 0.0,
+      "max_s": 0.0,
+      "n": 10
+    },
+    "Snapshot Guix installation for next run": {
+      "mean_s": 108.8,
+      "max_s": 469.0,
+      "n": 10
+    },
+    "Save Guix installation snapshot": {
+      "mean_s": 51.2,
+      "max_s": 211.0,
+      "n": 10
+    },
+    "Upload update report artifact": {
+      "mean_s": 1.0,
+      "max_s": 2.0,
+      "n": 10
+    },
+    "Post Checkout repository": {
+      "mean_s": 0.2,
+      "max_s": 1.0,
+      "n": 10
+    },
+    "Complete job": {
+      "mean_s": 0.1,
+      "max_s": 1.0,
+      "n": 10
+    }
+  },
+  "per_run": [
+    {
+      "run_id": 47509189770,
+      "conclusion": "failure",
+      "cache": "hit",
+      "total_s": 1038.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout repository",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Python dependencies",
+          "duration_s": 3.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release tag prefixes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gh single/double-arch handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gitlab tags handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test conda-forge handler",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater shared-variable sources",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release candidate guard",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test refresh blacklist driver",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test update scope split",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure exit code",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure handling end to end",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test workbuddy-cn update decisions",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test qoder-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test temurin handler tag parsing and writeback",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test sarasa nerd fonts constructor updater",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test herdr app/core update gates",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare /etc/gitconfig for Guix sandbox",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Compute Guix snapshot cache key",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Lift Ubuntu userns restrictions before daemon start",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Restore Guix installation snapshot",
+          "duration_s": 78.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Guix",
+          "duration_s": 276.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout nonguix channel",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "List channel packages for refresh",
+          "duration_s": 3.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Resolve update scope",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Plan guix refresh (blacklist + guard)",
+          "duration_s": 126.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run guix refresh",
+          "duration_s": 67.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Record refresh-changed packages",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run auto-update script",
+          "duration_s": 138.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Detect changes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Unit test ELF dependency checker",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Build test updated packages",
+          "duration_s": 260.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload build report artifact",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Recover successful updates",
+          "duration_s": 75.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Configure GPG signing",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Commit updates",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Push updates to GitHub",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Mirror updated branch to Codeberg",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Fail run on unresolved build failures",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Snapshot Guix installation for next run",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Save Guix installation snapshot",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload update report artifact",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout repository",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 47255597247,
+      "conclusion": "failure",
+      "cache": "hit",
+      "total_s": 864.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout repository",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Python dependencies",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release tag prefixes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gh single/double-arch handler",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gitlab tags handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test conda-forge handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater shared-variable sources",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release candidate guard",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test refresh blacklist driver",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test update scope split",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure exit code",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure handling end to end",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test workbuddy-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test qoder-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test temurin handler tag parsing and writeback",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test sarasa nerd fonts constructor updater",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare /etc/gitconfig for Guix sandbox",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Compute Guix snapshot cache key",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Lift Ubuntu userns restrictions before daemon start",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Restore Guix installation snapshot",
+          "duration_s": 88.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Guix",
+          "duration_s": 299.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout nonguix channel",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "List channel packages for refresh",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Resolve update scope",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Plan guix refresh (blacklist + guard)",
+          "duration_s": 94.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run guix refresh",
+          "duration_s": 59.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Record refresh-changed packages",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run auto-update script",
+          "duration_s": 119.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Detect changes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Unit test ELF dependency checker",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Build test updated packages",
+          "duration_s": 140.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload build report artifact",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Recover successful updates",
+          "duration_s": 47.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Configure GPG signing",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Commit updates",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Push updates to GitHub",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Mirror updated branch to Codeberg",
+          "duration_s": 6.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Fail run on unresolved build failures",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Snapshot Guix installation for next run",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Save Guix installation snapshot",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload update report artifact",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout repository",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 47085165760,
+      "conclusion": "failure",
+      "cache": "miss",
+      "total_s": 3638.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout repository",
+          "duration_s": 6.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Python dependencies",
+          "duration_s": 4.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release tag prefixes",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gh single/double-arch handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gitlab tags handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test conda-forge handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater shared-variable sources",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release candidate guard",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test refresh blacklist driver",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test update scope split",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure exit code",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure handling end to end",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test workbuddy-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test qoder-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test temurin handler tag parsing and writeback",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test sarasa nerd fonts constructor updater",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare /etc/gitconfig for Guix sandbox",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Compute Guix snapshot cache key",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Lift Ubuntu userns restrictions before daemon start",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Restore Guix installation snapshot",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Guix",
+          "duration_s": 1029.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout nonguix channel",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "List channel packages for refresh",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Resolve update scope",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Plan guix refresh (blacklist + guard)",
+          "duration_s": 113.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run guix refresh",
+          "duration_s": 86.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Record refresh-changed packages",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run auto-update script",
+          "duration_s": 255.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Detect changes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Unit test ELF dependency checker",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Build test updated packages",
+          "duration_s": 1761.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload build report artifact",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Recover successful updates",
+          "duration_s": 242.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Configure GPG signing",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Commit updates",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Push updates to GitHub",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Mirror updated branch to Codeberg",
+          "duration_s": 3.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Fail run on unresolved build failures",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Snapshot Guix installation for next run",
+          "duration_s": 54.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Save Guix installation snapshot",
+          "duration_s": 71.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload update report artifact",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout repository",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 47059529058,
+      "conclusion": "failure",
+      "cache": "miss",
+      "total_s": 2161.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout repository",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Python dependencies",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release tag prefixes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gh single/double-arch handler",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gitlab tags handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test conda-forge handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater shared-variable sources",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release candidate guard",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test refresh blacklist driver",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test update scope split",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure exit code",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure handling end to end",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test workbuddy-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test qoder-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test temurin handler tag parsing and writeback",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test sarasa nerd fonts constructor updater",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare /etc/gitconfig for Guix sandbox",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Compute Guix snapshot cache key",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Lift Ubuntu userns restrictions before daemon start",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Restore Guix installation snapshot",
+          "duration_s": 475.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Guix",
+          "duration_s": 997.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout nonguix channel",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "List channel packages for refresh",
+          "duration_s": 1.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Resolve update scope",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Plan guix refresh (blacklist + guard)",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Run guix refresh",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Record refresh-changed packages",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Run auto-update script",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Detect changes",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Unit test ELF dependency checker",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Build test updated packages",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload build report artifact",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Recover successful updates",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Configure GPG signing",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Commit updates",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Push updates to GitHub",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Mirror updated branch to Codeberg",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Fail run on unresolved build failures",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Snapshot Guix installation for next run",
+          "duration_s": 469.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Save Guix installation snapshot",
+          "duration_s": 211.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload update report artifact",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout repository",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 46720196065,
+      "conclusion": "failure",
+      "cache": "miss",
+      "total_s": 5304.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout repository",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Python dependencies",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release tag prefixes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gh single/double-arch handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gitlab tags handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test conda-forge handler",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater shared-variable sources",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release candidate guard",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test refresh blacklist driver",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure exit code",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure handling end to end",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test workbuddy-cn update decisions",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test qoder-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test temurin handler tag parsing and writeback",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test sarasa nerd fonts constructor updater",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare /etc/gitconfig for Guix sandbox",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Compute Guix snapshot cache key",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Lift Ubuntu userns restrictions before daemon start",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Restore Guix installation snapshot",
+          "duration_s": 247.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Guix",
+          "duration_s": 948.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout nonguix channel",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "List channel packages for refresh",
+          "duration_s": 11.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Plan guix refresh (blacklist + guard)",
+          "duration_s": 188.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run guix refresh",
+          "duration_s": 955.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Record refresh-changed packages",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run auto-update script",
+          "duration_s": 267.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Detect changes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Unit test ELF dependency checker",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Build test updated packages",
+          "duration_s": 2047.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload build report artifact",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Recover successful updates",
+          "duration_s": 261.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Configure GPG signing",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Commit updates",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Push updates to GitHub",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Mirror updated branch to Codeberg",
+          "duration_s": 5.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Fail run on unresolved build failures",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Snapshot Guix installation for next run",
+          "duration_s": 299.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Save Guix installation snapshot",
+          "duration_s": 64.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload update report artifact",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout repository",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 46133830207,
+      "conclusion": "failure",
+      "cache": "miss",
+      "total_s": 2692.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout repository",
+          "duration_s": 6.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Python dependencies",
+          "duration_s": 3.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release tag prefixes",
+          "duration_s": 3.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gh single/double-arch handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gitlab tags handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test conda-forge handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater shared-variable sources",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release candidate guard",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test refresh blacklist driver",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure exit code",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure handling end to end",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test workbuddy-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test qoder-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare /etc/gitconfig for Guix sandbox",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Compute Guix snapshot cache key",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Lift Ubuntu userns restrictions before daemon start",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Restore Guix installation snapshot",
+          "duration_s": 337.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Guix",
+          "duration_s": 1121.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout nonguix channel",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "List channel packages for refresh",
+          "duration_s": 8.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Plan guix refresh (blacklist + guard)",
+          "duration_s": 126.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run guix refresh",
+          "duration_s": 914.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Record refresh-changed packages",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run auto-update script",
+          "duration_s": 74.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Detect changes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Unit test ELF dependency checker",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Build test updated packages",
+          "duration_s": 76.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload build report artifact",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Recover successful updates",
+          "duration_s": 12.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Configure GPG signing",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Commit updates",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Push updates to GitHub",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Mirror updated branch to Codeberg",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Fail run on unresolved build failures",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Snapshot Guix installation for next run",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Save Guix installation snapshot",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload update report artifact",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout repository",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 46132964624,
+      "conclusion": "failure",
+      "cache": "miss",
+      "total_s": 3826.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout repository",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Python dependencies",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release tag prefixes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gh single/double-arch handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gitlab tags handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test conda-forge handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater shared-variable sources",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release candidate guard",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test refresh blacklist driver",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure exit code",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure handling end to end",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test workbuddy-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test qoder-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare /etc/gitconfig for Guix sandbox",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Compute Guix snapshot cache key",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Lift Ubuntu userns restrictions before daemon start",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Restore Guix installation snapshot",
+          "duration_s": 305.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Guix",
+          "duration_s": 1417.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout nonguix channel",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "List channel packages for refresh",
+          "duration_s": 8.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Plan guix refresh (blacklist + guard)",
+          "duration_s": 117.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run guix refresh",
+          "duration_s": 597.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Record refresh-changed packages",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run auto-update script",
+          "duration_s": 132.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Detect changes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Unit test ELF dependency checker",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Build test updated packages",
+          "duration_s": 1053.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload build report artifact",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Recover successful updates",
+          "duration_s": 184.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Configure GPG signing",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Commit updates",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Push updates to GitHub",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Mirror updated branch to Codeberg",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Fail run on unresolved build failures",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Snapshot Guix installation for next run",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Save Guix installation snapshot",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload update report artifact",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout repository",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 46128740703,
+      "conclusion": "failure",
+      "cache": "miss",
+      "total_s": 3562.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout repository",
+          "duration_s": 5.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Python dependencies",
+          "duration_s": 3.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release tag prefixes",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gh single/double-arch handler",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gitlab tags handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test conda-forge handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater shared-variable sources",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release candidate guard",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test refresh blacklist driver",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure exit code",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure handling end to end",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test workbuddy-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test qoder-cn update decisions",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare /etc/gitconfig for Guix sandbox",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Compute Guix snapshot cache key",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Lift Ubuntu userns restrictions before daemon start",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Restore Guix installation snapshot",
+          "duration_s": 298.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Guix",
+          "duration_s": 1144.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout nonguix channel",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "List channel packages for refresh",
+          "duration_s": 8.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Plan guix refresh (blacklist + guard)",
+          "duration_s": 130.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run guix refresh",
+          "duration_s": 638.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Record refresh-changed packages",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run auto-update script",
+          "duration_s": 194.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Detect changes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Unit test ELF dependency checker",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Build test updated packages",
+          "duration_s": 938.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload build report artifact",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Recover successful updates",
+          "duration_s": 186.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Configure GPG signing",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Commit updates",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Push updates to GitHub",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Mirror updated branch to Codeberg",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Fail run on unresolved build failures",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Snapshot Guix installation for next run",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Save Guix installation snapshot",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload update report artifact",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout repository",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 45803103867,
+      "conclusion": "failure",
+      "cache": "miss",
+      "total_s": 4415.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout repository",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Python dependencies",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release tag prefixes",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gh single/double-arch handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gitlab tags handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test conda-forge handler",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater shared-variable sources",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release candidate guard",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure exit code",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater package-failure handling end to end",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test workbuddy-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test qoder-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare /etc/gitconfig for Guix sandbox",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Compute Guix snapshot cache key",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Lift Ubuntu userns restrictions before daemon start",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Restore Guix installation snapshot",
+          "duration_s": 104.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Guix",
+          "duration_s": 612.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout nonguix channel",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run guix refresh",
+          "duration_s": 140.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Record refresh-changed packages",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Run auto-update script",
+          "duration_s": 246.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Detect changes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Unit test ELF dependency checker",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Build test updated packages",
+          "duration_s": 2647.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload build report artifact",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Recover successful updates",
+          "duration_s": 219.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Configure GPG signing",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Commit updates",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Push updates to GitHub",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Mirror updated branch to Codeberg",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Fail run on unresolved build failures",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Snapshot Guix installation for next run",
+          "duration_s": 266.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Save Guix installation snapshot",
+          "duration_s": 166.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload update report artifact",
+          "duration_s": 2.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout repository",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "run_id": 45478343534,
+      "conclusion": "failure",
+      "cache": "none",
+      "total_s": 6.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout repository",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Python dependencies",
+          "duration_s": 3.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test updater release tag prefixes",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Test gh single/double-arch handler",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Test gitlab tags handler",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Test conda-forge handler",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Test updater shared-variable sources",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Test updater release candidate guard",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Test updater package-failure exit code",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Test updater package-failure handling end to end",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Test workbuddy-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Test qoder-cn update decisions",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Prepare /etc/gitconfig for Guix sandbox",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Compute Guix snapshot cache key",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Lift Ubuntu userns restrictions before daemon start",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Restore Guix installation snapshot",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Install Guix",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Checkout nonguix channel",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Run guix refresh",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Record refresh-changed packages",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Run auto-update script",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Detect changes",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Unit test ELF dependency checker",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Build test updated packages",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload build report artifact",
+          "duration_s": 1.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Recover successful updates",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Configure GPG signing",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Commit updates",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Push updates to GitHub",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Mirror updated branch to Codeberg",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Fail run on unresolved build failures",
+          "duration_s": 0.0,
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Snapshot Guix installation for next run",
+          "duration_s": 0.0,
+          "conclusion": "failure"
+        },
+        {
+          "name": "Save Guix installation snapshot",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload update report artifact",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout repository",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "duration_s": 0.0,
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

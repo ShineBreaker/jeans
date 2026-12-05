@@ -92,6 +92,37 @@ def compute_nar_base32(path: str) -> str:
     return _sha256_to_guix_base32(hashlib.sha256(nar).digest())
 
 
+def artifact_cache_dir() -> Optional[str]:
+    """下载制品缓存目录（fast_validate 复用字节，免二次下载）。
+
+    环境变量 GUIX_ARTIFACT_CACHE_DIR 未设置时返回 None，表示不缓存——
+    周检流水线走 guix build 全量验证，不需要这份缓存。
+    """
+    return os.environ.get("GUIX_ARTIFACT_CACHE_DIR") or None
+
+
+def cache_artifact(cache_dir: str, url: str, content: bytes) -> str:
+    """把下载字节落盘到缓存目录（按 URL 的 sha256 命名），返回路径。
+
+    先写临时文件再 rename：并发线程对同一 URL 重复下载时，rename 是
+    原子的，读者要么看到完整文件要么看不到。冲突以先落盘者为准，内容
+    相同（同一 URL），无需合并。
+    """
+    os.makedirs(cache_dir, exist_ok=True)
+    key = hashlib.sha256(url.encode("utf-8")).hexdigest()
+    path = os.path.join(cache_dir, key)
+    meta_path = path + ".url"
+    if os.path.exists(path):
+        return path
+    tmp = path + ".tmp." + str(os.getpid())
+    with open(tmp, "wb") as f:
+        f.write(content)
+    os.replace(tmp, path)
+    with open(meta_path, "w", encoding="utf-8") as f:
+        f.write(url)
+    return path
+
+
 def get_base32_from_guix_download(url: str, timeout: int = 120) -> Optional[str]:
     """下载文件并计算 SHA256 → Guix base32（纯 Python，不依赖 guix 命令）"""
     try:
@@ -102,6 +133,13 @@ def get_base32_from_guix_download(url: str, timeout: int = 120) -> Optional[str]
         response.raise_for_status()
 
         content = response.content
+        cache_dir = artifact_cache_dir()
+        if cache_dir:
+            try:
+                cached = cache_artifact(cache_dir, url, content)
+                print(f"     📦 制品已缓存: {cached}")
+            except OSError as e:
+                print(f"     ⚠️  制品缓存写入失败（不影响更新）: {e}")
         content_length = response.headers.get("Content-Length")
         if content_length and len(content) != int(content_length):
             print(f"     ⚠️  下载不完整: 预期 {content_length} 字节, 实际 {len(content)} 字节")

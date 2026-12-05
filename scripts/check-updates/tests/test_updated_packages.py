@@ -30,8 +30,43 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from common.paths import BUILD_REPORT_FILE, REFRESH_UPDATES_FILE, REPORT_FILE
+from common.paths import BUILD_REPORT_FILE, CHECK_UPDATES_DIR, REFRESH_UPDATES_FILE, REPORT_FILE
 from common.retry import is_retryable_command_failure
+
+FAST_LEDGER_FILE = CHECK_UPDATES_DIR / "fast-ledger.json"
+
+
+def load_fast_ledger_entries() -> List[Dict[str, Any]]:
+    """读取日更流水线的更新台账（fast-ledger.json）。
+
+    fast-update.yml 的日更没有 guix build 闸门；它更新的包由本轮（周检
+    全量流水线）补做深度验证。台账每条 {date, package, old_version,
+    new_version}，验证后由 CI 提交时清空。构建失败不挡台账清空——失败
+    包已有 issue 跟踪，台账不是缺陷跟踪器。
+    """
+    if not FAST_LEDGER_FILE.exists():
+        return []
+    try:
+        with open(FAST_LEDGER_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError) as e:
+        print(f"⚠️  读取 fast-ledger.json 失败: {e}")
+        return []
+    entries = []
+    seen = set()
+    for entry in data.get("entries", []):
+        name = entry.get("package")
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        entries.append({
+            "name": name,
+            "status": "updated",
+            "old_version": entry.get("old_version") or "(fast)",
+            "new_version": entry.get("new_version") or "(fast)",
+            "source": "fast-ledger",
+        })
+    return entries
 
 
 def load_report(path: Path) -> Dict[str, Any]:
@@ -404,8 +439,13 @@ def main() -> int:
         python_updated = select_updated_packages(report)
         refresh_updated = load_refresh_updates()
         packages = merge_updated_packages(python_updated, refresh_updated)
-        if refresh_updated:
-            print(f"📋 合并更新来源: Python updater {len(python_updated)} 个 + guix refresh {len(refresh_updated)} 个")
+        ledger_entries = load_fast_ledger_entries()
+        if ledger_entries:
+            packages = merge_updated_packages(packages, ledger_entries)
+        if refresh_updated or ledger_entries:
+            print(f"📋 合并更新来源: Python updater {len(python_updated)} 个"
+                  f" + guix refresh {len(refresh_updated)} 个"
+                  f" + fast-ledger {len(ledger_entries)} 个")
 
     build_report: Dict[str, Any] = {
         "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),

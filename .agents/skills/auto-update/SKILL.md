@@ -17,17 +17,26 @@ description: "Use when checking a channel package's latest upstream version, a r
 
 **Python 兜底**：非 GitHub 源（zcode 的 z.ai CDN、amber-pm 的 gitee、font-misans 的 ETag）、refresh 报 `no updater` 的边缘 case（reasonix-studio-bin、cua-driver-bin）、以及 stale 监控。逐包处理器与通用逻辑见 `references/updater-internals.md`；`config.json` 每个键的语义写在它自己的 `notes` 字段里。
 
-## 更新节奏（scope）：源码轮 / 常规轮 / 作者例外
+## 更新节奏（2026-12-06 起）：日更快速轮 / 周日全量轮
 
-2026-12-05 起，计划任务按「这个包要不要编译」分成两轮，两条更新链路（`guix refresh` 与 Python 兜底）都只处理本轮 scope 的包：
+两条流水线按「这个包要不要编译」分工：
 
-| 触发 | scope | 内容 |
-| --- | --- | --- |
-| 周日 02:00 UTC | `source` | 从源码编译的包（cargo/gnu/zig/meson/cmake/go/emacs/asdf-sbcl/python/pyproject/qt/linux-module）+ `always_update` |
-| 周二/四/六 02:00 UTC | `prebuilt` | 只重打包或装数据的包（`jeans-binary`/`jeans-electron`/`binary-build-system`/`copy`/`font`/`trivial`，以及名字带 `-bin` 的）+ `always_update` |
-| 手动触发 | `all`（默认，可选择 `source`/`prebuilt`） | 排障时用 dispatch 的 `scope` 输入只跑一轮 |
+| 流水线 | 触发 | 范围 | 验证 |
+| --- | --- | --- | --- |
+| `fast-update.yml`（日更） | 周一～周六 02:00 UTC | prebuilt + `always_update`（纯 Python，**不装 Guix**） | hash 强校验 + fast_validate 解包冒烟 |
+| `auto-update.yml`（周检） | 周日 02:00 UTC | `all`（全通道） | `guix refresh` + `guix build` + ld.so NEEDED 全量闸门 |
+| 手动触发 | dispatch | 可指定包/scope | 同所在流水线 |
 
-链路：`scripts/check-updates/package-scope.scm`（Guile，打印每个通道包的求值后 build-system）→ `package_scope.py`（分类 + 写出 `/tmp/scoped-packages.txt`）→ refresh 侧 `--packages`、Python 侧 `--only`。日志里那行 `scope=source: 63 of 208 …` 是判据；`--report` 写每个包的 scope 与 build-system，排查分类问题时直接看它。
+日更流水线为什么能纯 Python：预编译包的更新链（查 release、下载算 base32、改写 version/base32）全部由 `update_versions.py` + `common/hashing.py` 的纯 Python NAR 序列化实现，guix 只在构建闸门里需要。它用两道轻量验证替代构建闸门：hash 校验（与 fixed-output 同强度）+ `fast_validate.py` 解包冒烟（防上游改打包格式/砍资产）。**跑不了的验证**（patchelf 后 RUNPATH 解析、上游 NEEDED 漂移）由周日全量轮兜底：日更轮把每个更新记进 `scripts/check-updates/fast-ledger.json`（台账），周检的构建测试合并台账逐包 `guix build`，验证后清空台账随提交入库。
+
+scope 双口径：
+
+- **周检**（有 Guix）：`package-scope.scm` 求值探针 → `package_scope.py` 分类，结果同时写 `/tmp/scoped-packages.txt`（本轮用）与 `scripts/check-updates/package-scopes.json`（**入库**，日更轮的数据源）。
+- **日更**（无 Guix）：`fast_scope.py` 读入库的 `package-scopes.json` + `config.json` 的 `always_update`/`prebuilt_packages` + `-bin` 命名启发式。持久化分类为 source 的包**硬性排除**（cargo/zig/emacs 在日更轮没有构建闸门，绝不能让它们裸奔进通道）；不在分类文件里的新包，名字带 `-bin` 当日即可进日更，其余等周日探针分类后再跟进。`skip_packages`（冻结名单）最后剔除——`update_versions.py` 把 `--only` 当人工点名会绕过 skip。
+
+并行化（2026-12-06）：`update_versions.py --jobs 8`（扫描网络并发，落盘仍串行单写）、`refresh_all.py --jobs 8`（plan 只读均匀分组并行，apply 按定义文件分组防并发写冲突）。单元测试合并为一步 `run_unit_tests.sh`（xargs -P8）。`guix pull` 条件化：快照 marker（`/var/guix/.jeans-last-pull`）21 天内拉过就跳过——它是 Install Guix 步骤的绝大部分开销，而验证对 guix 本体新旧不敏感。
+
+链路（周检）：`package-scope.scm` → `package_scope.py` → refresh 侧 `--packages`、Python 侧 `--only`。`--report` 写每个包的 scope 与 build-system，排查分类问题时直接看它。
 
 两处例外，都在 `config.json`，**不要改脚本里的构建系统表**：
 

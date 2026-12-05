@@ -1,0 +1,285 @@
+name: Fast Update (Daily Prebuilt)
+
+on:
+  schedule:
+    # 周一到周六每天 02:00 UTC：预编译/数据包 + always_update（作者自己的
+    # 项目）。周日的全量流水线（auto-update.yml）覆盖全部 scope 并做
+    # guix build 深度验证，所以周日不需要日更轮。
+    #
+    # 与 auto-update.yml 不共享 concurrency group：两条流水线工作日互不相交，
+    # 手动触发可能撞车时靠 Commit 步骤的 pull --rebase 兜底。
+    - cron: "0 2 * * 1-6"
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "逗号分隔的包名：只检查这些包（留空走正常日更范围）"
+        required: false
+        default: ""
+        type: string
+
+concurrency:
+  group: fast-update
+
+permissions:
+  contents: write
+  issues: write
+
+env:
+  FORGEJO_SERVER_URL: https://codeberg.org
+  FORGEJO_REPOSITORY: BrokenShine/jeans
+  # 制品缓存：下载算 hash 的字节落盘，供解包冒烟验证复用（免二次下载）。
+  # runner 销毁即消失，不做跨轮缓存——hash 下载本来只在发现新版本时发生。
+  GUIX_ARTIFACT_CACHE_DIR: /tmp/guix-artifacts
+
+  # ── 这条流水线为什么不装 Guix ────────────────────────────────────────
+  #
+  # 预编译/数据包的自动更新整条链（查 release、下载算 base32、改写
+  # version/base32）全部是纯 Python 实现（scripts/check-updates/
+  # update_versions.py + common/hashing.py 的 NAR 序列化），从不需要
+  # guix 命令。Guix 在旧流水线里真正的用途是**构建闸门**（guix build +
+  # ld.so NEEDED 检查），它把一轮 prebuilt 更新拖到 15-60 分钟。
+  #
+  # 本流水线用两道轻量验证替代它（不是等价替代，是风险-速度权衡）：
+  #   1. hash 强校验（和 guix build 的 fixed-output 校验同一强度）；
+  #   2. fast_validate 解包冒烟（防上游改打包格式/砍资产这类 hash
+  #      完全隐身的破坏）。
+  # 跑不了的验证（patchelf 后 RUNPATH 解析、上游 NEEDED 漂移）由周日的
+  # auto-update.yml 全量轮兜底：它按 fast-ledger.json 里记录的本周更新
+  # 逐包 guix build，失败开 issue。风险窗口最多一周，且只影响单个包。
+  #
+  # scope 名单同样不能跑求值探针（要 Guile），改用周检持久化的
+  # package-scopes.json + config.json 例外名单 + -bin 命名启发式，
+  # 逻辑见 scripts/check-updates/fast_scope.py。源码包（cargo/zig/emacs）
+  # 被持久化分类硬性排除——没有构建闸门的日子绝不能动它们。
+
+jobs:
+  fast-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Python dependencies
+        shell: bash
+        run: pip install requests
+
+      - name: Run unit tests
+        shell: bash
+        run: sh scripts/check-updates/run_unit_tests.sh
+
+      - name: Resolve fast update scope
+        if: inputs.packages == ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/check-updates/fast_scope.py \
+            --out /tmp/fast-scope.txt \
+            --report /tmp/fast-scope-report.json
+          count=$(wc -l < /tmp/fast-scope.txt)
+          echo "日更范围：$count 个包"
+          # 空名单意味着分类输入损坏（fast_scope 内部已拦截），这里双保险
+          if [ "$count" -eq 0 ]; then
+            echo "::error::日更名单为空"
+            exit 1
+          fi
+
+      - name: Run fast updater
+        id: updater
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          mkdir -p "$GUIX_ARTIFACT_CACHE_DIR"
+          if [ -n "${{ inputs.packages }}" ]; then
+            only="${{ inputs.packages }}"
+          else
+            only=$(paste -sd, /tmp/fast-scope.txt)
+          fi
+          env CI=true GITHUB_TOKEN="$GITHUB_TOKEN" \
+            python3 scripts/check-updates/update_versions.py \
+              --only "$only" --jobs 8 --validate --issues
+          status=$?
+          echo "exit_code=$status" >> "$GITHUB_OUTPUT"
+          # 退出码：0=无更新，1=有更新，>1=脚本级错误（中止流水线）
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+
+      - name: Record fast-update ledger
+        if: inputs.packages == ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 台账：本轮更新进了哪些包、从哪个版本到哪个版本。周检流水线
+          # 按它补做 guix build 深度验证（日更没有这道闸），核对后清空。
+          python3 - <<'EOF'
+          import json, os
+          from datetime import datetime, timezone
+          report_path = "scripts/check-updates/report.json"
+          ledger_path = "scripts/check-updates/fast-ledger.json"
+          if not os.path.exists(report_path):
+              raise SystemExit(0)
+          report = json.load(open(report_path, encoding="utf-8"))
+          updated = [p for p in report.get("packages", []) if p.get("status") == "updated"]
+          if not updated:
+              raise SystemExit(0)
+          ledger = {"entries": []}
+          if os.path.exists(ledger_path):
+              try:
+                  ledger = json.load(open(ledger_path, encoding="utf-8"))
+              except (json.JSONDecodeError, OSError):
+                  ledger = {"entries": []}
+          ledger.setdefault("entries", [])
+          today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+          for pkg in updated:
+              ledger["entries"].append({
+                  "date": today,
+                  "package": pkg["name"],
+                  "old_version": pkg.get("old_version"),
+                  "new_version": pkg.get("new_version"),
+              })
+          with open(ledger_path, "w", encoding="utf-8") as port:
+              json.dump(ledger, port, ensure_ascii=False, indent=2)
+              port.write("\n")
+          print(f"ledger: 记录 {len(updated)} 个更新（累计 {len(ledger['entries'])} 条）")
+          EOF
+
+      - name: Detect changes
+        id: changes
+        shell: bash
+        run: |
+          untracked_state=""
+          for f in scripts/check-updates/font-misans-state.json \
+                   scripts/check-updates/stale-state.json \
+                   scripts/check-updates/fast-ledger.json; do
+            [ -f "$f" ] && [ -z "$(git ls-files -- "$f")" ] && untracked_state="$f"
+          done
+          if git diff --quiet && [ -z "$untracked_state" ]; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure GPG signing
+        if: inputs.packages == '' && steps.changes.outputs.has_changes == 'true'
+        shell: bash
+        env:
+          WORKFLOW_GPG_PRIVATE_KEY: ${{ secrets.WORKFLOW_GPG_PRIVATE_KEY }}
+          WORKFLOW_GPG_PASSPHRASE: ${{ secrets.WORKFLOW_GPG_PASSPHRASE }}
+          WORKFLOW_GPG_FINGERPRINT: ${{ vars.WORKFLOW_GPG_FINGERPRINT }}
+          WORKFLOW_GIT_NAME: ${{ vars.WORKFLOW_GIT_NAME }}
+          WORKFLOW_GIT_EMAIL: ${{ vars.WORKFLOW_GIT_EMAIL }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${WORKFLOW_GPG_PRIVATE_KEY:-}" ]; then
+            echo "GitHub secret WORKFLOW_GPG_PRIVATE_KEY is required" >&2
+            exit 1
+          fi
+          if [ -z "${WORKFLOW_GPG_FINGERPRINT:-}" ]; then
+            echo "GitHub variable WORKFLOW_GPG_FINGERPRINT is required" >&2
+            exit 1
+          fi
+
+          export GNUPGHOME="${RUNNER_TEMP:-/tmp}/jeans-workflow-gnupg"
+          rm -rf "$GNUPGHOME"
+          mkdir -p "$GNUPGHOME"
+          chmod 700 "$GNUPGHOME"
+          printf 'pinentry-mode loopback\n' > "$GNUPGHOME/gpg.conf"
+          printf 'allow-loopback-pinentry\n' > "$GNUPGHOME/gpg-agent.conf"
+          printf 'GNUPGHOME=%s\n' "$GNUPGHOME" >> "$GITHUB_ENV"
+
+          printf '%s\n' "$WORKFLOW_GPG_PRIVATE_KEY" | gpg --batch --import
+
+          key_fpr="$(gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr:/ {print $10; exit}')"
+          if [ -z "$key_fpr" ]; then
+            echo "Unable to determine imported signing key fingerprint" >&2
+            exit 1
+          fi
+          expected_fpr="$(printf '%s' "$WORKFLOW_GPG_FINGERPRINT" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+          actual_fpr="$(printf '%s' "$key_fpr" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+          if [ "$actual_fpr" != "$expected_fpr" ]; then
+            echo "Imported GPG key fingerprint does not match WORKFLOW_GPG_FINGERPRINT" >&2
+            echo "expected: $expected_fpr" >&2
+            echo "actual:   $actual_fpr" >&2
+            exit 1
+          fi
+
+          cat > /tmp/gpg-loopback <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          if [ -n "${WORKFLOW_GPG_PASSPHRASE:-}" ]; then
+            exec gpg --batch --pinentry-mode loopback --passphrase "$WORKFLOW_GPG_PASSPHRASE" "$@"
+          fi
+          exec gpg --batch "$@"
+          EOF
+          chmod 700 /tmp/gpg-loopback
+
+          git config user.name "${WORKFLOW_GIT_NAME:-jeans workflow bot}"
+          git config user.email "${WORKFLOW_GIT_EMAIL:-102544159+ShineBreaker@users.noreply.github.com}"
+          git config user.signingkey "$key_fpr"
+          git config commit.gpgsign true
+          git config gpg.program /tmp/gpg-loopback
+
+      - name: Commit updates
+        if: inputs.packages == '' && steps.changes.outputs.has_changes == 'true'
+        shell: bash
+        env:
+          WORKFLOW_GPG_PASSPHRASE: ${{ secrets.WORKFLOW_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          git add modules/
+          for f in scripts/check-updates/font-misans-state.json \
+                   scripts/check-updates/stale-state.json \
+                   scripts/check-updates/fast-ledger.json; do
+            [ -f "$f" ] && git add "$f"
+          done
+          git commit -S -m "feat(packages): auto package update $(date -u +%Y-%m-%d) (fast)"
+
+      - name: Push updates to GitHub
+        if: inputs.packages == '' && steps.changes.outputs.has_changes == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 与 auto-update.yml 同日撞车（手动触发）时 rebase 后重推，
+          # 最多两次机会；仍失败留红，下一轮 schedule 重新计算更新。
+          if ! git push origin "HEAD:${{ github.ref_name }}"; then
+            echo "push 被拒，rebase 后重试..."
+            git pull --rebase origin "${{ github.ref_name }}"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+
+      - name: Mirror updated branch to Codeberg
+        if: inputs.packages == '' && steps.changes.outputs.has_changes == 'true'
+        shell: bash
+        env:
+          FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+          FORGEJO_USERNAME: ${{ vars.FORGEJO_USERNAME }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${FORGEJO_TOKEN:-}" ]; then
+            echo "GitHub secret FORGEJO_TOKEN is required" >&2
+            exit 1
+          fi
+          if [ -z "${FORGEJO_USERNAME:-}" ]; then
+            echo "GitHub variable FORGEJO_USERNAME is required" >&2
+            exit 1
+          fi
+
+          remote_url="https://${FORGEJO_USERNAME}:${FORGEJO_TOKEN}@${FORGEJO_SERVER_URL#https://}/${FORGEJO_REPOSITORY}.git"
+          git remote add codeberg "$remote_url"
+          git push --force codeberg "HEAD:refs/heads/${{ github.ref_name }}"
+
+      - name: Upload update report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-update-report
+          path: |
+            scripts/check-updates/report.json
+            scripts/check-updates/fast-ledger.json
+          if-no-files-found: warn
