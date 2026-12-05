@@ -90,7 +90,7 @@ GUIX_GITHUB_TOKEN="$(gh auth token)" guix refresh -L modules -L /tmp/nonguix <pa
 
 - **构造器/宏生成的包**：`guix refresh` 写盘依赖 `package-field-location`，它用 syntax-case 只匹配文件里以 `package`/`package-inherit` 开头的字面表达式（guix/packages.scm `field-value-location`）。`(define-public x (make-foo ...))` 这种构造器调用永远没有 version 字段位置，refresh 报 "no `version' field in source; skipping" 静默跳过；宏展开同病（展开结果无源位置信息）。这类包必须写 `SPECIAL_UPDATERS` 专用处理器解析构造器实参，并把包名登记进 `refresh_exclude` 自我文档化；`upstream-name` 不要设——识别了也写不了盘，不设反而让 dry-run 静默。实证与完整模式：`font-sarasa-gothic-nerd-*`（48 个叶包共享 `%sarasa-nerd-version` 模块级变量，版本改写走 `module_replacements`，hash 走块内 `extra_replacements`，处理器 `handlers/sarasa_nerd_fonts.py`）。
 
-github updater 还有几个静默盲区（不报错、就是不识别），命中任一条就直接走 Python 兜底，不要在 properties 上浪费时间：
+github updater 还有几个盲区（都不报错：要么不识别，要么识别了却写不出可用的 URL），命中任一条就直接走 Python 兜底，不要在 properties 上浪费时间：
 
 - **非数字开头的 tag 系列**：`nightly-20260831` 这类 tag 不被当作版本（lem-next-bin，由 SPECIAL_UPDATERS 的 nightly 处理器接管，正则锁定 `nightly-YYYYMMDD-HHMM` 日期 tag）。
 - **资产前缀大小写不匹配**：上游 tag/资产用大写 `V0.3.7`（inso-bin），refresh 的资产名匹配区分大小写。
@@ -99,6 +99,7 @@ github updater 还有几个静默盲区（不报错、就是不识别），命�
 - **monorepo 把 stable 刻意标成 prerelease**：cua 上游用 GitHub 的 prerelease 标签防止仓库级 Latest 指针被单个产品抢走，plain SemVer 稳定版（`cua-driver-rs-v0.23.2`）全是 prerelease——除了 `tag_prefix` 过滤 nightly 系列，还必须进 `check_pre_release` 放行（cua-driver-bin，2026-09-02）。
 - **首页 30 条 release 全是 prerelease 时，updater 退化成「什么都收」**：`import-release` 的过滤是 `(match (remove pre-release? json) (() json) (releases releases))`——过滤后为空就保留全部。monorepo 一天连发多个 rc（桌面线 + 宿主线交替），第一页刚好全是 prerelease 时，稳定包会被「升级」到 rc：`eta-host-bin` 0.4.0 被报成 `v0.5.0-rc.15`（2026-11-28 实测；CI 的守卫 G2 在写盘前拦下这类升级，长期仍由 Python 兜底 + `tag_prefix "v"` 负责）。判断方法：`gh release list -L 30` 看第一页有没有稳定版；没有就当成盲区。
 - **产品前缀 tag + 无版本号资产名**：`desktop-v<version>/eta-desktop-linux-x64.tar.gz`，兜底正则要求 `/download/(v)?<version>/`，产品前缀直接不匹配（`eta-desktop-bin` 2026-11-28 实测 no updater；同 bun-bin 的 `bun-v` 形状）。
+- **版本号出现两次 + 不可推导的构建号后缀（「半接管」）**：`updated-url` 的兜底分支是 `(string-replace-substring url version new-version)`——版本号整段全替换，资产名里多出来的构建号/commit/时间戳原样保留（`.deb` 不在 `find-extension` 的列表里，ext 为空串，这条宽松 regex 照样匹配）。`PiliPlus_linux_2.2.1+5655_amd64.deb`（tag `2.2.1`）升到 2.2.2 时重建出 `…/2.2.2/PiliPlus_linux_2.2.2+5655_amd64.deb`，真实资产是 `+57xx`，`-u` 死在下载算 hash。dry-run 报「已是最新」是假象，只有发版那一轮才炸。落法：`refresh_exclude` 写理由 + `SPECIAL_UPDATERS` handler 按 release 资产实际文件名重算 URL/hash，用 `extra_replacements` 改写包定义里的 `+NNNN_amd64.deb` 字面量（`handlers/piliplus_bin.py`、`tests/test_piliplus_bin.py`，2026-12-05 实测）。判定：URL 里除版本号外还有没有「随版本变、却不由版本决定」的字面量；后缀能由版本推导（`-<version>-linux-amd64`）时 refresh 仍能全额接管。
 
 ### 上游改名（包名跟随上游时）
 
