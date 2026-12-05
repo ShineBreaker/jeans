@@ -1669,8 +1669,8 @@ registry authentication.")
 ;;;   gst-plugins-good/pipewire 插件走 GI_TYPELIB_PATH 与
 ;;;   GST_PLUGIN_SYSTEM_PATH，grim/slurp/wl-clipboard/ffmpeg 进 PATH。
 (define-public niricapture
-  (let* ((commit "8f0880b5c85ac3a27b5ab2e61d495af0ea0589f2")
-         (revision "1")
+  (let* ((commit "23f2905ab569441a8563083ba02fa2f7d9d2c128")
+         (revision "2")
          (py-site (string-append "/lib/python"
                                  (version-major+minor (package-version python))
                                  "/site-packages")))
@@ -1685,7 +1685,7 @@ registry authentication.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0c9ddxim577y6fyzdkkpbshnqgc3v0j453nfyiid04kka2xi7mrd"))))
+          (base32 "1ww6pnndbbbz04k5k86gnr7cwrm3hyzfafrxrwibflw04x07m88f"))))
       (build-system cmake-build-system)
       (arguments
        (list

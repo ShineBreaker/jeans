@@ -230,7 +230,7 @@ keeps the language selection interface enabled.")
 (define-public zen-browser-bin
   (package
     (name "zen-browser-bin")
-    (version "1.25b")
+    (version "1.25.1b")
     (source
      (origin
        (method url-fetch)
@@ -238,7 +238,7 @@ keeps the language selection interface enabled.")
              "https://github.com/zen-browser/desktop/releases/download/"
              version "/zen.linux-x86_64.tar.xz"))
        (sha256
-        (base32 "1zdfxw8qd59g1agzlzc25dhp6z1jby2h7svj4d6mdvsk7a90n692"))))
+        (base32 "0agzbaacvrsgn2yd4hx9n2lfd4dlqbnm4ivzbs0l3c5lyr2cav1n"))))
     (build-system copy-build-system)
     (arguments
      (list
@@ -515,7 +515,7 @@ We care about your experience, not your data.")
 (define-public ardia-bin
   (package
     (name "ardia-bin")
-    (version "0.2.49")
+    (version "0.2.50")
     (source
      (origin
        (method url-fetch)
@@ -523,7 +523,7 @@ We care about your experience, not your data.")
              "https://github.com/ardia-browser/ardia/releases/download/v"
              version "/Ardia-" version "-linux-x64.deb"))
        (sha256
-        (base32 "0d1q7z7981k9xwnpd4vs21xdaskglqizyfaypvnzv538hmmhq6hz"))))
+        (base32 "1avv8p3l5hckq0zdbn2v25sqqw7xnvcnmcx9wn6zi0wywlqfbmjb"))))
     (build-system binary-build-system)
     (arguments
      (list

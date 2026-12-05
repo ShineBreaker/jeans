@@ -44,8 +44,8 @@
   #:use-module (jeans packages golang))
 
 (define-public distrobox-se
-  (let ((commit "1a12fd30a0a2f4e319a527051eb3fde27107bfdb")
-        (revision "1"))
+  (let ((commit "5b629c4b304cac8838a790921e4cc49633f08651")
+        (revision "2"))
     (package
       (name "distrobox-se")
       (version (git-version "2.0.0" revision commit))
@@ -57,7 +57,7 @@
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "02j6ahg5d9wg7zabiql75lk8jgkgg74c5bppiklbrk9qm0hjfcqq"))))
+          (base32 "0yjmp54pvpr5366ym4c7jjj04sqzfs0qfw7gcfmd4nqfv8i8hlcw"))))
       (build-system go-build-system)
       (arguments
        (list

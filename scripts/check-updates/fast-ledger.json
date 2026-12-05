@@ -1,0 +1,58 @@
+{
+  "entries": [
+    {
+      "date": "2026-12-05",
+      "package": "distrobox-se",
+      "old_version": null,
+      "new_version": "2.0.0-2.5b629c4"
+    },
+    {
+      "date": "2026-12-05",
+      "package": "cindy-cn-bin",
+      "old_version": "0.1.155",
+      "new_version": "0.1.160"
+    },
+    {
+      "date": "2026-12-05",
+      "package": "paseo-bin",
+      "old_version": "0.19.1",
+      "new_version": "0.19.2"
+    },
+    {
+      "date": "2026-12-05",
+      "package": "magpie-bin",
+      "old_version": "0.1.5730",
+      "new_version": "0.1.5773"
+    },
+    {
+      "date": "2026-12-05",
+      "package": "eta-desktop-bin",
+      "old_version": "0.1.1-rc.9",
+      "new_version": "0.1.1-rc.10"
+    },
+    {
+      "date": "2026-12-05",
+      "package": "cc-switch-bin",
+      "old_version": "4.0.47",
+      "new_version": "4.0.48"
+    },
+    {
+      "date": "2026-12-05",
+      "package": "niricapture",
+      "old_version": null,
+      "new_version": "0.7.0-2.23f2905"
+    },
+    {
+      "date": "2026-12-05",
+      "package": "zen-browser-bin",
+      "old_version": "1.25b",
+      "new_version": "1.25.1b"
+    },
+    {
+      "date": "2026-12-05",
+      "package": "ardia-bin",
+      "old_version": "0.2.49",
+      "new_version": "0.2.50"
+    }
+  ]
+}

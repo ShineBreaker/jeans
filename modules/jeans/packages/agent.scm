@@ -413,7 +413,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.155")
+    (version "0.1.160")
     (source
      (origin
        (method url-fetch)
@@ -421,7 +421,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "03pgfl6lyg1vy9by4rmhrb61sfp49ypwbal2r0mgv13c3yli6app"))))
+        (base32 "1q2zsmnx84hb2raxjn7h3hm0z5m2w2jljsk1vfrpz8ki07dkp5k0"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -1394,7 +1394,7 @@ coding experience with context awareness.")
 (define-public paseo-bin
   (package
     (name "paseo-bin")
-    (version "0.19.1")
+    (version "0.19.2")
     (source
      (origin
        (method url-fetch)
@@ -1402,7 +1402,7 @@ coding experience with context awareness.")
              "https://github.com/getpaseo/paseo/releases/download/"
              "v" version "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "16yjr462m8g3zzqav51vid9w640a471n6myp3ahdra2sy5w0w91p"))))
+        (base32 "1p9a9dznvya295fzamgghnyiy8qd5kvld1vlhpljnxql550swqi8"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2200,7 +2200,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.5730")
+    (version "0.1.5773")
     (source
      (origin
        (method url-fetch)
@@ -2208,7 +2208,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "1g8axbyvwffp151zck7x35qdn7h58x48n88psrvg100nk1amfx5s"))))
+        (base32 "1kc3y7m7pj6f0rkrmv388673ai4xrhsk3l4prn30cg3srqfsry42"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2962,7 +2962,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.1.1-rc.9")
+    (version "0.1.1-rc.10")
     (source
      (origin
        (method url-fetch)
@@ -2970,7 +2970,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "0y2iwbr5hnggm4jia0bwc2x0a61bfyp9zpa3v17s50f4ihai2gi5"))))
+        (base32 "1fdgzb8j07dyc9411srz1i0ca812m1k8bx2d3q20nlx0f775ndbd"))))
     (build-system binary-build-system)
     (arguments
      (list
