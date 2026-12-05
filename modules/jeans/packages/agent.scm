@@ -659,7 +659,7 @@ package installs the upstream prebuilt Linux binary.")
             ("FORCE_AUTOUPDATE_PLUGINS" . "1")))))
     (package
      (name "claude-code")
-     (version "2.1.336")
+     (version "2.1.337")
      (source
       (origin
         (method url-fetch)
@@ -667,7 +667,7 @@ package installs the upstream prebuilt Linux binary.")
               "https://github.com/anthropics/claude-code/releases/download/"
               "v" version "/claude-linux-x64.tar.gz"))
         (sha256
-         (base32 "0v5q6xf89f2c3rlj7iksjwg9a13njjk6g91m0fc4rnwm7xy6j5z3"))))
+         (base32 "0y6rkdmxmmlkcq4jgkv3szazc2g2giafwwzm5ayf7ip37rfbraws"))))
      (build-system binary-build-system)
      (arguments
       (list
@@ -744,7 +744,7 @@ state live in @file{~/.claude}.  This package provides the prebuilt
 (define-public github-copilot
   (package
     (name "github-copilot")
-    (version "1.6.1")
+    (version "1.6.2")
     (source
      (origin
        (method url-fetch)
@@ -752,7 +752,7 @@ state live in @file{~/.claude}.  This package provides the prebuilt
              "https://github.com/github/app/releases/download/"
              "v" version "/GitHub-Copilot-linux-x64.deb"))
        (sha256
-        (base32 "0i7qm4w0r53sbl8fmp8g7b3cql8n0nd0g1nb5q81s8hhscb9rfq2"))))
+        (base32 "06riyr42jnfx29h0s530yja1imgclq94d8r3vcnmd7cqa6l0hj4m"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1242,7 +1242,7 @@ prebuilt distribution and launches it with the store Node.js runtime.")
 (define-public opencode-desktop-bin
   (package
     (name "opencode-desktop-bin")
-    (version "2.4.4")
+    (version "2.4.5")
     (source
      (origin
        (method url-fetch)
@@ -1250,7 +1250,7 @@ prebuilt distribution and launches it with the store Node.js runtime.")
              "https://github.com/anomalyco/opencode/releases/download/"
              "v" version "/opencode-desktop-linux-amd64.deb"))
        (sha256
-        (base32 "05rjazskg59mkqanmkifjq32na95xaj0n3sx0cwwjyp6kgs89inw"))))
+        (base32 "027ml1w45qnhdqnkr1aw8fcxznh9l3r2h8abixhv3q1cc2qhqvm2"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2020,7 +2020,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.92")
+    (version "5.1.99")
     (source
      (origin
        (method url-fetch)
@@ -2029,7 +2029,7 @@ release and needs the @code{nix-ld} system service to run.")
              "v" version "/omo-linux-x64"))
        (sha256
         (base32
-         "1vmqs48nyarmqnfybm321nvs0dkywsn83qpxws3fk9myk9qc1vvx"))))
+         "0v3m96iyh9m9f5djrfgbjw1822w99yx1mbipwsy8pgi32ll7b42p"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2069,7 +2069,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.73.0")
+    (version "0.73.1")
     (source
      (origin
        (method url-fetch)
@@ -2078,7 +2078,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "005cvkgf3xk9ag7pzsbj2xmi3p88zinv1ih2hzscf78z9dscc8lq"))))
+        (base32 "09gr65pcaaqkbrl0a27ghd58gx6f67nssqndyxms1n8r4ya55gmh"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2200,7 +2200,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.5564")
+    (version "0.1.5730")
     (source
      (origin
        (method url-fetch)
@@ -2208,7 +2208,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "0rvnxvp0nvisldcx9zxwzwl8lqmh8v4q7sp95lbnvz04ssll54zy"))))
+        (base32 "1g8axbyvwffp151zck7x35qdn7h58x48n88psrvg100nk1amfx5s"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2612,7 +2612,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.0.27")
+    (version "1.0.28")
     (source
      (origin
        (method url-fetch)
@@ -2620,7 +2620,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "1sndpq09y9y6kx2ydg4sw5mrby21q0p2wllcw266qrxvi9zzi067"))))
+        (base32 "1nhxgqkbvjsxjzx303dk7wgi1hgd38ikb0ll6xlz1v9clji8zhn2"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3150,7 +3150,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.288")
+    (version "1.4.291")
     (source
      (origin
        (method url-fetch)
@@ -3158,7 +3158,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "0ynsnxh1yfyag8rbn015lbbzqzi19c0c645xrspqv7pzibjq7blm"))))
+        (base32 "13lmvf9m952k72m2a3gkz6w6r9xhf2cr4bzz3zfih0ackl6cq24i"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))

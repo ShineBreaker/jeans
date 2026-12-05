@@ -624,8 +624,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "bef187a285748a3542f623681d7f5b1f4bd1b471")
-        (revision "7"))
+  (let ((commit "5989adf5d95e5b7c30f389aee8e710cd217a1e0d")
+        (revision "8"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -637,7 +637,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1f586gjvfz7npj562rbxqkas1lafff09jx6yncm6374gc1wsclwy"))))
+          (base32 "0j95n09k4rkbwgfilks6biy6nv2bdzck5xf3cb7bdp5yaigca9wa"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -1047,7 +1047,7 @@ prebuilt binary.")
 (define-public pnpm-bin
   (package
     (name "pnpm-bin")
-    (version "12.26.0")
+    (version "12.27.0")
     (source
       (origin
         (method url-fetch)
@@ -1055,7 +1055,7 @@ prebuilt binary.")
               "https://github.com/pnpm/pnpm/releases/download/v"
               version "/pnpm-linux-x64.tar.gz"))
         (sha256
-          (base32 "00j49qxn6xm4g23ksqcgzbf9skl99z1n7rd649bknxl6kln429qv"))))
+          (base32 "02if1ng7zxk1c3wp5hamphnq4jpp27q1h60jr0yj064hrvbay2kb"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1492,7 +1492,7 @@ contains upstream's prebuilt static binary for x86_64-linux.")
 (define-public peazip-bin
   (package
     (name "peazip-bin")
-    (version "11.4.0")
+    (version "11.5.0")
     (source
      (origin
        (method url-fetch)
@@ -1500,7 +1500,7 @@ contains upstream's prebuilt static binary for x86_64-linux.")
              "https://github.com/peazip/PeaZip/releases/download/" version
              "/peazip_portable-" version ".LINUX.Qt6.x86_64.tar.gz"))
        (sha256
-        (base32 "04yz4l61nrr68l0mxhhg4bvparkya8dz1chgkllpq5dvbvz4whfc"))))
+        (base32 "0iz9z1rgl59jm55xaknfkkd01vqpqz4g9hzs604n7j9zvc727bz7"))))
     (build-system binary-build-system)
     (arguments
      (list
