@@ -1,0 +1,1128 @@
+{
+  "always": 6,
+  "always_update": [
+    "agenote",
+    "distrobox-se",
+    "emacs-agenote",
+    "lzsync",
+    "niricapture",
+    "waydroid-helper-se"
+  ],
+  "packages": [
+    {
+      "build_system": "pyproject",
+      "name": "agenote",
+      "scope": "always"
+    },
+    {
+      "build_system": "cargo",
+      "name": "ai-usagebar",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "ai-usagebar-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "gnu",
+      "name": "amber-pm",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "ardia-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cmake",
+      "name": "aria2-next",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "aria2-next-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "biome-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "bun-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cargo",
+      "name": "cargo-hua",
+      "scope": "source"
+    },
+    {
+      "build_system": "gnu",
+      "name": "cc-switch-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "go",
+      "name": "cindy-browser-native",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-electron",
+      "name": "cindy-cn-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "claude-code",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "codewhale-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "codex-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "gnu",
+      "name": "colloid-gtk-theme",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "copy",
+      "name": "colloid-kde-themes",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "crommacode",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "cua-driver-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "dbx-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "trivial",
+      "name": "dear-bindings-imgui-docking",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-electron",
+      "name": "deepseek-harness-desktop-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "deltalazer-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "disktree-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "go",
+      "name": "distrobox-se",
+      "scope": "always"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "eask-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "ellsp-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "emacs",
+      "name": "emacs-agenote",
+      "scope": "always"
+    },
+    {
+      "build_system": "emacs",
+      "name": "emacs-dsh",
+      "scope": "source"
+    },
+    {
+      "build_system": "emacs",
+      "name": "emacs-ellsp",
+      "scope": "source"
+    },
+    {
+      "build_system": "emacs",
+      "name": "emacs-ghostel",
+      "scope": "source"
+    },
+    {
+      "build_system": "emacs",
+      "name": "emacs-magit-fast",
+      "scope": "source"
+    },
+    {
+      "build_system": "emacs",
+      "name": "emacs-minibuffer-frame",
+      "scope": "source"
+    },
+    {
+      "build_system": "emacs",
+      "name": "emacs-msgu",
+      "scope": "source"
+    },
+    {
+      "build_system": "emacs",
+      "name": "emacs-superchat",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "eta-desktop-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "eta-host-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "ez2lazer-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cargo",
+      "name": "flea",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "flea-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-maple-font-nf-cn",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-misans",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-nerd-font-iosevka",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-nerd-font-symbols-only",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "trivial",
+      "name": "font-sarasa-gothic-nerd",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "trivial",
+      "name": "font-sarasa-gothic-nerd-cl",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-cl",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-hc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-j",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-k",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-sc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-slab-cl",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-slab-hc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-slab-j",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-slab-k",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-slab-sc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-slab-tc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-fixed-tc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-gothic-cl",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-gothic-hc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-gothic-j",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-gothic-k",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-gothic-sc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-gothic-tc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "trivial",
+      "name": "font-sarasa-gothic-nerd-hc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "trivial",
+      "name": "font-sarasa-gothic-nerd-j",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "trivial",
+      "name": "font-sarasa-gothic-nerd-k",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-cl",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-hc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-j",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-k",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-sc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-slab-cl",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-slab-hc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-slab-j",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-slab-k",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-slab-sc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-slab-tc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-mono-tc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "trivial",
+      "name": "font-sarasa-gothic-nerd-sc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "trivial",
+      "name": "font-sarasa-gothic-nerd-tc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-cl",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-hc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-j",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-k",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-sc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-slab-cl",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-slab-hc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-slab-j",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-slab-k",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-slab-sc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-slab-tc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-term-tc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-ui-cl",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-ui-hc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-ui-j",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-ui-k",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-ui-sc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "font",
+      "name": "font-sarasa-gothic-nerd-ui-tc",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "meson",
+      "name": "fprintd-next",
+      "scope": "source"
+    },
+    {
+      "build_system": "cargo",
+      "name": "fresh-editor",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "fresh-editor-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "g0v0-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "meson",
+      "name": "gamescope",
+      "scope": "source"
+    },
+    {
+      "build_system": "copy",
+      "name": "gh",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "zig",
+      "name": "ghostty",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "ghostty-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cargo",
+      "name": "git-credential-keepassxc",
+      "scope": "source"
+    },
+    {
+      "build_system": "gnu",
+      "name": "github-copilot",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "go",
+      "name": "go-github-com-egoist-mygo",
+      "scope": "source"
+    },
+    {
+      "build_system": "cargo",
+      "name": "helix-steel",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "herdr-app-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "herdr-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "herdr-core-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "hmcl-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "linux-module",
+      "name": "i915-sriov-linux-module",
+      "scope": "source"
+    },
+    {
+      "build_system": "gnu",
+      "name": "imgui-docking",
+      "scope": "source"
+    },
+    {
+      "build_system": "copy",
+      "name": "inso-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "copy",
+      "name": "iterm2-color-schemes",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "jdtls-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "kotlin-language-server",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "qt",
+      "name": "kvantum-qt5",
+      "scope": "source"
+    },
+    {
+      "build_system": "asdf/sbcl",
+      "name": "lem-next",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "lem-next-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "meson",
+      "name": "libfprint-next",
+      "scope": "source"
+    },
+    {
+      "build_system": "gnu",
+      "name": "libgbinder",
+      "scope": "source"
+    },
+    {
+      "build_system": "gnu",
+      "name": "libglibutil",
+      "scope": "source"
+    },
+    {
+      "build_system": "trivial",
+      "name": "librewolf-nongnu",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cmake",
+      "name": "linux-wallpaperengine",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "logisim-evolution-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "lr2oraja-endlessdream-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "go",
+      "name": "lzsync",
+      "scope": "always"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "magpie-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "minimax-code-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "msime-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-electron",
+      "name": "mysql-workbench-community-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cmake",
+      "name": "mysql-workbench-community-classic",
+      "scope": "source"
+    },
+    {
+      "build_system": "gnu",
+      "name": "mysql-workbench-community-classic-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "gnu",
+      "name": "neomacs-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cargo",
+      "name": "neomacs-next",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "neomod-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cmake",
+      "name": "niricapture",
+      "scope": "always"
+    },
+    {
+      "build_system": "cargo",
+      "name": "nix-ld",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "officecli-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "omo-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cargo",
+      "name": "oo7",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "open-wallpaper-engine-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-electron",
+      "name": "opencode-desktop-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "openidea-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "openjfx17-sdk",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "openjfx21-sdk",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "gnu",
+      "name": "opentabletdriver-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "gnu",
+      "name": "opentabletdriver-udev-rules",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-electron",
+      "name": "orca-ide-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "copy",
+      "name": "orchis-kde-themes",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "osu-lazer-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cargo",
+      "name": "package-version-server",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-electron",
+      "name": "paseo-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "peazip-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "pi-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "piliplus-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "pnpm-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "prettier-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "python",
+      "name": "python-gbinder",
+      "scope": "source"
+    },
+    {
+      "build_system": "python",
+      "name": "python-jieba",
+      "scope": "source"
+    },
+    {
+      "build_system": "pyproject",
+      "name": "python-pywayland",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-electron",
+      "name": "qoder-cn",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "gnu",
+      "name": "rayburst-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cargo",
+      "name": "satty",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "satty-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "asdf/sbcl",
+      "name": "sbcl-cl-enchant",
+      "scope": "source"
+    },
+    {
+      "build_system": "asdf/sbcl",
+      "name": "sbcl-frugal-uuid",
+      "scope": "source"
+    },
+    {
+      "build_system": "asdf/sbcl",
+      "name": "sbcl-jsonrpc-lem",
+      "scope": "source"
+    },
+    {
+      "build_system": "asdf/sbcl",
+      "name": "sbcl-micros-lem",
+      "scope": "source"
+    },
+    {
+      "build_system": "asdf/sbcl",
+      "name": "sbcl-tree-sitter-cl",
+      "scope": "source"
+    },
+    {
+      "build_system": "asdf/sbcl",
+      "name": "sbcl-webview",
+      "scope": "source"
+    },
+    {
+      "build_system": "meson",
+      "name": "scrcpy",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "sunshine-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "temurin17-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "temurin21-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "temurin25-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "temurin8-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "gnu",
+      "name": "thinkrail-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "pyproject",
+      "name": "tuned",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "typescript-language-server",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "gnu",
+      "name": "vimix-gtk-themes",
+      "scope": "source"
+    },
+    {
+      "build_system": "copy",
+      "name": "vimix-kvantum-themes",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "gnu",
+      "name": "waydroid",
+      "scope": "source"
+    },
+    {
+      "build_system": "meson",
+      "name": "waydroid-helper-se",
+      "scope": "always"
+    },
+    {
+      "build_system": "python",
+      "name": "waypaper",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "waywallen-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "gnu",
+      "name": "webview",
+      "scope": "source"
+    },
+    {
+      "build_system": "gnu",
+      "name": "winapps",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-electron",
+      "name": "workbuddy-cn",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "wu-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "trivial",
+      "name": "wuffs",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-electron",
+      "name": "zcode",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "zcode-proxy-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "zed-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "cargo",
+      "name": "zellij",
+      "scope": "source"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "zellij-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "copy",
+      "name": "zen-browser-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "zig",
+      "name": "zig-aro",
+      "scope": "source"
+    },
+    {
+      "build_system": "zig",
+      "name": "zig-gobject",
+      "scope": "source"
+    },
+    {
+      "build_system": "zig",
+      "name": "zig-libvaxis",
+      "scope": "source"
+    },
+    {
+      "build_system": "zig",
+      "name": "zig-libxev",
+      "scope": "source"
+    },
+    {
+      "build_system": "zig",
+      "name": "zig-translate-c",
+      "scope": "source"
+    },
+    {
+      "build_system": "zig",
+      "name": "zig-uucode",
+      "scope": "source"
+    },
+    {
+      "build_system": "zig",
+      "name": "zig-xml",
+      "scope": "source"
+    },
+    {
+      "build_system": "zig",
+      "name": "zig-z2d",
+      "scope": "source"
+    },
+    {
+      "build_system": "zig",
+      "name": "zig-zf",
+      "scope": "source"
+    },
+    {
+      "build_system": "zig",
+      "name": "zig-zigimg",
+      "scope": "source"
+    }
+  ],
+  "packages_total": 213,
+  "prebuilt": 148,
+  "prebuilt_packages": [
+    "amber-pm",
+    "colloid-gtk-theme",
+    "github-copilot",
+    "opentabletdriver-udev-rules",
+    "winapps"
+  ],
+  "probe_coverage": 1.0,
+  "python_selected": 181,
+  "scope": "all",
+  "selected": 213,
+  "skip_packages": [
+    "cargo-hua",
+    "deltalazer-bin",
+    "emacs-ghostel",
+    "flea",
+    "font-sarasa-gothic-nerd",
+    "font-sarasa-gothic-nerd-cl",
+    "font-sarasa-gothic-nerd-hc",
+    "font-sarasa-gothic-nerd-j",
+    "font-sarasa-gothic-nerd-k",
+    "font-sarasa-gothic-nerd-sc",
+    "font-sarasa-gothic-nerd-tc",
+    "g0v0-bin",
+    "gamescope",
+    "ghostty",
+    "imgui-docking-1.92.5",
+    "osu-lazer-bin",
+    "python-gbinder",
+    "satty-bin",
+    "sbcl-frugal-uuid",
+    "sbcl-jsonrpc-lem",
+    "sbcl-micros-lem",
+    "sbcl-tree-sitter-cl",
+    "sbcl-webview",
+    "webview",
+    "zig-aro",
+    "zig-gobject-ghostty",
+    "zig-libvaxis",
+    "zig-libxev",
+    "zig-translate-c",
+    "zig-uucode",
+    "zig-xml",
+    "zig-z2d",
+    "zig-zf",
+    "zig-zigimg"
+  ],
+  "source": 59
+}

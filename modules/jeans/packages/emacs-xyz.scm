@@ -982,8 +982,8 @@ x86_64 release.")
     "libxi" "libxcursor" "vulkan-loader" "gcc:lib"))
 
 (define-public neomacs-next
-  (let ((commit "68a8aa53b7a42c62469267b1b7b1246660dab204")
-        (revision "0"))
+  (let ((commit "e55e7986711a553a4915551fd0ac39a34ff686a4")
+        (revision "1"))
     (package
       (name "neomacs-next")
       (version (git-version %neomacs-next-base-version revision commit))
@@ -995,7 +995,7 @@ x86_64 release.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "18zp6lcvddxgm2w8ig5xfidsj38l7r25rxnaj7w0lhsb09fpnrl5"))))
+          (base32 "0v9nxx6kzvw8chdcy2a590pz34bwr436bfbjxz38iqsg8v67xdxb"))))
       (build-system cargo-build-system)
       (arguments
        (list
@@ -1523,7 +1523,7 @@ companion to Magit, not a replacement.")
 (define-public emacs-superchat
   (package
     (name "emacs-superchat")
-    (version "2.0.0")
+    (version "2.1.0")
     (source
      (origin
        (method git-fetch)
@@ -1532,7 +1532,7 @@ companion to Magit, not a replacement.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1mvz34d2hzidf74l44d2s0lx3bchjb912lm8l73izkwapfwqb8la"))))
+        (base32 "1pwg7zsnqjyfk2hwy6v73lpbvcf61hcq9mjawk060sy5bdmflhr1"))))
     (build-system emacs-build-system)
     (arguments
      (list

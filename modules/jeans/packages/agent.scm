@@ -2200,7 +2200,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.5773")
+    (version "0.1.5776")
     (source
      (origin
        (method url-fetch)
@@ -2208,7 +2208,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "1kc3y7m7pj6f0rkrmv388673ai4xrhsk3l4prn30cg3srqfsry42"))))
+        (base32 "0nh53hvj6nzk96rpdmrwlwzygm3g3w21ba4jvdphzz6mb0dnpm2a"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2612,7 +2612,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.0.28")
+    (version "1.0.29")
     (source
      (origin
        (method url-fetch)
@@ -2620,7 +2620,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "1nhxgqkbvjsxjzx303dk7wgi1hgd38ikb0ll6xlz1v9clji8zhn2"))))
+        (base32 "0ql9s2qa57yjlbz133j1xm02h93x6lp8kgbwmpa8l8h2prrgxysx"))))
     (build-system binary-build-system)
     (arguments
      (list
