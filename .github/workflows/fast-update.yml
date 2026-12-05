@@ -248,8 +248,22 @@ jobs:
           # 最多两次机会；仍失败留红，下一轮 schedule 重新计算更新。
           if ! git push origin "HEAD:${{ github.ref_name }}"; then
             echo "push 被拒，rebase 后重试..."
-            git pull --rebase origin "${{ github.ref_name }}"
-            git push origin "HEAD:${{ github.ref_name }}"
+            # -X theirs：两条流水线撞车改同一批包时（如日更轮刚推、周检轮
+            # 又重放同一更新），包定义文件冲突一律采用**远端**（对方已推的）
+            # 版本。安全的前提：更新内容确定性（同版本同 hash 算出来一样），
+            # 丢掉的一方内容本来就会被下一轮重算；rebase 后无本地实质改动
+            # 时 push 自然 no-op 失败，下轮 schedule 重新计算。
+            if git pull --rebase -X theirs origin "${{ github.ref_name }}"; then
+              if git diff --quiet "origin/${{ github.ref_name }}" HEAD -- modules/; then
+                echo "rebase 后本地无独有改动（更新已被对方流水线覆盖），不再推送"
+                exit 0
+              fi
+              git push origin "HEAD:${{ github.ref_name }}"
+            else
+              echo "rebase 冲突无法自动解决，放弃本次推送（下一轮 schedule 重算）"
+              git rebase --abort 2>/dev/null || true
+              exit 1
+            fi
           fi
 
       - name: Mirror updated branch to Codeberg
