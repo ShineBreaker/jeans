@@ -19,8 +19,16 @@ cd "$(dirname "$0")"
 TMPDIR_TESTS=$(mktemp -d)
 trap 'rm -rf "$TMPDIR_TESTS"' EXIT
 
+# test_updated_packages.py 是构建闸门（需要 guix），由 CI 单独调用；
+# test_elf_deps 需要 store 里有 glibc 的 ld.so——只有装好 Guix 的周检
+# 流水线能满足，无 daemon 的 fast 流水线跳过（周检里它有自己的独立步骤）。
+EXCLUDE='test_updated_packages\.py'
+if [ "${1:-}" != "--with-guix" ]; then
+    EXCLUDE="$EXCLUDE\|test_elf_deps\.py"
+fi
+
 ls tests/test_*.py \
-    | grep -v 'test_updated_packages\.py' \
+    | grep -v "$EXCLUDE" \
     | xargs -P 8 -I{} sh -c '
         name=$(basename "{}" .py)
         if python3 "{}" > "'"$TMPDIR_TESTS"'/$name.log" 2>&1; then
