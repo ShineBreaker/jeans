@@ -112,6 +112,14 @@
 ;;; 许可：GPL-3.0-or-later，另加 GPLv3 第 7 节的附加条款（分发修改版时必须改名
 ;;; 或改版本号、不得移除软件内版权声明，见仓库 LICENSE 末尾 “Additional Terms for
 ;;; Hello Minecraft! Launcher”）。本包分发的是未经修改的官方 jar，两条均不触发。
+;;;
+;;; Wayland：JavaFX 17/21（直到 26）没有原生 Wayland 后端，上游只支持 XWayland。
+;;; glass 用 GTK3，但 libglass.so 里写死 GDK_BACKEND=x11，Prism 走 GLX
+;;; （X11GLFactory），所以窗口是 X11 toplevel；GDK_BACKEND=wayland 和
+;;; -D 参数都改不了。HMCL 与 lr2oraja-endlessdream-bin 都因此跑在 XWayland 上。
+;;; 原生 Wayland 的 AWT toolkit（WLToolkit）只在 JetBrains Runtime 里，且只
+;;; 作用于 Swing/AWT，不改变 JavaFX；Swing 包的用法见 tools.scm 的
+;;; logisim-evolution-bin。
 (define-public hmcl-bin
   (package
     (name "hmcl-bin")

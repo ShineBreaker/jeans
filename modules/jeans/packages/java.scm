@@ -5,6 +5,14 @@
 ;;; Java 生态包：Adoptium Temurin 预编译 JDK、JDK 驱动的语言服务器
 ;;; 与 OpenJFX SDK。（tools.scm/games.scm 迁入。）
 ;;;
+;;; Wayland：mainline OpenJDK 的 AWT/Swing toolkit 到 26 仍然只有 X11，在
+;;; Wayland 会话里靠 XWayland；纯 Wayland 的 WLToolkit 目前只在 JetBrains
+;;; Runtime（Guix 的 jbr25，变量名 jbr25、包名 jbr）。JavaFX 则没有原生
+;;; Wayland 后端：libglass.so 写死 GDK_BACKEND=x11，Prism 走 GLX，17/21/26
+;;; 都只能 XWayland。所以本模块的 SDK 不负责 Wayland；Swing 包（logisim）
+;;; 改用 jbr25 + -Dawt.toolkit.name=WLToolkit，JavaFX 包（hmcl、
+;;; lr2oraja）只能等 JavaFX 上游；jdtls/kotlin-language-server 无窗口，不涉及。
+;;;
 ;;; Temurin 包的三个通道特有事实：
 ;;;
 ;;; 1. guix refresh 的 github updater 不可用：tag 形如 jdk-21.0.13.1+2 /

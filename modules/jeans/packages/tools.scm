@@ -24,6 +24,7 @@
   #:use-module (jeans packages python-xyz) ; python-jieba
   #:use-module (gnu packages rdesktop)
   #:use-module (gnu packages gtk)      ; gtk+, cairo, gdk-pixbuf
+  #:use-module (gnu packages java)     ; jbr25 (Wayland AWT toolkit)
   #:use-module (gnu packages qt)       ; qtbase
   #:use-module (gnu packages linux)    ; iproute
   #:use-module (gnu packages admin)    ; netcat-openbsd
@@ -1710,17 +1711,28 @@ output; this package takes its place and supplies no compiler of its own.")
 
 ;;; logisim-evolution-bin：上游 jpackage 预编译包（.deb），非源码构建。
 ;;;
-;;; 这是 jpackage app-image，不是普通 FHS 安装：bin/logisim-evolution 只是
-;;; 17 KB 的 C launcher，用 /proc/self/exe 定位 app 根目录，再按自身 basename
-;;; 读 lib/app/<name>.cfg、dlopen lib/libapplauncher.so、用 lib/runtime 这个
-;;; jlink 运行时起 JVM。basename 是资源名的一部分：改名即报 "Error opening
-;;; .../lib/app/<newname>.cfg"（实测）。所以真实 ELF 以原名住在
-;;; lib/logisim-evolution/bin/，$out/bin 下放一个只做环境注入的 thin
-;;; wrapper——wrap-program 的 `.real' 改名会踩到上面这条。
+;;; 上游是 jpackage app-image，不是普通 FHS 安装：bin/logisim-evolution 只是
+;;; 17 KB 的 C launcher，用 /proc/self/exe 定位 app 根目录，读
+;;; lib/app/<name>.cfg、dlopen lib/libapplauncher.so，再用 lib/runtime 这个
+;;; jlink 运行时起 JVM。app 本体只有 lib/app 下的 all.jar；下面 Wayland 一段
+;;; 说明为什么本包不用这套 launcher。
 ;;;
-;;; 自带 runtime 是 JDK 26 的 jlink 产出（jar 的 class 版本 65 = Java 21），
-;;; 保留上游原样而不换成 Guix openjdk：省掉「jar 该配哪个 JDK」的长期维护，
-;;; 代价是包里多一份 ~70 MB 运行时。
+;;; Wayland：自带 runtime 是 JDK 26 的 jlink 产出（jar 的 class 版本 65 =
+;;; Java 21），mainline OpenJDK 到 26 仍然只有 X11 AWT toolkit，在 Wayland
+;;; 会话里必走 XWayland。原生 Wayland 的 AWT toolkit（WLToolkit）目前只在
+;;; JetBrains Runtime 里（Guix 的 jbr25 包，包名 jbr）；所以整套替换掉自带
+;;; runtime，用 jbr25 起 jar：Wayland 会话传 -Dawt.toolkit.name=WLToolkit（libawt_wlawt.so
+;;; 直接走 libwayland，实测窗口 PID 就是 java 进程），X11 会话传 XToolkit
+;;; 兜底。LOGISIM_AWT_TOOLKIT=XToolkit（或 WLToolkit）可强制指定。注意
+;;; niri + fcitx5 下 WLToolkit 的 text-input-v3 有已知问题（JBR-9767），输入法
+;;; 异常时用 LOGISIM_AWT_TOOLKIT=XToolkit 退回 XWayland。JDK
+;;; 把 _JAVA_OPTIONS 排在命令行之后解析，所以 wrapper 把选择追加到
+;;; _JAVA_OPTIONS 末尾，才能压过会话层面的同名属性。jbr 的
+;;; libawt_wlawt.so NEEDED libwayland-client/libwayland-cursor/
+;;; libxkbcommon，Guix 的 jbr25 已在 RUNPATH 里带上，不用再进 inputs。
+;;;
+;;; 不再装上游 bin/logisim-evolution 与 lib/runtime：前者是自定位的 jpackage
+;;; C launcher，只服务于自带 runtime；app 本体只有 lib/app 下的 all.jar。
 ;;;
 ;;; 字体是包装的重点：libfontmanager 的 NEEDED 里没有 libfontconfig（它经
 ;;; Java 侧的 Fc* 调用按 soname 加载），漏掉就 "Fontconfig head is null,
@@ -1732,12 +1744,6 @@ output; this package takes its place and supplies no compiler of its own.")
 ;;; .deb 的 postinst 用 xdg-desktop-menu / xdg-mime 注册菜单与 MIME 类型；
 ;;; Guix 下按 FHS 位置安装（share/applications、share/mime/packages、
 ;;; share/icons/hicolor），desktop 文件里的 /opt/... 由 #:desktop-files 重写。
-;;;
-;;; deb Depends 列了 libbrotli1 / libbz2 / libpng16，但本 bundle 的 ELF
-;;; NEEDED 里都不出现（JDK 内部静态链接），不加进 inputs。实测外部 NEEDED
-;;; 只有：glibc（dl/pthread/rt/m/ld-linux）、zlib（libjli/libsplashscreen/
-;;; libzip）、X11 五件套（libawt_xawt/libsplashscreen）、freetype
-;;; （libfontmanager）、alsa-lib（libjsound）。
 ;;;
 ;;; 上游无遥测端点、无应用内更新器（jpackage 只负责起 JVM），两个 opt-out
 ;;; 默认值即全貌，无需例外。
@@ -1760,10 +1766,11 @@ output; this package takes its place and supplies no compiler of its own.")
      (list
       #:unpack-method 'deb-zst
       #:app-dir "logisim-evolution"
+      ;; 只装 lib/app（all.jar + cfg）与 desktop/图标，没有 ELF 需要 patchelf。
+      #:patchelf? #f
       #:wrap? #f
       #:install-plan
-      #~'(("opt/logisim-evolution/bin" "lib/logisim-evolution/bin")
-          ("opt/logisim-evolution/lib" "lib/logisim-evolution/lib")
+      #~'(("opt/logisim-evolution/lib/app" "lib/logisim-evolution/lib/app")
           ("opt/logisim-evolution/lib/logisim-evolution-logisim-evolution.desktop"
            "share/applications/logisim-evolution.desktop")
           ("opt/logisim-evolution/lib/logisim-evolution.png"
@@ -1781,33 +1788,51 @@ output; this package takes its place and supplies no compiler of its own.")
           (add-after 'install 'install-launcher
             (lambda _
               (let ((bin (string-append #$output "/bin"))
-                    (real (string-append
-                           #$output
-                           "/lib/logisim-evolution/bin/logisim-evolution"))
+                    (jar (string-append
+                          #$output "/lib/logisim-evolution/lib/app/logisim-evolution-"
+                          #$version "-all.jar"))
                     (bash #$(file-append (this-package-input "bash-minimal")
                                          "/bin/bash"))
+                    (java #$(file-append (this-package-input "jbr") "/bin/java"))
                     (fonts #$(this-package-input "fontconfig-minimal")))
                 (mkdir-p bin)
                 (call-with-output-file (string-append bin "/logisim-evolution")
                   (lambda (port)
                     (format port
-                            "#!~a~%export FONTCONFIG_FILE=~a~%exec ~a \"$@\"~%"
+                            (string-append
+                             "#!~a~%"
+                             "export FONTCONFIG_FILE=~a~%"
+                             "case \"${LOGISIM_AWT_TOOLKIT:-}\" in~%"
+                             "  WLToolkit|wayland) "
+                             "TOOLKIT=-Dawt.toolkit.name=WLToolkit ;;~%"
+                             "  XToolkit|x11) "
+                             "TOOLKIT=-Dawt.toolkit.name=XToolkit ;;~%"
+                             "  *)~%"
+                             "    if [ \"${XDG_SESSION_TYPE:-}\" = wayland ] || "
+                             "[ -n \"${WAYLAND_DISPLAY:-}\" ]; then~%"
+                             "      TOOLKIT=-Dawt.toolkit.name=WLToolkit~%"
+                             "    else~%"
+                             "      TOOLKIT=-Dawt.toolkit.name=XToolkit~%"
+                             "    fi ;;~%"
+                             "esac~%"
+                             ;; _JAVA_OPTIONS 在命令行之后生效，必须把选择
+                             ;; 追加到它末尾才能压过会话层面的同名属性。
+                             "if [ -n \"${_JAVA_OPTIONS:-}\" ]; then~%"
+                             "  export _JAVA_OPTIONS=\"$_JAVA_OPTIONS $TOOLKIT\"~%"
+                             "else~%"
+                             "  export _JAVA_OPTIONS=\"$TOOLKIT\"~%"
+                             "fi~%"
+                             "exec ~a -Djpackage.app-version=~a "
+                             "--enable-native-access=ALL-UNNAMED "
+                             "-cp ~a com.cburch.logisim.Main \"$@\"~%")
                             bash
                             (string-append "\"${FONTCONFIG_FILE:-"
                                            fonts "/etc/fonts/fonts.conf}\"")
-                            real)))
+                            java #$version jar)))
                 (chmod (string-append bin "/logisim-evolution") #o555)))))))
-    (inputs `(("alsa-lib" ,alsa-lib)
-              ("bash-minimal" ,bash-minimal)
+    (inputs `(("bash-minimal" ,bash-minimal)
               ("fontconfig-minimal" ,fontconfig)
-              ("freetype" ,freetype)
-              ("glibc" ,glibc)
-              ("libx11" ,libx11)
-              ("libxext" ,libxext)
-              ("libxi" ,libxi)
-              ("libxrender" ,libxrender)
-              ("libxtst" ,libxtst)
-              ("zlib" ,zlib)))
+              ("jbr" ,jbr25)))
     ;; 资产名 logisim-evolution_5.1.0_amd64.deb：文件名前缀（version 之前）
     ;; 就是 upstream-name。
     (properties `((upstream-name . "logisim-evolution")))
@@ -1818,6 +1843,7 @@ simulating digital logic circuits.  Circuits are built from a palette of gates,
 flip-flops and input/output pins, run inside the simulator to watch signal
 propagation, and can be exported and analysed.  It targets courses on computer
 organization, but its VHDL/Verilog and board layouts make it usable for larger
-designs.  This package installs the upstream prebuilt bundle, which ships its
-own Java runtime.")
+designs.  This package installs the upstream prebuilt bundle and runs it on the
+JetBrains Runtime, which uses the native Wayland toolkit in Wayland sessions
+instead of XWayland.")
     (license license:gpl3)))
