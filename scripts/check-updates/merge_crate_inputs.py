@@ -72,6 +72,31 @@ DEF_RE = re.compile(
     r'                "[^"]+"\)\))'
 )
 
+# Git-dependency definitions: `guix import crate` emits `(define rust-...
+# ;; TODO REVIEW: ...
+#   (origin (method git-fetch) ...))` blocks for Cargo.lock git entries.
+# The crate-source regex above misses them wholesale — the defines are
+# neither inserted nor counted in the input list, so every upgrade of a
+# git-tracked dependency (helix-steel's steel crates moved 118fb9f ->
+# b4c8eb6 in 2026-12) silently drops it and the build dies at
+# `cargo build --offline` with "failed to select a version".  Match any
+# define whose body starts with `(origin` as well; `find_paren_span` in the
+# parse loop below then captures the whole balanced block verbatim.
+GIT_DEF_RE = re.compile(
+    r'\(define (' + VAR + r')\n'
+    r'(?:  ;; [^\n]*\n)*'
+    r'  \(origin'
+)
+
+
+def parse_git_defines(text: str) -> dict[str, str]:
+    """Return var-name -> verbatim definition text for git-origin defines."""
+    out: dict[str, str] = {}
+    for m in GIT_DEF_RE.finditer(text):
+        open_pos = text.index('(', m.start())
+        out[m.group(1)] = text[open_pos:find_paren_span(text, open_pos)]
+    return out
+
 
 def find_paren_span(text: str, open_pos: int) -> int:
     """Return index just past the ')' that closes the '(' at open_pos."""
@@ -110,6 +135,7 @@ def main() -> int:
     for m in DEF_RE.finditer(imp):
         var = m.group(2)
         imported[var] = m.group(1)
+    imported.update(parse_git_defines(imp))
     if not imported:
         print("ERROR: no crate-source definitions parsed from import file",
               file=sys.stderr)

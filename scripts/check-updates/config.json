@@ -152,6 +152,17 @@
     "mysql-workbench-community-classic-bin": "8.0 LTS 预编译 .deb 只存在于 cdn.mysql.com/archives 归档目录，无版本清单可查；源码包 mysql-workbench-community-classic 已由 Python updater 跟踪 GitHub tag，手动同步 bin 版本与 hash",
     "cargo-hua": "上游 cargo 的 MSRV 永远钉当前 stable（0.103.0-1 要 rustc 1.99），而 Guix 的 rust 只有 1.98.1；包定义靠两个 phase（port-to-rust-1.98 / relax-rust-version）把门禁降到 1.98、并把 std::fs::set_times 移植成 File::set_times 才编得过。每个新 release 都可能引入新的 1.99+ API，自动升版本会让构建闸门在无人看管时失败，故 2026-11-26 起有意冻结。人工升版本：重跑 guix import crate --lockfile + merge_crate_inputs.py 重做 rust-crates.scm，先量温差（grep -rn rust-version），再真构建。解除条件：Guix 的 rust ≥ 1.99——那时删掉这两个 phase、把包名加回 auto-update.yml 的 REFRESH_PACKAGES，并从 skip_packages/stale_watch 移除"
   },
+  "stale_probe": {
+    "python-pywayland": {
+      "type": "pypi",
+      "project": "pywayland"
+    },
+    "mysql-workbench-community-classic-bin": {
+      "type": "github-tags",
+      "repo": "mysql/mysql-workbench",
+      "tag_prefix": ""
+    }
+  },
   "always_update": [
     "agenote",
     "distrobox-se",

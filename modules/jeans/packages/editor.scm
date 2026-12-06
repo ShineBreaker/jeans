@@ -214,8 +214,8 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
 ;;; e.g. tree-sitter-json and point LD_LIBRARY_PATH at its lib/ to
 ;;; enable syntax highlighting for that language.
 (define-public lem-next
-  (let ((commit "bd85625905425e235eed0fe74b507635a72d0467")
-        (revision "22"))
+  (let ((commit "2d6348da413c4ece49f02768bfa74aae5fcc2819")
+        (revision "23"))
     (package
       (inherit lem)
       (name "lem-next")
@@ -228,7 +228,7 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0fqnl6i3srgb0rkhwi87qd1wsnvdyzkad5v3m4j2dg2bcw82vfxg"))
+          (base32 "146aq70apqvmiyyj2y0cd1jnsic470a964acnxpj4b9hlm5vfv8r"))
          (patches
           (map canonicalize-path
                (search-patches
@@ -879,8 +879,8 @@ account or telemetry.  This package provides the prebuilt binary release.")
 ;;; are compiled in via include_str!, and the inherited install phases
 ;;; (binary + runtime + desktop entry, HELIX_RUNTIME wrapper) work unchanged.
 (define-public helix-steel
-  (let ((commit "8c381ba3783046fe75c5fef7df6966711c1ff860")
-        (revision "8"))
+  (let ((commit "6be323a8a3f018a13a7809bd922bb21bc0dcb297")
+        (revision "9"))
     (package
       (inherit helix)
       (name "helix-steel")
@@ -893,7 +893,7 @@ account or telemetry.  This package provides the prebuilt binary release.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0rgl07q81dgz0g9lywfjwn9mhz68q9p1z2jpk37cv78625dib5in"))))
+          (base32 "0mz7j07zacwrg7byr9gfk4v0cxcxxn750yvw6l550naxyj79jgi7"))))
       (arguments
        (substitute-keyword-arguments (package-arguments helix)
          ((#:phases phases)
@@ -904,7 +904,7 @@ account or telemetry.  This package provides the prebuilt binary release.")
                   ;; and steel-doc directly in helix-term; both git
                   ;; declarations must become path dependencies.
                   (let* ((steel (assoc-ref inputs
-                                           "rust-steel-core-0.8.3.118fb9f-checkout"))
+                                           "rust-steel-core-0.8.3.b4c8eb6-checkout"))
                          (steel-url "https://github.com/mattwparas/steel.git")
                          (root-dep
                           (string-append

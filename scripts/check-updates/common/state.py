@@ -5,10 +5,13 @@
 
 import json
 import os
+import re
 import subprocess
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
+
+import requests
 
 from common.issues import create_ci_issue
 from common.paths import STALE_STATE_FILE
@@ -70,6 +73,67 @@ def _package_manually_updated(
     return False
 
 
+def _current_version(pkg_name: str, scm_files: List[Path]) -> Optional[str]:
+    """从包定义里提取当前字面量版本；git-version 类复合版本返回 None。"""
+    for scm in scm_files:
+        try:
+            content = scm.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if pkg_name not in content:
+            continue
+        pkg = next(
+            (p for p in parse_package_definitions(content, scm)
+             if p["name"] == pkg_name),
+            None,
+        )
+        if pkg is None:
+            return None
+        version = pkg.get("version")
+        if version and re.fullmatch(r"[0-9][\w.+-]*", version):
+            return version
+        return None
+    return None
+
+
+def _probe_upstream(pkg_name: str, spec: Dict[str, str]) -> Optional[str]:
+    """按 stale_probe 配置查上游最新版本；网络/解析失败返回 None。
+
+    支持的 type：
+      - pypi:        {"type": "pypi", "project": "<pypi 项目名>"}
+      - github-tags: {"type": "github-tags", "repo": "owner/repo",
+                      "tag_prefix": "v"（可选）}
+    """
+    try:
+        if spec.get("type") == "pypi":
+            project = spec["project"]
+            resp = requests.get(
+                f"https://pypi.org/pypi/{project}/json", timeout=15)
+            if resp.status_code != 200:
+                return None
+            return resp.json().get("info", {}).get("version")
+        if spec.get("type") == "github-tags":
+            repo = spec["repo"]
+            headers = {}
+            token = os.environ.get("GITHUB_TOKEN")
+            if token:
+                headers["Authorization"] = f"Bearer {token}"
+            resp = requests.get(
+                f"https://api.github.com/repos/{repo}/tags",
+                headers=headers, timeout=15)
+            if resp.status_code != 200:
+                return None
+            prefix = spec.get("tag_prefix", "")
+            for tag in resp.json():
+                name = tag.get("name", "")
+                if name.startswith(prefix):
+                    return name[len(prefix):]
+            return None
+    except Exception:
+        return None
+    return None
+
+
 def check_stale_packages(scm_files: List[Path], config: Dict[str, Any]) -> None:
     """对 config['stale_watch'] 中的包：超 stale_days 天无手动更新则发提醒 issue。
 
@@ -109,6 +173,27 @@ def check_stale_packages(scm_files: List[Path], config: Dict[str, Any]) -> None:
         if days < stale_days:
             print(f"⏰ {pkg_name}: 距上次提醒 {days} 天，未到 {stale_days} 天阈值")
             continue
+        # 发 issue 前先探上游：包已是上游最新时提醒是纯噪音
+        # （python-pywayland / mysql-workbench 2026-12 实证：上游没有新版，
+        # 每 14 天一条 issue 无人可处理）。probe 失败（网络）退回发 issue，
+        # 宁可误报不漏报；probe 成功且已最新则静默重置周期。
+        probe = config.get("stale_probe", {}).get(pkg_name)
+        if probe is not None:
+            packaged = _current_version(pkg_name, scm_files)
+            upstream = _probe_upstream(pkg_name, probe)
+            if upstream is not None and packaged is not None:
+                if upstream.lstrip("v") == packaged.lstrip("v"):
+                    state[pkg_name] = {"last_checked": today}
+                    state_changed = True
+                    print(
+                        f"⏰ {pkg_name}: probe 显示已是上游最新 "
+                        f"（{packaged}），重置提醒周期"
+                    )
+                    continue
+                print(
+                    f"⏰ {pkg_name}: 上游已有新版 {upstream}"
+                    f"（当前 {packaged}），发起提醒 issue"
+                )
         # 标题必须与天数无关：_issue_exists 按标题精确匹配防重，
         # 天数嵌进标题会让每次提醒的标题都不同，查重失效（重复发 issue）。
         title = f"⏰ 包 {pkg_name} 长期未手动更新，需要人工检查"

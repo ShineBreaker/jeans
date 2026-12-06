@@ -54,6 +54,23 @@ cargo 包升级时，`guix refresh` 只能改写包文件里的 `version`/`hash`
 
 脚本做三件事：在 `ssss-separator` 前插入缺失的 crate-source 定义；用括号深度匹配替换 `<pkg>` 的 input 列表；断言每个 input 变量都有定义。
 
+**git 依赖（如 steel-core）必须随依赖升级一起换 commit 和 label**（helix-steel
+2026-12-06 实证，issue #113）：上游把 git 依赖的 commit 推进后（steel
+118fb9f → b4c8eb6），仅 merge rust-crates.scm 不够——包文件里 patch 阶段的
+`assoc-ref inputs "rust-steel-core-<旧commit>-checkout"` 也要同步改到新
+commit 的 label，且 input list 要包含该 checkout。merge_crate_inputs.py 已
+会解析 `guix import` 的 `(origin (method git-fetch) ...)` 形式定义（旧版只认
+crate-source 一行式，git 定义被整体漏掉，input list 里 steel 全部失踪，构建
+死于 `failed to select a version for the requirement sha2 = "^0.11"`——错误
+指向 sha2，根因是整批依赖漂移）。回归测试在
+tests/test_merge_crate_git.py。
+
+排查 cargo 依赖漂移时不要被现象带偏：`failed to select a version` 报出的
+crate 名（sha2 等）只是第一个失配点，不是根因；cargo-build-system 输出的
+`error: Possible pre-generated file found:`（rust-winapi/rust-windows 的
+Windows .a/.lib）是**非致命噪音**（上游 cargo-build-system.scm 注释
+"Not failing here"），不导致失败。
+
 **这个脚本修正了旧脚本的两个致命 bug**：
 
 - 正则 `rust-[a-z0-9.+-]+` 必须含 `-`（crate 名如 `objc2-open-directory`）和 `+`（版本如 `1.0.3+wasi-0.2.9`）。旧的 `rust-[\w.+]+` 在连字符处截断，静默漏掉一半定义 → 文件被清空。

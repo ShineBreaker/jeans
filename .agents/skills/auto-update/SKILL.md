@@ -133,9 +133,30 @@ blue upgrade   # = guix shell --manifest=scripts/check-updates/manifest.scm \
 
 `guix build` 成功后还有第二道：ELF NEEDED 解析检查。预编译包的依赖清单随上游构建漂移——magpie-bin 0.1.1167 上游新增了 `libfontconfig.so.1` 直接依赖，hash 正确、构建通过，但启动即被加载器拒绝。闸门对产物里每个带 `PT_INTERP` 的 ELF 跑 `ld.so --list`：patchelf 过的二进制用自身 interpreter + RUNPATH 解析；ld-linux wrapper 包从脚本提取 store ld.so 与 `--library-path` 目录；`LD_LIBRARY_PATH` 型 env wrapper（electron/Tauri）的导出目录并入候选。直接 NEEDED 缺失（stderr `error while loading shared libraries`）与传递缺失（stdout `=> not found`）均判构建失败；无可用 ld.so 的自定位/nix-ld 包记 `skipped` 放行并在报告中留痕。此检查只覆盖静态 NEEDED——dlopen/FFI 依赖仍需真实运行验证，见 pack-guix 的 runtime verification。
 
+## 已知风险：guix refresh 写出的 git 包 hash 不可复现
+
+sbcl-cl-enchant 实证（2026-12-06，issue #113）：`guix refresh -u` 对 let-git 包写出的 hash（1d0b…）与
+`git-fetch` 构建时要求的 hash（0a6g…）不符，构建闸门 hash mismatch。理论上
+refresh 与 build 的 hash 输入应当一致（refresh 用 `file-hash*` 算 store
+checkout 的 NAR，build 用同一 NAR 校验），本地实测却发现**同目录内容**下
+`file-hash*`（x5rrr…）与 `guix hash -rx`（0a6g…）本身就不一致——连无害的最小
+dir 都复现此分歧。现象=「guix 用户侧的 nar 序列化与 daemon/CLI 侧的 nar hash
+不是同一算法」，根因在 guix 序列化实现内部，未完全定性。
+
+处置规则：
+
+- let-git / `with-latest-git-commit` 包被 refresh 升级后若构建闸门报 hash
+  mismatch：**先手工验** `git archive <commit> | tar -x` + `guix hash -rx`
+  算出真实 hash。若与包内 hash 不同而与 refresh 写入的不同，手工重钉即可，
+  不要追查上游。
+- 周检构建测试对每个更新过的包做 `guix build`，就是抓这类 refresh-hash
+  漂移的兜底；日更轮不走 guix refresh 的 git 路径，不受此影响。
+
 ## 冻结与解冻（skip_packages / stale_watch / refresh_exclude 三处联动）
 
 有意冻结的包同时落在三处：`skip_packages`（兜底脚本跳过）、`stale_watch`（超 stale_days 无人工更新则 CI 开提醒 issue）、`refresh_exclude`（refresh 不碰它，理由必填）。缺任何一处都会出现“另一层把它拉起来”的反复。`stale_watch` 的 `notes` 要记：障碍是什么、解除条件、解除路径。
+
+**`stale_probe`：已是最新就不发提醒**（2026-12-06 issues #111/#112 实证）。上游没有新版时 stale 提醒是纯噪音，没有任何动作可做。`config.json` 的 `stale_probe` 按包配置上游查询（`{"type": "pypi", "project": ...}` 或 `{"type": "github-tags", "repo": ..., "tag_prefix": ...}`）；提醒前 probe 一次，上游版本与打包版本一致则静默重置周期、不发 issue；probe 失败（网络）退回发 issue，宁可误报不漏报。有 probe 的包收到提醒 = 上游真的有新版。回归测试 `tests/test_stale_probe.py`。
 
 解冻时四处一起动（git-credential-keepassxc 2026-11-12 实证）：
 
