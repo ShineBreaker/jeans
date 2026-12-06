@@ -19,6 +19,7 @@
   #:use-module (gnu packages cups)         ; cups
   #:use-module (gnu packages curl)         ; curl
   #:use-module (gnu packages elf)          ; patchelf
+  #:use-module (gnu packages fonts)        ; font-ibm-plex
   #:use-module (gnu packages fontutils)    ; fontconfig
   #:use-module (gnu packages freedesktop)  ; libappindicator
   #:use-module (gnu packages gcc)          ; gcc "lib"
@@ -985,11 +986,24 @@ This package provides the prebuilt binary release.")
 ;;; compiled-in CA bundle, so the wrapper puts tar/curl/sh on PATH and adds
 ;;; nss-certs to SSL_CERT_DIR.
 ;;;
-;;; Fonts: GPUI's fontdb parses fontconfig files in pure Rust, and a set
-;;; FONTCONFIG_FILE *replaces* ~/.config/fontconfig/fonts.conf instead of being
-;;; read alongside it (fontdb's load_fontconfig).  Guix System ships no
-;;; /etc/fonts, so the wrapper points FONTCONFIG_FILE at fontconfig's own
-;;; fonts.conf only when neither the user's nor the system's config exists.
+;;; Fonts panic the app on Guix, so this package ships the family GPUI asks
+;;; for.  gpui-pre-linux's platform text system uses "IBM Plex Sans" as the
+;;; system family (linux/platform.rs), and cosmic_text_system.rs resolves
+;;; families by *exact* name against fontdb — fontconfig aliases and generic
+;;; families never apply.  Its fallback stack is IBM Plex Sans, Lilex,
+;;; Helvetica, Segoe UI, Ubuntu, Adwaita Sans, Cantarell, Noto Sans, DejaVu
+;;; Sans, Arial.  A Guix profile that only carries Sarasa/Maple/LXGW matches
+;;; none of them, so the first layout of ".SystemUIFont" (the Settings tooltip
+;;; is enough) panics in text_system.rs:resolve_font_uncached.  fontdb also
+;;; reads FONTCONFIG_FILE *instead of* ~/.config/fontconfig/fonts.conf, and
+;;; Guix System has no /etc/fonts, so the wrapper points FONTCONFIG_FILE at
+;;; share/herdr-app/fonts.conf: font-ibm-plex for the UI family plus the
+;;; profile font roots so terminal glyph fallback (CJK) still finds them.  A
+;;; session-set FONTCONFIG_FILE wins (`${VAR:-}`).  The override stops at the
+;;; app: the wrapper also exports HERDR_APP_FONTCONFIG_ORIGINAL, and
+;;; herdr-core-bin's wrapper puts that value back (or unsets it) before it
+;;; hands out terminals — terminals and agents keep the session's fontconfig,
+;;; only the app's own font database sees the extra family.
 ;;;
 ;;; The core is herdr-core-bin, installed as a hard input: the wrapper pins
 ;;; it with HERDR_CORE_DIRS, which src/core_bin.rs's find_host() reads before
@@ -1016,6 +1030,16 @@ This package provides the prebuilt binary release.")
 ;;; symlinks it only when no hc exists, and herdr-app looks for either name
 ;;; in the folder HERDR_CORE_DIRS names.
 ;;;
+;;; bin/herdr-core is a two-line shell wrapper, not a patched binary: it takes
+;;; the fontconfig override herdr-app-bin exports for its own window
+;;; (HERDR_APP_FONTCONFIG_ORIGINAL) back out of the environment before
+;;; exec'ing the real binary.  Terminals and agents are forked by the core, so
+;;; that is the last point where the app's fontconfig can be kept from them.
+;;; Run on its own (no marker) the wrapper is a no-op pass-through.  The
+;;; telemetry/auto-update phases are off for this package: they only stamp
+;;; env onto bin/ shell scripts, and this wrapper's whole job is to keep the
+;;; app's environment out of the terminals it starts.
+;;;
 ;;; Self-update: `hc update' refuses to replace a binary whose folder is not
 ;;; writable (cli/update.rs installed_by_path → "system package manager", and
 ;;; the _ arm of the refusal); `hc' never checks for releases on its own.
@@ -1039,15 +1063,43 @@ This package provides the prebuilt binary release.")
       #~'(("herdr-core" "bin/herdr-core")
           ("LICENSE" "share/doc/herdr-core-bin/")
           ("THIRD-PARTY-NOTICES" "share/doc/herdr-core-bin/"))
-      ;; Fully static, stripped: nothing to patch, and no wrapper to write —
-      ;; the core only talks to $HOME and the app's socket.
+      ;; Fully static, stripped: nothing to patch; the only wrapper is the
+      ;; fontconfig hand-off below.
       #:patchelf? #f
+      #:telemetry-opt-out? #f
+      #:auto-update-opt-out? #f
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'install-hc-link
             (lambda _
               (symlink "herdr-core"
-                       (string-append #$output "/bin/hc")))))))
+                       (string-append #$output "/bin/hc"))))
+          (add-after 'install-hc-link 'wrap-fonconfig-handoff
+            (lambda _
+              (let ((bin (string-append #$output "/bin/herdr-core"))
+                    (real (string-append #$output "/bin/.herdr-core-real")))
+                (rename-file bin real)
+                (call-with-output-file bin
+                  (lambda (port)
+                    (display
+                     (string-append
+                      "#!" #$(file-append bash-minimal "/bin/bash") "\n"
+                      "# herdr-app-bin sets FONTCONFIG_FILE for its own font\n"
+                      "# database; put the session's value back before any\n"
+                      "# terminal or agent inherits it.\n"
+                      "if [ -n \"${HERDR_APP_FONTCONFIG_ORIGINAL+x}\" ]; then\n"
+                      "  if [ -n \"${HERDR_APP_FONTCONFIG_ORIGINAL}\" ]; then\n"
+                      "    export FONTCONFIG_FILE=\"${HERDR_APP_FONTCONFIG_ORIGINAL}\"\n"
+                      "  else\n"
+                      "    unset FONTCONFIG_FILE\n"
+                      "  fi\n"
+                      "  unset HERDR_APP_FONTCONFIG_ORIGINAL\n"
+                      "fi\n"
+                      "exec -a \"${0##*/}\" \"" real "\" \"$@\"\n")
+                     port)))
+                (chmod bin #o755)))))))
+    (inputs
+     `(("bash-minimal" ,bash-minimal)))
     (home-page "https://herdr.dev")
     (synopsis "Core that runs and keeps Herdr terminals and agents alive")
     (description
@@ -1113,17 +1165,41 @@ This package provides the vendor's prebuilt Linux x86_64 release.")
                   #$(telemetry-off-shell-snippet)
                   #$(telemetry-off-shell-snippet
                      #:variables %update-optout-variables)
-                  ;; fontdb reads FONTCONFIG_FILE *instead of* the user's
-                  ;; config, so only fall back when no config exists at all.
-                  "if [ ! -e \"${XDG_CONFIG_HOME:-$HOME/.config}"
-                  "/fontconfig/fonts.conf\" ]"
-                  " && [ ! -e /etc/fonts/local.conf ]"
-                  " && [ ! -e /etc/fonts/fonts.conf ]; then\n"
-                  "  export FONTCONFIG_FILE=\"${FONTCONFIG_FILE:-"
-                  #$(file-append fontconfig "/etc/fonts/fonts.conf")
+                  ;; IBM Plex Sans is what .SystemUIFont maps to; without
+                  ;; it (and without a fallback-list family) the first
+                  ;; resolution panics.  See the Fonts comment above.  The
+                  ;; session's value travels in HERDR_APP_FONTCONFIG_ORIGINAL
+                  ;; so herdr-core-bin can hand it to terminals unchanged.
+                  "export HERDR_APP_FONTCONFIG_ORIGINAL="
+                  "\"${FONTCONFIG_FILE-}\"\n"
+                  "export FONTCONFIG_FILE=\"${FONTCONFIG_FILE:-"
+                  (string-append #$output "/share/herdr-app/fonts.conf")
                   "}\"\n"
-                  "fi\n"
                   "exec -a ")))))
+          (add-after 'install 'install-fontconfig
+            (lambda _
+              (let ((conf (string-append #$output
+                                         "/share/herdr-app/fonts.conf")))
+                (mkdir-p (dirname conf))
+                (call-with-output-file conf
+                  (lambda (port)
+                    (display
+                     (string-append
+                      "<?xml version=\"1.0\"?>\n<fontconfig>\n"
+                      (apply string-append
+                             (map (lambda (dir)
+                                    (string-append "  <dir>" dir "</dir>\n"))
+                                  (list #$(file-append font-ibm-plex
+                                                       "/share/fonts")
+                                        "/run/current-system/profile/share/fonts"
+                                        "~/.guix-home/profile/share/fonts"
+                                        "~/.guix-profile/share/fonts"
+                                        "~/.local/share/fonts"
+                                        "~/.fonts"
+                                        "/usr/share/fonts"
+                                        "/usr/local/share/fonts")))
+                      "</fontconfig>\n")
+                     port))))))
           (add-after 'wrap-opt-outs 'install-launcher
             (lambda _
               (let* ((out #$output)
@@ -1144,7 +1220,7 @@ This package provides the vendor's prebuilt Linux x86_64 release.")
     (inputs
      `(("bash-minimal" ,bash-minimal)
        ("curl" ,curl)
-       ("fontconfig-minimal" ,fontconfig)
+       ("font-ibm-plex" ,font-ibm-plex)
        ("gcc:lib" ,gcc "lib")
        ("glibc" ,glibc)
        ("herdr-core-bin" ,herdr-core-bin)
