@@ -11,6 +11,8 @@
 
 | Package                        | Description                                                    |
 | ------------------------------ | -------------------------------------------------------------- |
+| `antigravity`                  | Google's agent-first desktop workspace                         |
+| `antigravity-cli`              | Terminal front end for Google Antigravity's coding agents      |
 | `cindy-browser-native`         | Native messaging host for the Cindy Chrome extension           |
 | `cindy-cn-bin`                 | Open-source AI agent desktop client                            |
 | `claude-code`                  | Anthropic's agentic coding tool that runs in the terminal      |

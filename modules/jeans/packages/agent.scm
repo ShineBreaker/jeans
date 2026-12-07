@@ -3381,3 +3381,264 @@ Code, Codex, OpenCode and Grok.  This package installs the vendor's
 prebuilt x86_64 Linux release.")
     (license license:expat)
     (supported-systems '("x86_64-linux"))))
+
+;;; Google Antigravity: 闭源 agent 桌面工作台（Electron hub + Go language
+;;; server，https://antigravity.google）。上游只发预编译 tarball，按通道
+;;; 命名规范不带 -bin；归档顶层 Antigravity-x64/ 保持上游布局装进
+;;; lib/antigravity：
+;;;   - antigravity                     Electron 主程序（GUI 入口），RPATH 是
+;;;                                     $ORIGIN，指向同目录的 libffmpeg.so
+;;;   - resources/app.asar              主进程与 UI（electron-updater 在内）
+;;;   - resources/bin/language_server   Go 写的 language server，只依赖 libc；
+;;;                                     主进程用登录 shell 环境 spawn 它
+;;;   - chrome-sandbox                  非 setuid 的沙箱 helper，Guix 下靠 user
+;;;                                     namespace，patchelf-exclude 保持原状
+;;;
+;;; 版本号取存储桶路径里的完整目录名（2.38.0-4725664708952064）：上游会把
+;;; 同一个 semver 重新切一次构建、只换后面的构建号，把整段当版本才能由
+;;; version 完整重建 URI，不必在包定义里再钉一处字面量。下载页里的
+;;; linux-x64 链接由 scripts/check-updates/handlers/antigravity.py 解析——
+;;; guix refresh 对这种非 GitHub 源没有 updater。
+;;;
+;;; 自更新：bundle 带 electron-updater 的 resources/app-update.yml（无
+;;; package-type），electron build-system 把配置删掉后 autoUpdater 退回未激活
+;;; 的 AppImageUpdater，版本升级交给本仓库 auto-update CI。
+;;;
+;;; 遥测：language server 的 telemetry 由账号/管理员开关下发并持久化
+;;; （GetDisableTelemetry / isTelemetryDisabledPersisted），bundle 里没有本地
+;;; 设置项或 env 开关；上游自己给内置的 chrome-devtools-mcp 关了统计。这里
+;;; 只有 jeans-electron 注入的通用关闭变量（DO_NOT_TRACK / DISABLE_TELEMETRY
+;;; / OTEL_SDK_DISABLED，Go 的 OTel SDK 认后者），账号级关闭仍需用户自己在
+;;; Antigravity 设置里点了才生效。
+;;;
+;;; tar 里没有图标：从 app.asar 的 /icon.png（512x512）原样抽出存进本
+;;; channel（modules/jeans/icons/antigravity.png），不随上游升级自动更新，
+;;; 需要时按新版本重抽。数据落在 ~/.gemini/antigravity（language server 的
+;;; app_data_dir）与 Electron userData（~/.config/Antigravity）；登录走系统
+;;; 浏览器 + 自定义协议 antigravity://oauth-success，desktop 条目注册
+;;; x-scheme-handler/antigravity 供回跳。
+(define-public antigravity
+  (let ((icon (local-file (canonicalize-path
+                           (search-path %load-path
+                                        "jeans/icons/antigravity.png"))
+                          "antigravity.png")))
+    (package
+      (name "antigravity")
+      ;; 存储桶目录名 = semver + 每次构建都变的构建号；只留 semver 会在上游
+      ;; 重切同名版本时永远等不到重新钉 hash。
+      (version "2.38.0-4725664708952064")
+      (source
+       (origin
+         (method url-fetch)
+         (uri (string-append
+               "https://storage.googleapis.com/antigravity-public/"
+               "antigravity-hub/" version "/linux-x64/Antigravity.tar.gz"))
+         (sha256
+          (base32 "0yz09zpbs3mj2lw1vzj7ai0f7v51qmmr2rpc73sglx2h3sdvcjky"))))
+      (build-system electron-build-system)
+      (arguments
+       (list
+        #:program "antigravity"
+        #:app-dir "lib/antigravity"
+        #:application-directory "antigravity"
+        #:unpack-method 'gnu-unpack
+        ;; setuid helper 不在 store 里生效，原样留着，别让 patchelf 改它。
+        #:patchelf-exclude
+        #~'("lib/antigravity/chrome-sandbox"
+            ;; Go 写的 language_server 要换 RPATH/interpreter 顺序，见
+            ;; patch-language-server。
+            "lib/antigravity/resources/bin/language_server")
+        ;; electron 层会把 #:modules 换成 (jeans build electron) 开头的列表，
+        ;; 包自己的 phase 因此拿不到 modify-phases / invoke / search-input-file，
+        ;; 必须显式要回 (guix build utils)。
+        #:modules '((guix build utils))
+        ;; install-bin 符号链接、生成的 desktop 条目和 hicolor 图标超出
+        ;; install-plan，作为 electron 默认阶段之上的小逃生舱。
+        #:phases
+        #~(modify-phases (@ (jeans build electron) %standard-phases)
+            ;; patchelf 的两个操作顺序有讲究：先 --set-rpath、再
+            ;; --set-interpreter。基座的 patchelf 阶段是反的（interp 先），
+            ;; 在这个 242 MiB 的 Go PIE 上第二次 page-shift 会把产物改坏，
+            ;; 直接跑就 SIGSEGV（2026-12-07 实测）；主程序与 Electron 的 C++
+            ;; 二进制不受影响，只单独处理这一个文件。
+            (add-after 'patchelf 'patch-language-server
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (patchelf (string-append (assoc-ref inputs "patchelf")
+                                                "/bin/patchelf"))
+                       (glibc (assoc-ref inputs "glibc"))
+                       (interpreter (search-input-file
+                                     inputs "lib/ld-linux-x86-64.so.2"))
+                       (ls (string-append
+                            out "/lib/antigravity/resources/bin/language_server")))
+                  ;; 只 NEEDED libc 家族，glibc 的 lib 目录足够。
+                  (invoke patchelf "--set-rpath"
+                          (string-append glibc "/lib") ls)
+                  (invoke patchelf "--set-interpreter" interpreter ls))))
+            (add-after 'patch-language-server 'install-bin
+              (lambda _
+                (let ((bin (string-append #$output "/bin")))
+                  (mkdir-p bin)
+                  (symlink (string-append #$output "/lib/antigravity/antigravity")
+                           (string-append bin "/antigravity")))))
+            (add-after 'install-bin 'install-desktop
+              (lambda _
+                (let ((apps (string-append #$output "/share/applications")))
+                  (mkdir-p apps)
+                  (make-desktop-entry-file
+                   (string-append apps "/antigravity.desktop")
+                   #:name "Antigravity"
+                   #:type "Application"
+                   #:comment #$(package-synopsis this-package)
+                   #:exec (string-append #$output "/bin/antigravity %U")
+                   #:icon "antigravity"
+                   #:categories '("Development")
+                   #:mime-type '("x-scheme-handler/antigravity")
+                   ;; 实测 WM_CLASS = ("antigravity", "antigravity")，
+                   ;; 不是 Electron 的 app name。
+                   #:startup-w-m-class "antigravity"))))
+            (add-after 'install-desktop 'install-icons
+              (lambda _
+                (let ((dir (string-append #$output
+                                          "/share/icons/hicolor/512x512/apps")))
+                  (mkdir-p dir)
+                  (copy-file #$icon
+                             (string-append dir "/antigravity.png"))))))))
+      (inputs `(("alsa-lib" ,alsa-lib)
+                ("at-spi2-core" ,at-spi2-core)
+                ("bash-minimal" ,bash-minimal)
+                ("nss-certs" ,nss-certs)
+                ("cups" ,cups)
+                ("dbus" ,dbus)
+                ("eudev" ,eudev)
+                ("expat" ,expat)
+                ("fontconfig-minimal" ,fontconfig)
+                ("gcc:lib" ,gcc "lib")
+                ;; gdbus / gnome-keyring-daemon / gcr-prompter 三者齐备即启用
+                ;; electron build-system 的 ensure-secret-service-phase：
+                ;; 登录凭据持久化需要会话里的 org.freedesktop.secrets。
+                ("gcr" ,gcr-3)
+                ("glib" ,glib)
+                ("glib:bin" ,glib "bin")
+                ("glibc" ,glibc)
+                ("gnome-keyring" ,gnome-keyring)
+                ("gtk+" ,gtk+)
+                ;; 托盘图标（resources 里的 trayTemplate.png）走
+                ;; libappindicator / libnotify，RPATH 由 patchelf 阶段自动带上。
+                ("libappindicator" ,libappindicator)
+                ("libnotify" ,libnotify)
+                ("libsecret" ,libsecret)
+                ("libx11" ,libx11)
+                ("libxcb" ,libxcb)
+                ("libxcomposite" ,libxcomposite)
+                ("libxdamage" ,libxdamage)
+                ("libxext" ,libxext)
+                ("libxfixes" ,libxfixes)
+                ("libxkbcommon" ,libxkbcommon)
+                ("libxrandr" ,libxrandr)
+                ("mesa" ,mesa)
+                ("nss" ,nss)))
+      (home-page "https://antigravity.google")
+      (synopsis "Google's agent-first desktop workspace")
+      (description
+       "Antigravity is Google's agent-first desktop workspace.  It runs
+coding agents across a project and shows their plans, file edits and
+browser sessions in one window; the agents read and edit files, run shell
+commands and drive a built-in browser.  Sign-in happens with a Google
+account in the system browser, and projects open as ordinary local
+folders.  This package installs the vendor's prebuilt x86_64 Linux
+release, which keeps its login state under @file{~/.gemini/antigravity}.")
+      (license (license:nonfree "https://antigravity.google/terms"))
+      (supported-systems '("x86_64-linux")))))
+
+;;; Antigravity CLI（agy）：同一个 Antigravity 产品的终端形态，上游发的是
+;;; 单个 Go 可执行文件（内嵌 language server，318 MiB），不带源码、许可证是
+;;; Google 的 Antigravity 附加条款，所以按通道规范不带 -bin。
+;;;
+;;; 取源与版本：官方安装脚本 installer 从
+;;; antigravity-cli-auto-updater-.../manifests/linux_amd64.json 取 version /
+;;; url / sha512；url 的目录名是 <semver>-<构建号>。包版本取整段目录名（同
+;;; antigravity），URI 才能由 version 完整重建。处理器见
+;;; scripts/check-updates/handlers/antigravity_cli.py。
+;;;
+;;; 安装布局：真名放 libexec/antigravity-cli/antigravity，bin/agy 是手写
+;;; wrapper（installer 也把它装成 agy）。不额外提供 bin/antigravity——那是
+;;; 桌面包 antigravity 的入口，两个包同时装会撞 profile。
+;;;
+;;; 自更新：二进制内建后台自更新（third_party/jetski/cli/updater/
+;;; auto_updater.go），它先检查可执行文件所在目录是否可写——store 只读时
+;;; 直接跳过（实测日志 "Directory … is not fully accessible (writable:
+;;; false), skipping update"）。wrapper 里再默认 AGY_CLI_DISABLE_AUTO_UPDATE=1
+;;; （二进制里读的厂商开关），版本升级交给本仓库 auto-update CI。
+;;;
+;;; 注意别跑 `agy install`：上游那个子命令会把当前可执行文件的绝对路径写进
+;;; shell rc（在 Guix 下就是 store 路径），升级后指向旧版本；PATH 交给用户
+;;; 或 Guix Home 管理即可。
+(define-public antigravity-cli
+  (package
+    (name "antigravity-cli")
+    (version "1.5.25-4542227695927296")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://storage.googleapis.com/antigravity-public/"
+             "antigravity-cli/" version "/linux-x64/cli_linux_x64.tar.gz"))
+       (sha256
+        (base32 "043j45ffqj2cmcvakpqwv1mrqkhsj9fslb1mzzfi97lway5h4ihv"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'gnu-unpack
+      ;; tarball 顶层只有一个 antigravity 可执行文件（没有目录），所以显式
+      ;; 指定落点：真名进 libexec，bin/ 留给 wrapper。
+      #:install-plan
+      #~'(("antigravity" "libexec/antigravity-cli/antigravity"))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; patchelf 的操作顺序：先 --set-rpath、再 --set-interpreter。
+          ;; 基座的 patchelf 阶段反着来（interp 先），在这个 318 MiB 的 Go
+          ;; PIE 上第二次 page-shift 会把产物改坏：直接跑必然 SIGSEGV
+          ;; （2026-12-07 实测，显式用 loader 跑同样崩）。整个阶段接管。
+          (replace 'patchelf
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let* ((file (string-append
+                            (assoc-ref outputs "out")
+                            "/libexec/antigravity-cli/antigravity"))
+                     (patchelf (string-append (assoc-ref inputs "patchelf")
+                                              "/bin/patchelf"))
+                     ;; 基座 standard-packages 的 label 是 "libc"，老版本
+                     ;; （以及本包显式声明的上游）可能叫 "glibc"，两个都认。
+                     (glibc (or (assoc-ref inputs "glibc")
+                                (assoc-ref inputs "libc")))
+                     (interpreter (search-input-file
+                                   inputs "lib/ld-linux-x86-64.so.2")))
+                ;; NEEDED 只有 libc 家族，glibc 的 lib 目录足够。
+                (invoke patchelf "--set-rpath"
+                        (string-append glibc "/lib") file)
+                (invoke patchelf "--set-interpreter" interpreter file))))
+          (add-after 'install 'install-wrapper
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((bin (string-append #$output "/bin")))
+                (mkdir-p bin)
+                (with-output-to-file (string-append bin "/agy")
+                  (lambda ()
+                    (format #t
+                            "#!~a/bin/bash~%\
+export AGY_CLI_DISABLE_AUTO_UPDATE=\"${AGY_CLI_DISABLE_AUTO_UPDATE:-1}\"~%\
+exec -a \"$0\" \"~a/libexec/antigravity-cli/antigravity\" \"$@\"~%"
+                            (assoc-ref inputs "bash-minimal") #$output)))
+                (chmod (string-append bin "/agy") #o755)))))))
+    (inputs `(("bash-minimal" ,bash-minimal)))
+    (home-page "https://antigravity.google/cli")
+    (synopsis "Terminal front end for Google Antigravity's coding agents")
+    (description
+     "Antigravity CLI (@command{agy}) brings Google Antigravity's coding
+agents to the terminal: it reads and edits the current workspace, runs
+shell commands, drives the built-in browser, and can keep several agents
+on one task.  It shares sign-in and settings with the Antigravity desktop
+application through @file{~/.gemini/config}.  This package installs the
+vendor's prebuilt x86_64 Linux binary; do not run @command{agy install},
+which would write this store path into your shell profile.")
+    (license (license:nonfree "https://antigravity.google/terms"))
+    (supported-systems '("x86_64-linux"))))

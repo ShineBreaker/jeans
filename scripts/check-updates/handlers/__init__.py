@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Optional
 
 from handlers.amber_pm import update_amber_pm
+from handlers.antigravity import update_antigravity
+from handlers.antigravity_cli import update_antigravity_cli
 from handlers.codex_bin import update_codex_bin
 from handlers.conda_bin import update_conda_bin
 from handlers.crommacode import update_crommacode
@@ -31,6 +33,8 @@ from handlers.zcode import update_zcode
 
 
 SPECIAL_UPDATERS: Dict[str, Callable[[Dict[str, Any], Dict[str, Any], Path], Optional[Dict[str, Any]]]] = {
+    "antigravity": update_antigravity,
+    "antigravity-cli": update_antigravity_cli,
     "zcode": update_zcode,
     "amber-pm": update_amber_pm,
     "gh": update_gh,

@@ -90,6 +90,8 @@
     "cua-driver-bin": "monorepo 多产品的 tag/资产命名 refresh 不认（cua-driver-rs-v* + 平台后缀），且稳定版全标 prerelease；由 Python 兜底",
     "workbuddy-cn": "腾讯 CDN 的 version.json 清单 + 同版本重钉 hash；refresh 无 updater",
     "qoder-cn": "阿里 OSS 上的 electron-builder generic 清单，latest/ 目录会被原地覆盖；refresh 无 updater",
+    "antigravity": "GCS 桶（antigravity-public）关闭了对象列表，产物按 <semver>-<构建号> 目录发布；refresh 无 updater，由 SPECIAL_UPDATERS 的 antigravity 处理器读官方下载页",
+    "antigravity-cli": "GCS 桶上的单文件 CLI，版本信号是官方 installer 用的 manifests/linux_amd64.json；refresh 无 updater，由 SPECIAL_UPDATERS 的 antigravity_cli 处理器负责",
     "mysql-workbench-community-classic-bin": "预编译 .deb 只存在于 CDN 归档目录，无版本清单可查；refresh 无 updater",
     "python-gbinder": "上游无 release，tags 接口按字节序把 upstream/1.1.1 排前面；Python 兜底已跳过，版本人工跟分支",
     "temurin8-bin": "tag 首字符非数字（如 jdk8u514-b01）github updater 不识别，+/%2B/_ 的 URL 编码也无法重建；由 SPECIAL_UPDATERS temurin handler 负责",
