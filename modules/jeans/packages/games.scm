@@ -1724,6 +1724,9 @@ with FSR/NIS, limits the frame rate and can drive HDR output.")
 ;;; passt / 7z 一律走 PATH：缺少 7z 时上游会下载并校验官方静态构建，其余是
 ;;; 用户自选特性。上游没有自更新与遥测实现，通用关闭变量只随环境传给
 ;;; Proton/Wine 子进程，对它没有语义作用。
+;;; 宿主 native 跑时 wrapper 额外导出 LD_LIBRARY_PATH，把 vulkan-loader、
+;;; freetype 以及 Wine 的 winex11.so 所需的 X11 客户端库等交给 Proton/Wine
+;;; 子进程（宿主 profile 本身没有这些 soname）。
 (define-public wegame-launcher-bin
   (package
     (name "wegame-launcher-bin")
@@ -1774,6 +1777,18 @@ with FSR/NIS, limits the frame rate and can drive HDR output.")
                               (string-append pkg "/lib/girepository-1.0"))
                             (list #$gobject-introspection #$glib #$gtk
                                   #$gdk-pixbuf #$pango #$graphene #$harfbuzz)))
+                 ;; 宿主 native 跑时 Proton/Wine 子进程按裸 soname 加载这些库：
+                 ;; vulkan-loader（Proton 的 import vulkan）、freetype（Wine 字体），
+                 ;; 以及 winex11.so 依赖的 X11 客户端库、dbus/fontconfig。
+                 ;; 少了 X11 这一组时 wegame.exe 起得来但 winex11.so 加载失败，
+                 ;; 客户端卡在 12 个进程、niri 里没有窗口。
+                 (list "LD_LIBRARY_PATH" ":" 'prefix
+                       (map (lambda (pkg) (string-append pkg "/lib"))
+                            (list #$vulkan-loader #$freetype
+                                  #$libx11 #$libxcomposite #$libxcursor
+                                  #$libxext #$libxfixes #$libxinerama
+                                  #$libxi #$libxrandr #$libxrender
+                                  #$libxxf86vm #$dbus #$fontconfig)))
                  ;; GTK4 的模块目录（print backend 等）。
                  (list "GUIX_GTK4_PATH" ":" 'prefix
                        (list (string-append #$gtk "/lib/gtk-4.0")))
@@ -1834,6 +1849,23 @@ with FSR/NIS, limits the frame rate and can drive HDR output.")
        ("hicolor-icon-theme" ,hicolor-icon-theme)
        ("adwaita-icon-theme" ,adwaita-icon-theme)
        ("gsettings-desktop-schemas" ,gsettings-desktop-schemas)
+       ;; 宿主 native 运行时 Proton/Wine 子进程按裸 soname 加载这些库；
+       ;; 只有 vulkan/freetype 时 wegame.exe 起得来但 winex11.so 加载失败、
+       ;; niri 里没有窗口，必须把 X11 客户端库等一并提供。
+       ("vulkan-loader" ,vulkan-loader)
+       ("freetype" ,freetype)
+       ("libx11" ,libx11)
+       ("libxcomposite" ,libxcomposite)
+       ("libxcursor" ,libxcursor)
+       ("libxext" ,libxext)
+       ("libxfixes" ,libxfixes)
+       ("libxinerama" ,libxinerama)
+       ("libxi" ,libxi)
+       ("libxrandr" ,libxrandr)
+       ("libxrender" ,libxrender)
+       ("libxxf86vm" ,libxxf86vm)
+       ("dbus" ,dbus)
+       ("fontconfig" ,fontconfig)
        ;; 运行时要用 gsettings（深色主题探测），同为 lint 误报。
        ("glib:bin" ,glib "bin")
        ("xdg-utils" ,xdg-utils)))
