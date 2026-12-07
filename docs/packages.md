@@ -200,6 +200,7 @@
 | `lzsync`                    | Sync beatmaps and settings across several osu! clients             |
 | `neomod-bin`                | Fork of the McOsu osu! client with extra features                  |
 | `osu-lazer-bin`             | Rhythm is just a _click_ away!                                     |
+| `wegame-launcher-bin`       | Install and run Tencent WeGame with Proton                         |
 
 ### (jeans packages golang)
 

@@ -1710,3 +1710,144 @@ with FSR/NIS, limits the frame rate and can drive HDR output.")
     (properties '((upstream-name . "gamescope")))
     (license license:bsd-2)
     (supported-systems '("x86_64-linux"))))
+
+;;; WeGame 启动器：用 WE-Proton 在独立的 Wine 前缀里安装并运行腾讯 WeGame。
+;;;
+;;; 上游只发预编译安装包（deb/rpm/Arch），这里打包官方 .deb 里的
+;;; pure-Python GTK4 脚本，所以按通道命名规范带 -bin。deb 由上游
+;;; packaging/build.sh 从仓库原样复制，脚本与 v0.5.4 tag 的源码逐字节相同，
+;;; 不需要 patchelf；wrapper 只负责 Python/GI/GTK 运行时环境。
+;;;
+;;; 首次使用会下载 WE-Proton 与 Steam Linux Runtime，WeGame 离线包也只从
+;;; 上游清单取；数据落在 ~/.wegame-launcher（WEGAME_LAUNCHER_HOME 可覆盖）
+;;; 与 ~/.cache/wegame-launcher，不写 store。可选工具 gamescope / mangohud /
+;;; passt / 7z 一律走 PATH：缺少 7z 时上游会下载并校验官方静态构建，其余是
+;;; 用户自选特性。上游没有自更新与遥测实现，通用关闭变量只随环境传给
+;;; Proton/Wine 子进程，对它没有语义作用。
+(define-public wegame-launcher-bin
+  (package
+    (name "wegame-launcher-bin")
+    (version "0.5.4")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/SHORiN-KiWATA/wegame-launcher/releases/download/"
+             "v" version "/wegame-launcher_" version "-1_all.deb"))
+       (sha256
+        (base32 "16g3qjkhxwpii6a500y3z74gparjj3dnx1fsjlw5qqhck24vnxgc"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      ;; data.tar.xz；'deb 只认 data.tar.gz。
+      #:unpack-method 'deb-xz
+      ;; 唯一 payload 是 Python 脚本，没有 ELF 可打。
+      #:patchelf? #f
+      #:install-plan
+      #~'(("usr/bin/wegame-launcher"
+           "libexec/wegame-launcher/wegame-launcher")
+          ("usr/share/applications/wegame-launcher.desktop"
+           "share/applications/wegame-launcher.desktop")
+          ("usr/share/icons/" "share/icons/")
+          ("usr/share/doc/wegame-launcher/README.md"
+           "share/doc/wegame-launcher-bin/")
+          ("usr/share/doc/wegame-launcher/copyright"
+           "share/doc/wegame-launcher-bin/"))
+      #:desktop-files
+      #~'(("share/applications/wegame-launcher.desktop"))
+      ;; 运行环境逐项写死。不要改用 (getenv ...) 从构建环境抄：gnu-build-system
+      ;; 的 set-paths 会把 graft 之后的整个输入闭包都算进搜索路径（gcc、
+      ;; binutils、python-setuptools……），抄进 wrapper 就把 ~2.7 GiB 的构建
+      ;; 依赖钉成了运行时引用。
+      #:wrap-plan
+      #~(let ((site (string-append "/lib/python"
+                                   #$(version-major+minor (package-version python))
+                                   "/site-packages")))
+          (list
+           (list "bin/wegame-launcher"
+                 (list "GUIX_PYTHONPATH" ":" 'prefix
+                       (list (string-append #$python site)
+                             (string-append #$python-pygobject site)
+                             (string-append #$python-pycairo site)))
+                 (list "GI_TYPELIB_PATH" ":" 'prefix
+                       (map (lambda (pkg)
+                              (string-append pkg "/lib/girepository-1.0"))
+                            (list #$gobject-introspection #$glib #$gtk
+                                  #$gdk-pixbuf #$pango #$graphene #$harfbuzz)))
+                 ;; GTK4 的模块目录（print backend 等）。
+                 (list "GUIX_GTK4_PATH" ":" 'prefix
+                       (list (string-append #$gtk "/lib/gtk-4.0")))
+                 (list "GUIX_GDK_PIXBUF_MODULE_FILES" ":" 'prefix
+                       (list (string-append #$gdk-pixbuf
+                                            "/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache")))
+                 ;; GTK 的 gschema、工具图标与 gsettings 的 schema 都只在
+                 ;; 依赖里，不在用户 profile，会话的 XDG_DATA_DIRS 找不到。
+                 (list "XDG_DATA_DIRS" ":" 'prefix
+                       (list (string-append #$output "/share")
+                             (string-append #$gtk "/share")
+                             (string-append #$glib "/share")
+                             (string-append #$gdk-pixbuf "/share")
+                             (string-append #$hicolor-icon-theme "/share")
+                             (string-append #$adwaita-icon-theme "/share")
+                             (string-append #$gsettings-desktop-schemas "/share"))))))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-launcher
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (launcher (string-append out "/bin/wegame-launcher"))
+                     (script (string-append out
+                                            "/libexec/wegame-launcher/wegame-launcher"))
+                     ;; gsettings（深色主题探测）与 xdg-open（打开前缀/日志
+                     ;; 目录）是上游 .deb 的 Recommends，缺了功能静默降级。
+                     (tool-path (string-join
+                                 (map (lambda (label)
+                                        (string-append (assoc-ref inputs label)
+                                                       "/bin"))
+                                      '("glib:bin" "xdg-utils"))
+                                 ":"))
+                     (path-suffix "${PATH:+:$PATH}"))
+                (mkdir-p (dirname launcher))
+                (call-with-output-file launcher
+                  (lambda (port)
+                    (format port "#!~a/bin/bash~%"
+                            (assoc-ref inputs "bash-minimal"))
+                    (format port "export PATH=\"~a~a\"~%"
+                            tool-path path-suffix)
+                    (format port "exec ~a/bin/python3 ~a \"$@\"~%"
+                            (assoc-ref inputs "python") script)))
+                (chmod launcher #o555)))))))
+    (inputs
+     `(("bash-minimal" ,bash-minimal)
+       ("python" ,python)
+       ("python-pygobject" ,python-pygobject)
+       ;; gi 的 importer 在 import 时就要 cairo typelib（由
+       ;; gobject-introspection 自己提供），缺了连 Gtk 都到不了。
+       ;; lint 报“可能应该是本地输入”是误报：typelib 在运行时读。
+       ("python-pycairo" ,python-pycairo)
+       ("gobject-introspection" ,gobject-introspection)
+       ("gtk" ,gtk)
+       ("gdk-pixbuf" ,gdk-pixbuf)
+       ("pango" ,pango)
+       ("graphene" ,graphene)
+       ("harfbuzz" ,harfbuzz)
+       ("hicolor-icon-theme" ,hicolor-icon-theme)
+       ("adwaita-icon-theme" ,adwaita-icon-theme)
+       ("gsettings-desktop-schemas" ,gsettings-desktop-schemas)
+       ;; 运行时要用 gsettings（深色主题探测），同为 lint 误报。
+       ("glib:bin" ,glib "bin")
+       ("xdg-utils" ,xdg-utils)))
+    (properties `((upstream-name . "wegame-launcher")))
+    (home-page "https://github.com/SHORiN-KiWATA/wegame-launcher")
+    (synopsis "Install and run Tencent WeGame with Proton")
+    (description
+     "WeGame Launcher is a small GTK4 launcher that installs the official
+Tencent WeGame offline package into its own Wine prefix and runs it with
+WE-Proton, a Proton fork that fixes WeGame's problems under Wine.  WE-Proton
+and the Steam Linux Runtime it runs in are downloaded automatically when they
+are not installed, and any other Proton can be picked by hand.  Everything
+lives in @file{~/.wegame-launcher}; downloads and logs go to
+@file{~/.cache/wegame-launcher}.  Optional gamescope, MangoHud and passt
+support is used when those programs are on @env{PATH}.  This package provides
+the prebuilt upstream release.")
+    (license license:gpl3)))
