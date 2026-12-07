@@ -65,6 +65,31 @@ deb/AppImage 里常带上游自编译的**非 PIE**辅助二进制（基址 0x40
 
 修复已进基座（`build/binary.scm` 的 `patch-one`）：executable 分支 `--set-interpreter` 后调 `repair-dynamic-load-permission`，解析 ELF64 phdr 给覆盖 PT_DYNAMIC 的只读 PT_LOAD 补 PF_W 位。正常二进制（.dynamic 本就在 RW 段）no-op；library 分支不设 interpreter 不触发；ELF32/畸形文件安全跳过。
 
+### patchelf 操作顺序：先 --set-rpath，后 --set-interpreter
+
+对几十上百 MiB 的 Go PIE（language server、单文件 CLI），基座 `patch-one` 的顺序
+（`--set-interpreter` → `--set-rpath`）会把产物改坏：两次 page-shift 之后二进制仍能
+被 `file`/`readelf` 正常解析，但一执行就 SIGSEGV——而且**显式用 store 的 ld.so
+`--library-path` 跑同样崩**，说明坏的是 ELF 本身，不是 interpreter/RUNPATH 解析。
+
+反序（`--set-rpath` 先、`--set-interpreter` 后）产物正常。实测（2026-12-07，
+Antigravity）：318 MiB 的 `agy`（antigravity-cli）与 242 MiB 的
+`resources/bin/language_server`（antigravity）各自单测：
+
+| 操作 | 结果 |
+| --- | --- |
+| `--set-interpreter` 后再 `--set-rpath`（基座顺序） | SIGSEGV 139 |
+| `--set-rpath` 后再 `--set-interpreter` | 正常 |
+| 同一次调用里两个 flag | SIGSEGV（patchelf 内部仍先设 interpreter） | 
+| 只设 interpreter / 只设 rpath | 正常 |
+
+同批 Electron 主程序（C++，228 MiB）在基座顺序下不受影响，所以问题只落在 Go PIE
+上，不能按文件大小一刀切。处理方式（两个包都这么做）：在包定义里用 `replace
+'patchelf` 或 `patchelf-exclude` + 自建 phase 接管该文件的 patch 顺序；不要求
+基座为个别二进制改全局顺序。附带影响：改坏的那个版本会让 `make-dynamic-linker-cache`
+在 `gremlin.scm` 的 `vma->offset` 抛 `struct-vtable: Wrong type argument ... #f`
+——崩溃点在 ELF 解析上，别把它当 ld.so cache 的问题查；修好顺序后该阶段正常。
+
 ### dlopen / CFFI 写死的动态加载
 
 `readelf -d` 的 NEEDED 列表只是静态真相，两类运行时加载会让"NEEDED 为空 = 无依赖"的判断失效：
