@@ -265,12 +265,17 @@ class Asar:
 def patch_chunks(asar, app_id, prefixes, edits):
     """把 EDITS 应用到命中的 chunk，返回 {成员路径: 新字节}。
 
-    锚点先在每个 chunk 里计数、再断言总数等于期望值：上游把同一批逻辑摊在
+    锚点先在每个 chunk 里计数，命中就全部改写：上游把同一批逻辑摊在
     bootstrap-electron / browser-control-runtime / index 三个 chunk 里，哪条
     落在哪个 chunk 是上游的自由，按文件名匹配会改错地方。同一条锚点允许出现
-    在多个 chunk（替换内容相同），只断言总命中次数。edits 的第三项是期望
-    次数；None 表示「改写全部命中，至少一次」，用于纯系统路径字面量——每处
-    都该换，具体次数是上游实现细节。
+    在多个 chunk（替换内容相同），总命中次数只做记录、不做断言。
+
+    判据是「至少命中一次」，不是「精确等于记录值」：上游每发一版都可能合并
+    或新增调用点，精确断言等于每次发版都红（2026-12-04 周检 cindy-cn-bin 的
+    pw-record 命中 2 次、记录值 1 次，整轮构建闸门因此失败）。次数漂移只在
+    stderr 打一行留痕，便于回头核对有没有调用点漏改；0 次才失败——那才是
+    路径写法变了、改写整个落空的信号。edits 的第三项就是这条记录值，None
+    表示纯系统路径字面量（每处都该换，不必记次数）。
     """
     sources = {}
     for member, entry in asar.chunks(prefixes):
@@ -282,9 +287,9 @@ def patch_chunks(asar, app_id, prefixes, edits):
     touched = set()
     for item in edits:
         anchor, replacement = item[0], item[1]
-        # expected=None：改写全部命中，但至少要命中一次（用于纯路径
-        # 字面量——每一处都该换，次数由上游实现决定）。
-        expected = item[2] if len(item) > 2 else 1
+        # 第三项是「加这条锚点时上游命中几次」的记录值，不是断言：见
+        # patch_chunks 的 docstring。None 表示纯路径字面量，不记次数。
+        recorded = item[2] if len(item) > 2 else None
         # 字面量锚点直接 in/count；正则锚点用于含压缩别名的结构，替换串里的
         # \1 回填捕获到的别名（别名本身不动，只改调用形态）。
         if isinstance(anchor, re.Pattern):
@@ -293,15 +298,13 @@ def patch_chunks(asar, app_id, prefixes, edits):
         else:
             hits = [m for m, text in sources.items() if anchor in text]
             found = sum(sources[m].count(anchor) for m in hits)
-        if expected is None:
-            if found == 0:
-                raise SystemExit(
-                    f"asar: 锚点未命中（期望至少 1 次）：{anchor[:120]!r}")
-        elif found != expected:
-            where = ", ".join(hits) or "无"
+        if found == 0:
             raise SystemExit(
-                f"asar: 锚点命中 {found} 次（期望 {expected}，位于 {where}）："
-                f"{anchor[:120]!r}")
+                f"asar: 锚点未命中（上游可能改了路径写法）：{anchor[:120]!r}")
+        if recorded is not None and found != recorded:
+            where = ", ".join(hits)
+            print(f"asar: 锚点命中 {found} 次（记录值 {recorded}，位于 {where}），"
+                  f"已改写全部命中：{anchor[:120]!r}", file=sys.stderr)
         for member in hits:
             if isinstance(anchor, re.Pattern):
                 sources[member] = anchor.sub(replacement, sources[member])

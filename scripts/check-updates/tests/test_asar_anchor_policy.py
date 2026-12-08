@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 BrokenShine <xchai404@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-only
+"""asar 锚点命中策略的回归测试（modules/jeans/build/asar-guix-paths.py）。
+
+策略是「至少命中一次，命中就全部改写」，不是「精确等于记录值」：上游每发
+一版都可能合并或新增调用点，精确断言会让每次发版都红（2026-12-04 周检
+cindy-cn-bin 的 pw-record 命中 2 次、记录值 1 次，整轮构建闸门因此失败）。
+次数漂移只打一行 stderr 留痕，0 次才失败。
+
+夹具是手工拼的最小 asar（格式同上游：16 字节前缀 + 4 字节对齐的 JSON header
++ 紧凑 payload），不依赖真实 Electron 产物。
+"""
+
+import importlib.util
+import io
+import json
+import struct
+import sys
+import tempfile
+from contextlib import redirect_stderr
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = ROOT / "modules/jeans/build/asar-guix-paths.py"
+
+
+def load_module():
+    spec = importlib.util.spec_from_file_location("asar_guix_paths", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+AGP = load_module()
+failures = 0
+
+
+def align4(n):
+    return (n + 3) // 4 * 4
+
+
+def write_asar(path, members, with_integrity=()):
+    """按 asar 格式写一个最小包。members: [(成员路径, bytes)]。"""
+    header = {"files": {}}
+    payload = b""
+    offset = 0
+    for name, data in members:
+        node = header
+        parts = name.split("/")
+        for part in parts[:-1]:
+            node = node["files"].setdefault(part, {"files": {}})
+        entry = {"size": len(data), "offset": str(offset)}
+        if name in with_integrity:
+            entry["integrity"] = AGP.integrity_of(data)
+        node["files"][parts[-1]] = entry
+        payload += data
+        offset += len(data)
+
+    raw = json.dumps(header, separators=(",", ":")).encode("utf-8")
+    padded = align4(len(raw))
+    header_payload = 4 + padded
+    header_pickle = 4 + header_payload
+    blob = bytearray(16 + padded + len(payload))
+    struct.pack_into("<IIII", blob, 0, 4, header_pickle, header_payload, len(raw))
+    blob[16:16 + len(raw)] = raw
+    blob[16 + padded:] = payload
+    path.write_bytes(bytes(blob))
+
+
+def check_drift_patches_and_warns():
+    """记录值 2、实际 1：照常改写，只警告，不中止构建。"""
+    global failures
+    with tempfile.TemporaryDirectory() as td:
+        src = 'const a="/usr/bin/xdotool";'
+        asar_path = Path(td) / "app.asar"
+        write_asar(asar_path, [(".vite/build/bootstrap.js", src.encode())])
+        asar = AGP.Asar(asar_path)
+        edits = [('"/usr/bin/xdotool"', 'gxResolveBin("xdotool")', 2)]
+        err = io.StringIO()
+        with redirect_stderr(err):
+            updates = AGP.patch_chunks(asar, "cindy", [".vite/build/"], edits)
+        assert ".vite/build/bootstrap.js" in updates, "漂移后没有改写 chunk"
+        out = updates[".vite/build/bootstrap.js"].decode()
+        assert 'gxResolveBin("xdotool")' in out, "改写内容缺失"
+        assert "/usr/bin/xdotool" not in out, "原字面量仍在"
+        assert "记录值 2" in err.getvalue(), f"漂移没有留痕：{err.getvalue()!r}"
+    print("PASS 命中次数漂移：照常改写 + stderr 留痕")
+
+
+def check_zero_hit_fails():
+    """0 次命中仍然失败——那才是路径写法变了。"""
+    global failures
+    with tempfile.TemporaryDirectory() as td:
+        asar_path = Path(td) / "app.asar"
+        write_asar(asar_path,
+                   [(".vite/build/bootstrap.js", b'const a="/usr/bin/xdotool";')])
+        asar = AGP.Asar(asar_path)
+        edits = [('"/usr/bin/grim"', 'gxResolveBin("grim")', 1)]
+        try:
+            AGP.patch_chunks(asar, "cindy", [".vite/build/"], edits)
+        except SystemExit as exc:
+            assert "锚点未命中" in str(exc), f"错误信息不对：{exc}"
+        else:
+            raise AssertionError("锚点未命中却没有失败")
+    print("PASS 0 次命中：失败")
+
+
+def check_repack_roundtrip():
+    """改写后重打包，未改动成员逐字节保留，integrity 仍然对得上。"""
+    global failures
+    with tempfile.TemporaryDirectory() as td:
+        asar_path = Path(td) / "app.asar"
+        keep = b"console.log('untouched');"
+        write_asar(
+            asar_path,
+            [(".vite/build/bootstrap.js", b'const a="/usr/bin/xdotool";'),
+             (".vite/build/other.js", keep)],
+            with_integrity={".vite/build/other.js"},
+        )
+        asar = AGP.Asar(asar_path)
+        updates = AGP.patch_chunks(
+            asar, "cindy", [".vite/build/"],
+            [('"/usr/bin/xdotool"', 'gxResolveBin("xdotool")', 2)])
+        data = AGP.repack(asar, updates)
+        asar_path.write_bytes(data)
+
+        checked, tolerated = AGP.verify(asar_path)
+        assert checked == 1, f"integrity 校验覆盖了 {checked} 个成员，期望 1"
+        assert not tolerated, f"不该有容忍项：{tolerated}"
+
+        repacked = AGP.Asar(asar_path)
+        members = dict(repacked.walk())
+        other = repacked.read(members[".vite/build/other.js"])
+        assert other == keep, "未改动的成员字节变了"
+        patched = repacked.read(members[".vite/build/bootstrap.js"]).decode()
+        assert 'gxResolveBin("xdotool")' in patched, "重打包后改写丢失"
+        assert "function gxResolveBin(" in patched, "helper 没有注入"
+    print("PASS 重打包：未改动成员原样保留，integrity 通过")
+
+
+for f in (check_drift_patches_and_warns, check_zero_hit_fails,
+          check_repack_roundtrip):
+    try:
+        f()
+    except AssertionError as e:
+        failures += 1
+        print(f"FAIL {f.__name__}: {e}")
+sys.exit(1 if failures else 0)
