@@ -244,7 +244,7 @@
 (define-public go-github-com-egoist-mygo
   (package
     (name "go-github-com-egoist-mygo")
-    (version "0.11.1")
+    (version "1.0.0-beta.6")
     (source
      (origin
        (method git-fetch)
@@ -253,7 +253,7 @@
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1y9zdryvinld8pzwx60l5x04naxhf6cf2ay3hg6whc31730d0blw"))))
+        (base32 "010wmawldkvz9p8iff4n0yj2rmabd4vv0fnaww8csyqqxgwbh6vc"))))
     (build-system go-build-system)
     (arguments
      (list #:import-path "github.com/egoist/mygo"

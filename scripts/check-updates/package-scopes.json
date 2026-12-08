@@ -30,6 +30,16 @@
       "scope": "prebuilt"
     },
     {
+      "build_system": "jeans-electron",
+      "name": "antigravity",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "antigravity-cli",
+      "scope": "prebuilt"
+    },
+    {
       "build_system": "jeans-binary",
       "name": "ardia-bin",
       "scope": "prebuilt"
@@ -975,6 +985,11 @@
       "scope": "source"
     },
     {
+      "build_system": "jeans-binary",
+      "name": "wegame-launcher-bin",
+      "scope": "prebuilt"
+    },
+    {
       "build_system": "gnu",
       "name": "winapps",
       "scope": "prebuilt"
@@ -1075,8 +1090,8 @@
       "scope": "source"
     }
   ],
-  "packages_total": 213,
-  "prebuilt": 148,
+  "packages_total": 216,
+  "prebuilt": 151,
   "prebuilt_packages": [
     "amber-pm",
     "colloid-gtk-theme",
@@ -1085,9 +1100,9 @@
     "winapps"
   ],
   "probe_coverage": 1.0,
-  "python_selected": 181,
+  "python_selected": 184,
   "scope": "all",
-  "selected": 213,
+  "selected": 216,
   "skip_packages": [
     "cargo-hua",
     "deltalazer-bin",

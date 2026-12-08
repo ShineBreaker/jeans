@@ -222,7 +222,7 @@ prebuilt binary release.")
 (define-public aria2-next
   (package
     (name "aria2-next")
-    (version "3.1.3")
+    (version "3.1.4")
     (source
      (origin
        (method git-fetch)
@@ -231,7 +231,7 @@ prebuilt binary release.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "136n7mhzbikb0fyw4yli3d48fkknp59xwafydmbc3v8vxbcirql3"))
+        (base32 "15ap6k3nlbng5a1dcqrjy37cp7d7kzk1yp0yihnp74kfqj1qlpx5"))
        (modules '((guix build utils)))
        (snippet
         #~(begin
@@ -1048,7 +1048,7 @@ prebuilt binary.")
 (define-public pnpm-bin
   (package
     (name "pnpm-bin")
-    (version "12.27.0")
+    (version "12.28.0")
     (source
       (origin
         (method url-fetch)
@@ -1056,7 +1056,7 @@ prebuilt binary.")
               "https://github.com/pnpm/pnpm/releases/download/v"
               version "/pnpm-linux-x64.tar.gz"))
         (sha256
-          (base32 "02if1ng7zxk1c3wp5hamphnq4jpp27q1h60jr0yj064hrvbay2kb"))))
+          (base32 "1r0f3spq7cnbgzlfg07i6q0ymqbx7vifh6kwkqc2kl5kw1wxpx0z"))))
     (build-system binary-build-system)
     (arguments
      (list

@@ -2687,7 +2687,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.0.36")
+    (version "1.0.37")
     (source
      (origin
        (method url-fetch)
@@ -2695,7 +2695,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "1y2briri5w75hg78qycf1lm7kjsbjbcvzj3l6j9nd4bmqv452x00"))))
+        (base32 "09ir4kds75j7j98kg949r0zqzbdip7s54sgzd1sicmjzvasck7im"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3225,7 +3225,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.296")
+    (version "1.4.297")
     (source
      (origin
        (method url-fetch)
@@ -3233,7 +3233,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "04v8sfxi0jzx6qkp22kikplnp4js8jxwdcch7j28x73zxsi10062"))))
+        (base32 "0875zxzmkyvqn271bblbi1x6virqrdnm9rg0cjva1mr16z4pnzdl"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
