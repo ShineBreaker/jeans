@@ -15,6 +15,7 @@ cindy-cn-bin 的 pw-record 命中 2 次、记录值 1 次，整轮构建闸门�
 import importlib.util
 import io
 import json
+import re
 import struct
 import sys
 import tempfile
@@ -107,6 +108,34 @@ def check_zero_hit_fails():
     print("PASS 0 次命中：失败")
 
 
+def check_regex_miss_reports_all():
+    """正则锚点 0 命中：报出 pattern 原文，且多处未命中一次列全。"""
+    global failures
+    with tempfile.TemporaryDirectory() as td:
+        asar_path = Path(td) / "app.asar"
+        write_asar(asar_path,
+                   [(".vite/build/bootstrap.js", b'const a="/usr/bin/xdotool";')])
+        asar = AGP.Asar(asar_path)
+        edits = [
+            (re.compile(r'spawn\("/bin/bash",\[([A-Za-z_$][\w$]*)\]'),
+             r'spawn(gxResolveBin("bash"),[\1]', 1),
+            ('"/usr/bin/grim"', 'gxResolveBin("grim")', 1),
+        ]
+        try:
+            AGP.patch_chunks(asar, "cindy", [".vite/build/"], edits)
+        except SystemExit as exc:
+            msg = str(exc)
+            assert "2 条锚点未命中" in msg, f"没有一次列全：{msg}"
+            assert "spawn" in msg and "/bin/bash" in msg, \
+                f"正则锚点没有原文：{msg}"
+            assert '"/usr/bin/grim"' in msg, f"字面量锚点没有原文：{msg}"
+        except TypeError as exc:
+            raise AssertionError(f"正则锚点报错时崩了：{exc}")
+        else:
+            raise AssertionError("锚点未命中却没有失败")
+    print("PASS 正则锚点 0 命中：报原文，多处一次列全")
+
+
 def check_repack_roundtrip():
     """改写后重打包，未改动成员逐字节保留，integrity 仍然对得上。"""
     global failures
@@ -141,7 +170,7 @@ def check_repack_roundtrip():
 
 
 for f in (check_drift_patches_and_warns, check_zero_hit_fails,
-          check_repack_roundtrip):
+          check_regex_miss_reports_all, check_repack_roundtrip):
     try:
         f()
     except AssertionError as e:

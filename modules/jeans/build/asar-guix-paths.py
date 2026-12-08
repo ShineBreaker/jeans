@@ -109,15 +109,19 @@ SPECS = {
     ('"/usr/bin/omarchy"', 'gxResolveBin("omarchy")', 2),
     ('"/usr/bin/omarchy-menu"', 'gxResolveBin("omarchy-menu")', 1),
     ('"/usr/bin/omarchy-shell"', 'gxResolveBin("omarchy-shell")', 1),
-    # 最后一个实参是随包二进制名（压缩别名，逐版变），锁结构不锁别名。
-    (re.compile(r'(path\$[A-Za-z0-9_$]+)\.join\(l\.binaryDir,n\+"-"\+R,'
-                r'([A-Za-z_$][\w$]*)\)'),
-     r'(gxNativeHostBinary()||\1.join(l.binaryDir,n+"-"+R,\2))', 1),
+    # native binding 的取字节位置：path$N.join(<配置>.binaryDir,<平台>+"-"+
+    # <架构>,<二进制名>)。三个别名全是压缩产物、逐版洗牌（0.1.168 起
+    # binaryDir 的宿主与平台键互换），故只锁 .binaryDir 与 "-" 拼接结构。
+    (re.compile(r'(path\$[A-Za-z0-9_$]+\.join\([A-Za-z_$][\w$]*\.binaryDir,'
+                r'[A-Za-z_$][\w$]*\+"-"\+[A-Za-z_$][\w$]*,'
+                r'[A-Za-z_$][\w$]*\))'),
+     r'(gxNativeHostBinary()||\1)', 1),
     ('"/usr/bin/ps"', 'gxResolveBin("ps")', 1),
-    ('`/usr/bin/${l}`', 'gxResolveBin(l)', 1),
     # ---- POSIX shell / ps：Guix 只有 /bin/sh，没有 /bin/bash、/bin/zsh、
     # /bin/ps。这些都是 spawn/execFile 的目标，不是可选候选表，落空即 ENOENT。
-    ('spawn("/bin/bash",[cr],', 'spawn(gxResolveBin("bash"),[cr],', 1),
+    # macOS 更新脚本的 spawn 目标；第二个实参是脚本路径别名，逐版变。
+    (re.compile(r'spawn\("/bin/bash",\[([A-Za-z_$][\w$]*)\]'),
+     r'spawn(gxResolveBin("bash"),[\1]', 1),
     # Linux 更新脚本的 spawn 目标；第三个实参的别名逐版变，用正则锁标记。
     (re.compile(r'spawn\("/bin/bash",\["-c",([A-Za-z_$][\w$]*),'
                 r'"cindy-linux-update"\]'),
@@ -276,6 +280,9 @@ def patch_chunks(asar, app_id, prefixes, edits):
     stderr 打一行留痕，便于回头核对有没有调用点漏改；0 次才失败——那才是
     路径写法变了、改写整个落空的信号。edits 的第三项就是这条记录值，None
     表示纯系统路径字面量（每处都该换，不必记次数）。
+
+    0 命中的锚点不在第一处就抛：全部检完再连同原文一起报，一次升级往往同时
+    改动多处写法，逐个试错重建太慢。抛之前不落盘，半套改写不会写进 asar。
     """
     sources = {}
     for member, entry in asar.chunks(prefixes):
@@ -285,6 +292,7 @@ def patch_chunks(asar, app_id, prefixes, edits):
             continue
 
     touched = set()
+    missing = []
     for item in edits:
         anchor, replacement = item[0], item[1]
         # 第三项是「加这条锚点时上游命中几次」的记录值，不是断言：见
@@ -299,8 +307,11 @@ def patch_chunks(asar, app_id, prefixes, edits):
             hits = [m for m, text in sources.items() if anchor in text]
             found = sum(sources[m].count(anchor) for m in hits)
         if found == 0:
-            raise SystemExit(
-                f"asar: 锚点未命中（上游可能改了路径写法）：{anchor[:120]!r}")
+            # 正则锚点没有 __getitem__，报错时取 pattern；收集完再一起抛，
+            # 免得上游一次改掉多处时要逐个试错重建。
+            missing.append(anchor.pattern if isinstance(anchor, re.Pattern)
+                           else repr(anchor))
+            continue
         if recorded is not None and found != recorded:
             where = ", ".join(hits)
             print(f"asar: 锚点命中 {found} 次（记录值 {recorded}，位于 {where}），"
@@ -311,6 +322,11 @@ def patch_chunks(asar, app_id, prefixes, edits):
             else:
                 sources[member] = sources[member].replace(anchor, replacement)
             touched.add(member)
+
+    if missing:
+        detail = "\n".join(f"  {text[:120]}" for text in missing)
+        raise SystemExit(
+            f"asar: {len(missing)} 条锚点未命中（上游可能改了路径写法）：\n{detail}")
 
     updates = {}
     for member in sorted(touched):
