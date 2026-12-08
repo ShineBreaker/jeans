@@ -414,7 +414,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.166")
+    (version "0.1.168")
     (source
      (origin
        (method url-fetch)
@@ -422,7 +422,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "0xr6nhrz2awqckyj89x8da5l6v7lwpnwwbv1cisijm5zpm1jiwzj"))))
+        (base32 "0psw9z5c3jxwgb8mdakkhiz9k4gszax7kg6ya4f68adkf1c7kf3f"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -1318,7 +1318,7 @@ prebuilt distribution and launches it with the store Node.js runtime.")
 (define-public opencode-desktop-bin
   (package
     (name "opencode-desktop-bin")
-    (version "2.4.5")
+    (version "2.4.6")
     (source
      (origin
        (method url-fetch)
@@ -1326,7 +1326,7 @@ prebuilt distribution and launches it with the store Node.js runtime.")
              "https://github.com/anomalyco/opencode/releases/download/"
              "v" version "/opencode-desktop-linux-amd64.deb"))
        (sha256
-        (base32 "027ml1w45qnhdqnkr1aw8fcxznh9l3r2h8abixhv3q1cc2qhqvm2"))))
+        (base32 "1bp08phpjq89fps6dw9b9q16spdydr5r4j8x8r8ryrqf9scvs7ia"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -1470,7 +1470,7 @@ coding experience with context awareness.")
 (define-public paseo-bin
   (package
     (name "paseo-bin")
-    (version "0.20.1")
+    (version "0.20.2")
     (source
      (origin
        (method url-fetch)
@@ -1478,7 +1478,7 @@ coding experience with context awareness.")
              "https://github.com/getpaseo/paseo/releases/download/"
              "v" version "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "0cbn5v5c6rrg4yzsh4r4paznxlxmmfs3cd0dhlziciv54bg9jpcl"))))
+        (base32 "11ns1sfgyxkss0f35xak0wsabkdk4z27dji43d8jajzf2skjznb4"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2144,7 +2144,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.73.3")
+    (version "0.73.7")
     (source
      (origin
        (method url-fetch)
@@ -2153,7 +2153,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "0afb426lpmnj77fsdm2kldm1zsrbhb0dgfq9srgd8lnbkrmkvcp0"))))
+        (base32 "07h8l4dr557g601xbchfhz71ll7wswhp7f0p66qvfqa911kff7yx"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2275,7 +2275,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.5916")
+    (version "0.1.5933")
     (source
      (origin
        (method url-fetch)
@@ -2283,7 +2283,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "1y06qmnlbddpfzqcwq9lqhzl46bagkg123xf67jjw1ijsxrqqpkn"))))
+        (base32 "0qq95xp9yfwvbbbpb953gf1nwxclmzmg8aj7wsfb9m2xyca7hkxr"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2555,7 +2555,7 @@ Tencent account.")
 (define-public qoder-cn
   (package
     (name "qoder-cn")
-    (version "0.6.2")
+    (version "0.6.6")
     (source
      (origin
        (method url-fetch)
@@ -2563,7 +2563,7 @@ Tencent account.")
              "https://static.qoder.com.cn/qoder-app/releases/"
              version "/Qoder-CN-linux-amd64.deb"))
        (sha256
-        (base32 "11p4nc83yrn2zi5yb26dhbnnlkhq08wq0mpjin78vb87lqj74ccn"))))
+        (base32 "1mmp0hiyhfycfpisrz6292cz7m6v04yphp9ciqzvw85qd9dpbpn0"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2687,7 +2687,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.0.37")
+    (version "1.0.38")
     (source
      (origin
        (method url-fetch)
@@ -2695,7 +2695,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "09ir4kds75j7j98kg949r0zqzbdip7s54sgzd1sicmjzvasck7im"))))
+        (base32 "1yhd22wf9zd3jahgdcv11g0yai8a3m69gx8mrdma9h4gya909rgm"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3225,7 +3225,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.297")
+    (version "1.4.299")
     (source
      (origin
        (method url-fetch)
@@ -3233,7 +3233,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "0875zxzmkyvqn271bblbi1x6virqrdnm9rg0cjva1mr16z4pnzdl"))))
+        (base32 "1wx3kbk1mh66ghvn1b379ncckpc00rlyw2l1z8jl25f9g5pjg4pi"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
@@ -3425,7 +3425,7 @@ prebuilt x86_64 Linux release.")
       (name "antigravity")
       ;; 存储桶目录名 = semver + 每次构建都变的构建号；只留 semver 会在上游
       ;; 重切同名版本时永远等不到重新钉 hash。
-      (version "2.38.0-4725664708952064")
+      (version "2.39.0-6460267027103744")
       (source
        (origin
          (method url-fetch)
@@ -3433,7 +3433,7 @@ prebuilt x86_64 Linux release.")
                "https://storage.googleapis.com/antigravity-public/"
                "antigravity-hub/" version "/linux-x64/Antigravity.tar.gz"))
          (sha256
-          (base32 "0yz09zpbs3mj2lw1vzj7ai0f7v51qmmr2rpc73sglx2h3sdvcjky"))))
+          (base32 "184657wmwv63vs0hb756yycy26maqkh9c1rzndjjz9y6kwmbcchg"))))
       (build-system electron-build-system)
       (arguments
        (list
@@ -3576,7 +3576,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
 (define-public antigravity-cli
   (package
     (name "antigravity-cli")
-    (version "1.5.25-4542227695927296")
+    (version "1.5.26-5842117080252416")
     (source
      (origin
        (method url-fetch)
@@ -3584,7 +3584,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
              "https://storage.googleapis.com/antigravity-public/"
              "antigravity-cli/" version "/linux-x64/cli_linux_x64.tar.gz"))
        (sha256
-        (base32 "043j45ffqj2cmcvakpqwv1mrqkhsj9fslb1mzzfi97lway5h4ihv"))))
+        (base32 "1c4hbww3ridhfqrx49fklf9js6ng4k2vgpk5h885ysamvdmip76q"))))
     (build-system binary-build-system)
     (arguments
      (list
