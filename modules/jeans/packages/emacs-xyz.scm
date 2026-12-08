@@ -912,22 +912,24 @@ x86_64 release.")
 
 ;; The six forked repositories Cargo.toml patches crates onto, each at the
 ;; revision the source pins.  Labels are (git-file-name ...) values, which is
-;; what `patch-rust-forks' looks up in INPUTS.
+;; what `patch-rust-forks' looks up in INPUTS.  Upstream moved these forks
+;; from the eval-exec to the neomacs-deps organization (2026-12-08); commits
+;; are content-addressed, so only the URL and the winit revision changed.
 (define %neomacs-next-winit-fork
   (origin
     (method git-fetch)
     (uri (git-reference
-          (url "https://github.com/eval-exec/winit")
-          (commit "598fe4b1bf0ac36746d49085a680645d5ef99230")))
+          (url "https://github.com/neomacs-deps/winit")
+          (commit "5a3420e71a9efda74e46b40cfd98e884b6c21a83")))
     (file-name (git-file-name "winit" "0.31.0-beta.3"))
     (sha256
-     (base32 "1blmf7lfhf8zi8k4l0p604irvkaqxp66ni8wdf8jwz3pzbihf136"))))
+     (base32 "0l849ivxfxy5ma8zyy56gpsk55sx22hf5zycw9f1w24r4rshz6vp"))))
 
 (define %neomacs-next-wgpu-fork
   (origin
     (method git-fetch)
     (uri (git-reference
-          (url "https://github.com/eval-exec/wgpu")
+          (url "https://github.com/neomacs-deps/wgpu")
           (commit "9717f9fe277beec2c98df550662a626f8fc0248c")))
     (file-name (git-file-name "wgpu" "30.0.1"))
     (sha256
@@ -937,7 +939,7 @@ x86_64 release.")
   (origin
     (method git-fetch)
     (uri (git-reference
-          (url "https://github.com/eval-exec/cosmic-text")
+          (url "https://github.com/neomacs-deps/cosmic-text")
           (commit "5951ae9b0a4c794e594c56f596ba04e5f57416a1")))
     (file-name (git-file-name "cosmic-text" "0.18.2"))
     (sha256
@@ -947,7 +949,7 @@ x86_64 release.")
   (origin
     (method git-fetch)
     (uri (git-reference
-          (url "https://github.com/eval-exec/freetype-sys")
+          (url "https://github.com/neomacs-deps/freetype-sys")
           (commit "a4eb0a7cf08d9b503bda7d7261c97f8973d34bf1")))
     (file-name (git-file-name "freetype-sys" "0.23.0"))
     (sha256
@@ -957,7 +959,7 @@ x86_64 release.")
   (origin
     (method git-fetch)
     (uri (git-reference
-          (url "https://github.com/eval-exec/sctk-adwaita")
+          (url "https://github.com/neomacs-deps/sctk-adwaita")
           (commit "2cf76b09b5c2044305baa493d9929fe8d5a8856c")))
     (file-name (git-file-name "sctk-adwaita" "0.12.0"))
     (sha256
@@ -967,7 +969,7 @@ x86_64 release.")
   (origin
     (method git-fetch)
     (uri (git-reference
-          (url "https://github.com/eval-exec/zune-image")
+          (url "https://github.com/neomacs-deps/zune-image")
           (commit "39dd805e32d74b2092405b5da0bec86747f04e34")))
     (file-name (git-file-name "zune-image" "0.5.3"))
     (sha256
@@ -982,8 +984,8 @@ x86_64 release.")
     "libxi" "libxcursor" "vulkan-loader" "gcc:lib"))
 
 (define-public neomacs-next
-  (let ((commit "e55e7986711a553a4915551fd0ac39a34ff686a4")
-        (revision "1"))
+  (let ((commit "261bf17249e458814831278e934dfc95ba2b7457")
+        (revision "2"))
     (package
       (name "neomacs-next")
       (version (git-version %neomacs-next-base-version revision commit))
@@ -995,7 +997,7 @@ x86_64 release.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0v9nxx6kzvw8chdcy2a590pz34bwr436bfbjxz38iqsg8v67xdxb"))))
+          (base32 "0hp45shf26x6nj10r7h2kn1fqq8kzn45j9ni40s5pzwwghgqzccf"))))
       (build-system cargo-build-system)
       (arguments
        (list
@@ -1011,34 +1013,36 @@ x86_64 release.")
         #~(modify-phases %standard-phases
             (add-after 'unpack 'patch-rust-forks
               (lambda* (#:key inputs #:allow-other-keys)
-                ;; Cargo.toml's [patch.crates-io] points seven crates at six
+                ;; Cargo.toml's [patch.crates-io] points several crates at
                 ;; forked repositories; turn each declaration into a path
                 ;; dependency inside the matching checkout input.
+                ;; 只锁仓库名、不锁 GitHub 组织：上游把这些 fork 从 eval-exec
+                ;; 搬到了 neomacs-deps（2026-12-08），写死 org 会让 substitute
+                ;; 静默落空，git 声明留在 Cargo.toml 里，--offline 直接失败。
                 (define (fork label)
                   (assoc-ref inputs label))
-                (define (rewrite crate url path)
+                (define (rewrite crate repo path)
                   (substitute* "Cargo.toml"
-                    (((string-append crate " = \\{ git = \"" url "\","
+                    (((string-append crate " = \\{ git = \"https://github.com/"
+                                     "[^/\"]+/" repo "\","
                                      " rev = \"[0-9a-f]+\" \\}"))
                      (string-append crate " = { path = \"" path "\" }"))))
-                (rewrite "winit" "https://github.com/eval-exec/winit"
+                (rewrite "winit" "winit"
                          (string-append (fork "winit-0.31.0-beta.3-checkout")
                                         "/winit"))
-                (rewrite "sctk-adwaita"
-                         "https://github.com/eval-exec/sctk-adwaita"
+                (rewrite "sctk-adwaita" "sctk-adwaita"
                          (fork "sctk-adwaita-0.12.0-checkout"))
-                (rewrite "wgpu-hal" "https://github.com/eval-exec/wgpu"
+                (rewrite "wgpu-hal" "wgpu"
                          (string-append (fork "wgpu-30.0.1-checkout")
                                         "/wgpu-hal"))
-                (rewrite "cosmic-text" "https://github.com/eval-exec/cosmic-text"
+                (rewrite "cosmic-text" "cosmic-text"
                          (fork "cosmic-text-0.18.2-checkout"))
-                (rewrite "freetype-sys"
-                         "https://github.com/eval-exec/freetype-sys"
+                (rewrite "freetype-sys" "freetype-sys"
                          (fork "freetype-sys-0.23.0-checkout"))
-                (rewrite "zune-jpeg" "https://github.com/eval-exec/zune-image"
+                (rewrite "zune-jpeg" "zune-image"
                          (string-append (fork "zune-image-0.5.3-checkout")
                                         "/crates/zune-jpeg"))
-                (rewrite "zune-core" "https://github.com/eval-exec/zune-image"
+                (rewrite "zune-core" "zune-image"
                          (string-append (fork "zune-image-0.5.3-checkout")
                                         "/crates/zune-core"))))
             (add-after 'configure 'merge-cargo-config
