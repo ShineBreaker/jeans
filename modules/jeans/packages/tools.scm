@@ -1916,7 +1916,15 @@ output; this package takes its place and supplies no compiler of its own.")
 ;;; 直接走 libwayland，实测窗口 PID 就是 java 进程），X11 会话传 XToolkit
 ;;; 兜底。LOGISIM_AWT_TOOLKIT=XToolkit（或 WLToolkit）可强制指定。注意
 ;;; niri + fcitx5 下 WLToolkit 的 text-input-v3 有已知问题（JBR-9767），输入法
-;;; 异常时用 LOGISIM_AWT_TOOLKIT=XToolkit 退回 XWayland。JDK
+;;; 异常时用 LOGISIM_AWT_TOOLKIT=XToolkit 退回 XWayland。
+;;;
+;;; 窗口装饰：niri 应答 xdg-decoration 的 server 模式，WLToolkit 于是默认选
+;;; ServerSideFrameDecoration（客户端不画标题栏）；logisim 在这种组合下首帧
+;;; 只画出元件树和画布，菜单栏、工具栏、标签栏一片留白，要等指针扫过才补
+;;; 画（jbr 25.0.4.1b635.79 实测；同类 niri 装饰问题见 JBR-10124）。强制客户
+;;; 端装饰 -Dsun.awt.wl.WindowDecorationStyle=gtk 后首帧即完整，GTK3 不可用
+;;; 时 WLToolkit 自己退回纯 Java 标题栏。LOGISIM_WL_DECORATION 可改回
+;;; server（复现上述留白）或其他取值，想要无标题栏的窗口仍用 XToolkit。JDK
 ;;; 把 _JAVA_OPTIONS 排在命令行之后解析，所以 wrapper 把选择追加到
 ;;; _JAVA_OPTIONS 末尾，才能压过会话层面的同名属性。jbr 的
 ;;; libawt_wlawt.so NEEDED libwayland-client/libwayland-cursor/
@@ -2006,6 +2014,12 @@ output; this package takes its place and supplies no compiler of its own.")
                              "      TOOLKIT=-Dawt.toolkit.name=XToolkit~%"
                              "    fi ;;~%"
                              "esac~%"
+                             ;; 见上：niri 的 server 装饰让 Swing 首帧漏画。
+                             "if [ \"$TOOLKIT\" = -Dawt.toolkit.name=WLToolkit ]; then~%"
+                             "  TOOLKIT=\"$TOOLKIT "
+                             "-Dsun.awt.wl.WindowDecorationStyle="
+                             "${LOGISIM_WL_DECORATION:-gtk}\"~%"
+                             "fi~%"
                              ;; _JAVA_OPTIONS 在命令行之后生效，必须把选择
                              ;; 追加到它末尾才能压过会话层面的同名属性。
                              "if [ -n \"${_JAVA_OPTIONS:-}\" ]; then~%"
