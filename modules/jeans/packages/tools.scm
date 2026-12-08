@@ -1224,6 +1224,196 @@ a PIN.  This package provides the prebuilt AppImage release.")
     (license license:gpl3)
     (supported-systems '("x86_64-linux"))))
 
+;; EasyTier 的 Linux release zip 里有 4 个静态链接（musl）可执行文件：
+;; easytier-core（守护进程）、easytier-cli（管理 CLI）、easytier-web 与
+;; easytier-web-embed（Web 控制器）。全部没有 .so、没有 interpreter 段，
+;; patchelf 与 wrapper 都不参与。包名带 -bin 只因为分发的是上游预编译产物
+;; （上游是 LGPL-3.0 开源项目，本通道未从源码构建）。easytier-core 不含
+;; 遥测，也没有自带更新器，版本由 auto-update CI 推进。
+;;
+;; 系统服务见 (jeans services networking) 的 easytier-service-type：一个
+;; easytier-core 进程只承载一个网络实例，多实例由多条 shepherd 服务各自拉起。
+(define-public easytier-bin
+  (package
+    (name "easytier-bin")
+    (version "2.6.4")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/EasyTier/EasyTier/releases/download/v"
+             version "/easytier-linux-x86_64-v" version ".zip"))
+       (sha256
+        (base32 "1mnz15y3bd3v8knmz89gs3jpgpbc8bhifzg4dyk8yrdsxpm5kdk1"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'zip
+      #:install-plan
+      ;; gnu unpack 会自动进入 zip 里唯一的顶层目录。
+      #~'(("easytier-core" "bin/easytier-core")
+          ("easytier-cli" "bin/easytier-cli")
+          ("easytier-web" "bin/easytier-web")
+          ("easytier-web-embed" "bin/easytier-web-embed"))
+      #:patchelf? #f
+      #:wrap? #f))
+    ;; 'zip 走 gnu 的 unpack，构建环境里要自带 unzip。
+    (native-inputs (list unzip))
+    ;; 资产名是 easytier-linux-x86_64-v<version>.zip。upstream-name 取版本号
+    ;; 之前的平台前缀，refresh 命中 downloads/v<ver>/<name>.*.<ext> 分支，
+    ;; 把 tag 与资产名里的版本号一起替换。
+    (properties `((upstream-name . "easytier-linux-x86_64")))
+    (supported-systems '("x86_64-linux"))
+    (home-page "https://github.com/EasyTier/EasyTier")
+    (synopsis "Decentralized mesh VPN with a P2P virtual network")
+    (description
+     "EasyTier builds a virtual network between peers that are all equal: no
+central server is required, NAT traversal and relay nodes are used to connect
+them, and nodes can share subnet routes, exit-node traffic, WireGuard portals
+and SOCKS5 access.  This package provides upstream's prebuilt
+@command{easytier-core} daemon, @command{easytier-cli} management CLI, and the
+@command{easytier-web} console for x86_64-linux.  Creating the TUN device needs
+root (or CAP_NET_ADMIN); to run a network at boot, use
+@code{easytier-service-type} from @code{(jeans services networking)}.")
+    (license license:lgpl3)))
+
+;; EasyTier 的 GUI 是 Tauri 2 应用，.deb 只带一个动态链接的 easytier-gui
+;; （NEEDED: gtk3 / gdk-pixbuf / cairo / webkit2gtk-4.1 / javascriptcoregtk-4.1
+;; / soup3 / glib），前端资源内嵌在二进制里，没有 lib/<identifier> 资源树，
+;; 也没有 sidecar——easytier 核心以库的形式编进同一个 ELF，因此不依赖
+;; easytier-bin。上游 tauri.conf.json 里 createUpdaterArtifacts=false 且没有
+;; tauri-plugin-updater，不存在应用内更新器；也没有遥测。
+;;
+;; 两处发行版假设要照 Guix 改：
+;; - WebKitGTK 的 TLS 经 GIO 模块加载 glib-networking，GTK 设置 schema 在
+;;   gtk+ 的 share/ 下，字体配置由 fontconfig 提供；三者都靠 wrapper 注入
+;;   （同 openidea-bin / rayburst-bin 的 Tauri 套餐）。
+;; - 启动时 check_sudo() 发现 uid != 0 会用 `pkexec --disable-internal-agent`
+;;   重新拉起自己并退出原进程，所以 GUI 实际以 root 运行；Guixt System 需要
+;;   polkit 服务与一个认证 agent（GNOME/KDE 自带，niri 这类要另起
+;;   polkit-gnome），否则会停在认证失败。pkexec 经 /run/privileged/bin 提供，
+;;   不走 store。以 root 直接启动（sudo -E easytier-gui）可绕开这一层。
+(define-public easytier-gui-bin
+  (package
+    (name "easytier-gui-bin")
+    (version "2.6.4")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/EasyTier/EasyTier/releases/download/v"
+             version "/easytier-gui_" version "_amd64.deb"))
+       (sha256
+        (base32 "1rfy68vb87nxzy7d414kai5mkil7yaxidig9rkhx9nqa89l6m48d"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'deb
+      #:install-plan
+      #~'(("usr/bin/easytier-gui" "bin/easytier-gui")
+          ("usr/share/applications/easytier-gui.desktop"
+           "share/applications/easytier-gui.desktop")
+          ("usr/share/icons/hicolor" "share/icons/hicolor"))
+      #:patchelf-plan
+      #~'(("bin/easytier-gui"
+           "cairo" "dbus" "fontconfig-minimal" "gcc:lib" "gdk-pixbuf"
+           "glib" "glibc" "gtk+" "libappindicator" "libsoup" "wayland"
+           "webkitgtk-for-gtk3"))
+      ;; 手写 wrapper 而不是 #:wrap-plan：GUI 在 uid!=0 时用 pkexec 重新拉起
+      ;; 自己，而 pkexec 只保留 DISPLAY/XAUTHORITY/HOME，wrap-program 注入的
+      ;; XDG_DATA_DIRS / GIO_EXTRA_MODULES / FONTCONFIG_FILE 提权后会丢失
+      ;; （实测：CJK 字体退化成方块、GTK 主题回退到无 schema 的默认值）。这里
+      ;; 由 wrapper 先提权，并把同一组变量经参数带过 pkexec；WAYLAND_DISPLAY
+      ;; 故意不传，提权后统一走 X11/Xwayland（与上游只传 DISPLAY 的行为一致）。
+      #:wrap? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'patchelf 'elevating-wrapper
+            (lambda _
+              (let* ((bin (string-append #$output "/bin"))
+                     (program (string-append bin "/easytier-gui"))
+                     (real (string-append bin "/.easytier-gui-real")))
+                (rename-file program real)
+                (call-with-output-file program
+                  (lambda (port)
+                    (display
+                     (string-append
+                      "#!" #$bash-minimal "/bin/bash\n"
+                      "export XDG_DATA_DIRS=\""
+                      #$(file-append gtk+ "/share")
+                      "${XDG_DATA_DIRS:+:}$XDG_DATA_DIRS\"\n"
+                      "export GIO_EXTRA_MODULES=\""
+                      #$(file-append glib-networking "/lib/gio/modules")
+                      "${GIO_EXTRA_MODULES:+:}$GIO_EXTRA_MODULES\"\n"
+                      "export FONTCONFIG_FILE=\""
+                      #$(file-append fontconfig "/etc/fonts/fonts.conf")
+                      "\"\n"
+                      "if [ \"${UID:-0}\" -ne 0 ]; then\n"
+                      "  if ! command -v pkexec >/dev/null 2>&1; then\n"
+                      "    echo 'easytier-gui: pkexec not found;"
+                      " run it as root, e.g. sudo easytier-gui' >&2\n"
+                      "    exit 1\n"
+                      "  fi\n"
+                      "  self=\"$0\"\n"
+                      "  case \"$self\" in\n"
+                      "    /*) ;;\n"
+                      "    *) self=\"$(cd \"$(dirname \"$self\")\""
+                      " && pwd)/$(basename \"$self\")\" ;;\n"
+                      "  esac\n"
+                      "  environment=()\n"
+                      "  for variable in HOME DISPLAY XAUTHORITY"
+                      " XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS XDG_DATA_DIRS"
+                      " GIO_EXTRA_MODULES FONTCONFIG_FILE; do\n"
+                      "    value=\"${!variable-}\"\n"
+                      "    if [ -n \"$value\" ]; then"
+                      " environment+=(\"$variable=$value\"); fi\n"
+                      "  done\n"
+                      "  exec pkexec --disable-internal-agent \"$self\""
+                      " --easytier-gui-elevated \"${environment[@]}\""
+                      " -- \"$@\"\n"
+                      "fi\n"
+                      "if [ \"${1-}\" = '--easytier-gui-elevated' ]; then\n"
+                      "  shift\n"
+                      "  while [ \"$#\" -gt 0 ] && [ \"$1\" != '--' ]; do\n"
+                      "    export \"$1\"\n"
+                      "    shift\n"
+                      "  done\n"
+                      "  [ \"$#\" -gt 0 ] && shift\n"
+                      "fi\n"
+                      "exec -a \"$0\" \"" #$output "/bin/.easytier-gui-real\" \"$@\"\n")
+                     port)))
+                (chmod program #o755)))))
+      #:desktop-files
+      #~'(("share/applications/easytier-gui.desktop"))))
+    (inputs
+     `(("bash-minimal" ,bash-minimal)
+       ("cairo" ,cairo)
+       ("dbus" ,dbus)
+       ("fontconfig-minimal" ,fontconfig)
+       ("gcc:lib" ,gcc "lib")
+       ("gdk-pixbuf" ,gdk-pixbuf)
+       ("glib" ,glib)
+       ("glib-networking" ,glib-networking)
+       ("glibc" ,glibc)
+       ("gtk+" ,gtk+)
+       ("libappindicator" ,libappindicator)
+       ("libsoup" ,libsoup)
+       ("wayland" ,wayland)
+       ("webkitgtk-for-gtk3" ,webkitgtk-for-gtk3)))
+    (properties `((upstream-name . "easytier-gui")))
+    (supported-systems '("x86_64-linux"))
+    (home-page "https://github.com/EasyTier/EasyTier")
+    (synopsis "Graphical frontend for the EasyTier mesh VPN")
+    (description
+     "EasyTier GUI is the Tauri desktop frontend for EasyTier: it creates and
+edits virtual-network configurations, starts and stops network instances, and
+shows peers, routes and connection state without using the command line.  The
+daemon is built into the application.  This package provides upstream's
+prebuilt Linux release, which runs as root (it re-launches itself through
+@command{pkexec}, so a Polkit authentication agent is needed on desktop
+sessions that do not provide one).")
+    (license license:lgpl3)))
+
 ;;; disktree is a Rust + GPUI (Zed's GPU UI framework) treemap for finding
 ;;; and removing what fills a disk.  Upstream builds from source only: there
 ;;; is no source package here because its workspace pins rust-version 1.97

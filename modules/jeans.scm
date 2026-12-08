@@ -41,6 +41,7 @@
                   (jeans home services tools)
                   (jeans services android)
                   (jeans services hardware)
+                  (jeans services networking)
                   (jeans services nix-ld)
                   (jeans services tools)))
 

@@ -294,6 +294,8 @@
 | `cargo-hua`                | Cargo fork with one shared, self-limiting build directory        |
 | `cc-switch-bin`            | All-in-One assistant for Claude Code, Codex & Gemini CLI         |
 | `disktree-bin`             | Treemap for finding and removing what fills your disk            |
+| `easytier-bin`             | Decentralized mesh VPN with a P2P virtual network                |
+| `easytier-gui-bin`         | Graphical frontend for the EasyTier mesh VPN                     |
 | `gh`                       | GitHub command-line tool                                         |
 | `git-credential-keepassxc` | Use KeePassXC as a command-line credential store                 |
 | `logisim-evolution-bin`    | Digital logic design tool and simulator                          |
