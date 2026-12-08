@@ -328,7 +328,7 @@ for Linux x86_64, containing the JavaFX runtime libraries
 (define-public jdtls-bin
   (package
     (name "jdtls-bin")
-    (version "1.63.0")
+    (version "1.64.0")
     (source
      (origin
        (method curl-url-fetch)
@@ -337,9 +337,9 @@ for Linux x86_64, containing the JavaFX runtime libraries
              version
              "/jdt-language-server-"
              version
-             "-202610191322.tar.gz"))
+             "-202612071418.tar.gz"))
        (sha256
-        (base32 "1i5x3388kg9c2n5p9rwbrxhdy2bxgicabd2gyqn4djycnghapwmi"))))
+        (base32 "1zgnppggbbxqibclpq0rv84fvwvvy2yfizbbcxrnhrwwck2cn89n"))))
     (build-system binary-build-system)
     (arguments
      (list

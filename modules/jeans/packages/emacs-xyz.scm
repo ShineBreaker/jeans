@@ -617,7 +617,7 @@ of Emacs Lisp projects.  This package provides the prebuilt binary release.")
 (define-public neomacs-bin
   (package
     (name "neomacs-bin")
-    (version "0.0.21")
+    (version "0.0.22")
     (source
      (origin
        (method url-fetch)
@@ -625,7 +625,7 @@ of Emacs Lisp projects.  This package provides the prebuilt binary release.")
              "https://github.com/eval-exec/neomacs/releases/download/"
              "v" version "/neomacs_" version "_amd64.deb"))
        (sha256
-        (base32 "0439ig0q5phcwgbr8fr7zx8pm7vklds1kfmxr13haj2kzbmi97kn"))))
+        (base32 "1i3xyaqqp90b3l2k2v9w3ngxl0d6jxac8c15xmzvqf4mwz94mq3p"))))
     (build-system gnu-build-system)
     (arguments
      (list

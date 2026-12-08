@@ -414,7 +414,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.160")
+    (version "0.1.166")
     (source
      (origin
        (method url-fetch)
@@ -422,7 +422,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "1q2zsmnx84hb2raxjn7h3hm0z5m2w2jljsk1vfrpz8ki07dkp5k0"))))
+        (base32 "0xr6nhrz2awqckyj89x8da5l6v7lwpnwwbv1cisijm5zpm1jiwzj"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -660,7 +660,7 @@ package installs the upstream prebuilt Linux binary.")
             ("FORCE_AUTOUPDATE_PLUGINS" . "1")))))
     (package
      (name "claude-code")
-     (version "2.1.337")
+     (version "2.1.339")
      (source
       (origin
         (method url-fetch)
@@ -668,7 +668,7 @@ package installs the upstream prebuilt Linux binary.")
               "https://github.com/anthropics/claude-code/releases/download/"
               "v" version "/claude-linux-x64.tar.gz"))
         (sha256
-         (base32 "0y6rkdmxmmlkcq4jgkv3szazc2g2giafwwzm5ayf7ip37rfbraws"))))
+         (base32 "1avcjad34wyfq314nh89vs4smswb24559xrwvwylwmaficj4lfa9"))))
      (build-system binary-build-system)
      (arguments
       (list
@@ -1262,7 +1262,7 @@ release.")
 (define-public minimax-code-bin
   (package
     (name "minimax-code-bin")
-    (version "0.7.2")
+    (version "0.8.5")
     (source
      (origin
        (method url-fetch)
@@ -1270,7 +1270,7 @@ release.")
              "https://github.com/MiniMax-AI/minimax-code/releases/download/"
              "v" version "/minimax-code-" version ".tar.gz"))
        (sha256
-        (base32 "1r7lf7gabj74bnzqnncas3j2h56y6n4792rgnsx6qa25d5lmn1da"))))
+        (base32 "0ksfb6lcn3xjy809avh8s4ibyqfgf29nyai7qq23byrvjw4lyw6k"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1470,7 +1470,7 @@ coding experience with context awareness.")
 (define-public paseo-bin
   (package
     (name "paseo-bin")
-    (version "0.19.2")
+    (version "0.20.1")
     (source
      (origin
        (method url-fetch)
@@ -1478,7 +1478,7 @@ coding experience with context awareness.")
              "https://github.com/getpaseo/paseo/releases/download/"
              "v" version "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "1p9a9dznvya295fzamgghnyiy8qd5kvld1vlhpljnxql550swqi8"))))
+        (base32 "0cbn5v5c6rrg4yzsh4r4paznxlxmmfs3cd0dhlziciv54bg9jpcl"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -1849,7 +1849,7 @@ configure.  This package provides the prebuilt desktop release.")
 (define-public zcode
   (package
     (name "zcode")
-    (version "4.1.2")
+    (version "4.2.0")
     (source
      (origin
        (method url-fetch)
@@ -1857,7 +1857,7 @@ configure.  This package provides the prebuilt desktop release.")
              "https://cdn-zcode.z.ai/zcode/electron/releases/"
              version "/linux-x64/ZCode-" version "-linux-x64.deb"))
        (sha256
-        (base32 "0d4zbk2wkrb0kabyyghf47ym3zgh2baqzrmkfa9wm1za4s6vv6b4"))))
+        (base32 "1njqsxk70m34zfi111kqvxdyxcg9y2h4jz52i2hf6pj6mfsmi73q"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2096,7 +2096,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.99")
+    (version "5.1.101")
     (source
      (origin
        (method url-fetch)
@@ -2104,8 +2104,7 @@ release and needs the @code{nix-ld} system service to run.")
              "https://github.com/code-yeongyu/oh-my-openagent/releases/download/"
              "v" version "/omo-linux-x64"))
        (sha256
-        (base32
-         "0v3m96iyh9m9f5djrfgbjw1822w99yx1mbipwsy8pgi32ll7b42p"))))
+        (base32 "0b56zi5q19n9wh6cnz73x7w0zrsnm0cr54zk9d9npjh6yk1jljd3"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2145,7 +2144,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.73.1")
+    (version "0.73.3")
     (source
      (origin
        (method url-fetch)
@@ -2154,7 +2153,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "09gr65pcaaqkbrl0a27ghd58gx6f67nssqndyxms1n8r4ya55gmh"))))
+        (base32 "0afb426lpmnj77fsdm2kldm1zsrbhb0dgfq9srgd8lnbkrmkvcp0"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2276,7 +2275,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.5776")
+    (version "0.1.5916")
     (source
      (origin
        (method url-fetch)
@@ -2284,7 +2283,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "0nh53hvj6nzk96rpdmrwlwzygm3g3w21ba4jvdphzz6mb0dnpm2a"))))
+        (base32 "1y06qmnlbddpfzqcwq9lqhzl46bagkg123xf67jjw1ijsxrqqpkn"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2688,7 +2687,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.0.29")
+    (version "1.0.36")
     (source
      (origin
        (method url-fetch)
@@ -2696,7 +2695,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "0ql9s2qa57yjlbz133j1xm02h93x6lp8kgbwmpa8l8h2prrgxysx"))))
+        (base32 "1y2briri5w75hg78qycf1lm7kjsbjbcvzj3l6j9nd4bmqv452x00"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2800,7 +2799,7 @@ required for the hosted features.")
 (define-public deepseek-harness-desktop-bin
   (package
     (name "deepseek-harness-desktop-bin")
-    (version "0.34.2")
+    (version "0.35.2")
     (source
      (origin
        (method url-fetch)
@@ -2812,7 +2811,7 @@ required for the hosted features.")
              ;; bordeaux / ci 兜底再 Disarchive，全部 404 后才报失败。
              version ".deb"))
        (sha256
-        (base32 "0y6rwg7rgrxs3aixhvbnzz7a0nvcqyg81sx28764b2n1aiazn0nr"))))
+        (base32 "0nih02r0vfv0j1w7srh0rhir68lfrcys9a2azhd8ds4x6kdhpd6z"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -3038,7 +3037,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.1.1-rc.10")
+    (version "0.1.1-rc.11")
     (source
      (origin
        (method url-fetch)
@@ -3046,7 +3045,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "1fdgzb8j07dyc9411srz1i0ca812m1k8bx2d3q20nlx0f775ndbd"))))
+        (base32 "1qh5qv401wv247p91y6cfhzzr8dy131cl6bzjpsfj7kdri1qaf8v"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3226,7 +3225,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.291")
+    (version "1.4.296")
     (source
      (origin
        (method url-fetch)
@@ -3234,7 +3233,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "13lmvf9m952k72m2a3gkz6w6r9xhf2cr4bzz3zfih0ackl6cq24i"))))
+        (base32 "04v8sfxi0jzx6qkp22kikplnp4js8jxwdcch7j28x73zxsi10062"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))

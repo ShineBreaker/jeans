@@ -65,7 +65,7 @@
 (define-public iterm2-color-schemes
   (package
     (name "iterm2-color-schemes")
-    (version "20261204-190047-9ad0646")
+    (version "20261207-150629-efd3818")
     (source
      (origin
        (method git-fetch)
@@ -74,7 +74,7 @@
               (commit (string-append "release-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0s7020ib8w6z73lvfgq1zmnfg73xa8pcmap49nrww10avbvn9gbf"))))
+        (base32 "14bv5c4vdnjrn24rvawgysf8f07pwhikws20kwni6lqqc8kdpss6"))))
     (build-system copy-build-system)
     (arguments
      (list
