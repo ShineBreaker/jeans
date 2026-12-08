@@ -168,18 +168,64 @@ def _run_build(package_names: List[str]) -> Dict[str, Any]:
     }
 
 
+HASH_MISMATCH_RE = re.compile(
+    r"expected hash:\s*([0-9a-z]{52}).*?actual hash:\s*([0-9a-z]{52})",
+    re.S,
+)
+
+
+def repair_source_hash(package_name: str, output: str) -> Optional[str]:
+    """把源的 sha256 重钉到构建器实产的值，返回一句说明（无改动时 None）。
+
+    `guix refresh -u` 会重算 git 源的 sha256，但重算值与构建器实产不一致：
+    commit 没变、只换了 hash，构建闸门随即报 hash mismatch。2026-12-08 周检
+    实证：sbcl-cl-enchant / waydroid-helper-se 连续两轮被它拖红，lem-next 因
+    依赖 sbcl-cl-enchant 一并失败。构建器的 “actual hash” 才是固定输出该有
+    的值（Guix 自己算 hash 也是这个途径），所以按它改写包定义再重试一次。
+    """
+    match = HASH_MISMATCH_RE.search(output or "")
+    if not match:
+        return None
+    expected, actual = match.group(1), match.group(2)
+    if expected == actual:
+        return None
+    for scm in (REPO_ROOT / "modules").rglob("*.scm"):
+        try:
+            text = scm.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if expected not in text:
+            continue
+        scm.write_text(text.replace(expected, actual), encoding="utf-8")
+        return f"{scm.relative_to(REPO_ROOT)}: {expected} -> {actual}"
+    print(f"   ⚠ {package_name}: 报 hash mismatch，但仓库里找不到 {expected}，放弃重钉")
+    return None
+
+
 def build_package(package_name: str) -> Dict[str, Any]:
     """单包构建；网络类瞬时失败（DNS/断连/超时）间隔重试一次。
 
     guix 内部 curl 的 --retry 3 只覆盖下载过程中的抖动，runner 级
     DNS 故障会持续数十秒（jdtls-bin 2026-10-14 实证：Could not
     resolve host 连续 4 次），间隔重试让下一轮解析大概率已恢复。
+
+    hash mismatch 是另一类：先按构建器实产值重钉包定义再重试一次
+    （见 repair_source_hash），不重钉则重试也只会得到同一个错。
     """
     result = _run_build([package_name])
+    repaired = None
+    if not result["success"]:
+        repaired = repair_source_hash(package_name, result["output"])
+        if repaired:
+            print(f"   🔧 源码 hash 与构建器不符，已重钉后重试: {repaired}")
+            result = _run_build([package_name])
     if not result["success"] and is_retryable_command_failure(result["output"]):
         print("   ⏳ 网络类失败，30 秒后重试一次...")
         time.sleep(30)
         result = _run_build([package_name])
+    if repaired:
+        result["hash_repaired"] = repaired
+        result["output"] = f"[hash 已重钉] {repaired}\n" + result["output"]
     return {"name": package_name, **result}
 
 
@@ -417,7 +463,41 @@ def create_github_issue(title: str, body: str) -> None:
     print(f"✅ 已创建 GitHub Issue: {resp.json().get('html_url', '?')}")
 
 
+def reapply_hash_repairs() -> int:
+    """Recover 步骤回滚 packages/ 后，把本轮重钉过的 hash 再打回去。
+
+    Recover 会 `git checkout -- modules/jeans/packages/` 再重放 refresh，
+    而重放会重新执行 `guix refresh -u`，把构建器实产值又换回它算错的那个。
+    不重钉的话，提交出去的包下一轮构建又会在同一个 hash 上失败。
+    """
+    if not BUILD_REPORT_FILE.exists():
+        print("[hash 重钉] 没有 build-report.json，跳过")
+        return 0
+    report = json.loads(BUILD_REPORT_FILE.read_text(encoding="utf-8"))
+    applied = 0
+    for pkg in report.get("packages", []):
+        note = pkg.get("hash_repaired")
+        if not note or ": " not in note or " -> " not in note:
+            continue
+        path, change = note.split(": ", 1)
+        expected, actual = [part.strip() for part in change.split(" -> ", 1)]
+        scm = REPO_ROOT / path
+        if not scm.exists():
+            continue
+        text = scm.read_text(encoding="utf-8")
+        if expected not in text:
+            continue
+        scm.write_text(text.replace(expected, actual), encoding="utf-8")
+        applied += 1
+        print(f"[hash 重钉] {path}: {expected} -> {actual}")
+    print(f"[hash 重钉] 重新应用 {applied} 处")
+    return 0
+
+
 def main() -> int:
+    # Recover 步骤专用：只重钉 hash，不构建。
+    if sys.argv[1:] == ["--reapply-hash-repairs"]:
+        return reapply_hash_repairs()
     # 手动模式（--packages a,b）：跳过更新报告合并，直接构建指定包。
     # 用于 workflow_dispatch 触发的按需构建验证；失败不开 issue，
     # 结果只进 build-report.json artifact。

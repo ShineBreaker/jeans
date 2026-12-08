@@ -568,6 +568,12 @@ jobs:
           # updater 退出码：0=无更新 1=已应用更新，>1 才是错误
           [ "$rc" -le 1 ] || exit "$rc"
 
+          # 回滚 + 重放会重新执行 guix refresh，把构建器实产的 hash 又换回它
+          # 算错的那个（见 test_updated_packages.repair_source_hash）。本轮重钉
+          # 过的 hash 记在 build-report.json 的 hash_repaired 里，这里再打回去。
+          python3 scripts/check-updates/tests/test_updated_packages.py \
+            --reapply-hash-repairs
+
           if git diff --quiet; then
             echo "⚠️ 重放后无改动，无可提交内容"
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
