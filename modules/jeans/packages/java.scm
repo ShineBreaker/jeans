@@ -306,6 +306,9 @@ for Linux x86_64, containing the JavaFX runtime libraries
             (use-modules (guix build utils))
             (invoke (string-append #$curl "/bin/curl")
                     "--fail" "--location" "--retry" "3" "--retry-delay" "2"
+                    ;;  daemon 环境里的 127.0.0.1 proxy 在构建 chroot 内不可达，
+                    ;;  曾让本 fetcher 连续 3 次 135s 超时（issue #115）。
+                    "--noproxy" "*"
                     "--output" #$output
                     "--cacert"
                     (string-append #$ca-bundle
@@ -316,9 +319,9 @@ for Linux x86_64, containing the JavaFX runtime libraries
       #:hash-algo hash-algo
       #:hash hash
       #:local-build? #t
-      ;; 与内置 url-fetch 对齐：允许代理与 locale 设置进入构建环境。
-      #:leaked-env-vars '("http_proxy" "https_proxy" "no_proxy"
-                          "LC_ALL" "LC_MESSAGES" "LANG"))))
+      ;; curl 已用 --noproxy 忽略代理；只泄漏 locale，避免相对 chroot
+      ;; 无意义的 127.0.0.1 proxy 变量继续干扰构建。
+      #:leaked-env-vars '("LC_ALL" "LC_MESSAGES" "LANG"))))
 
 ;;; jdtls: Eclipse JDT Language Server 预编译发行包（Java，无 ELF）。
 ;;; 已迁移到 binary-build-system：chmod/symlink 小 phase；无 ELF 故
