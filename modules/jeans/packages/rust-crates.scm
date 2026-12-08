@@ -12963,6 +12963,39 @@
                 "1b2885zgfabfsn9i8xs9fh9j3l18w85h6wfk6kfxjxnpjn4r2xma"))
 
 
+(define rust-dom-query-0.30.0
+  (crate-source "dom_query" "0.30.0"
+                "0xfjjsff6lpy8lhqz9n5rknx94ralv9w4rssakjqi2qs59vlynxk"))
+
+(define rust-jiff-1.1.0
+  (crate-source "jiff" "1.1.0"
+                "14pgfai2p12lyljg2dy0ylp9b84wnxw3laqf2qk3jvg1si5x97ip"))
+
+(define rust-jiff-core-1.1.0
+  (crate-source "jiff-core" "1.1.0"
+                "0ycb0fy6qr6j8yfkbahkfiiv6v7dfs3cvbqlwsp5ix5l2k1nzx0d"))
+
+(define rust-jiff-static-1.1.0
+  (crate-source "jiff-static" "1.1.0"
+                "1wy185brcq17zs1764ha6db0v1g1ivpb101wbf2vbvyk972jkdr7"))
+
+(define rust-rmcp-3.12.1
+  (crate-source "rmcp" "3.12.1"
+                "0bgwcmc8cxya5lmibg07kc0j3c7nm9xi3n0khqkd2zy6fqg88nnd"))
+
+(define rust-rmcp-macros-3.12.1
+  (crate-source "rmcp-macros" "3.12.1"
+                "197zdjpixpvrnfqkpjcwanv49b5h07pn1757skf2k0m185sil2vp"))
+
+(define rust-serde-json-1.0.157
+  (crate-source "serde_json" "1.0.157"
+                "1k5rgrb1glikgq6gqn0lb9zgmj6v6gc1wp5px74xyn2bhpbhgg6y"))
+
+(define rust-wry-0.57.4
+  (crate-source "wry" "0.57.4"
+                "01f78krk6jz99smzssn1xskyz6b83q9qwnfvdj5dsqkl005xqyrc"))
+
+
 (define ssss-separator 'end-of-crates)
 
 ;;;
@@ -13727,8 +13760,8 @@
                                                 rust-chacha20-0.10.2
                                                 rust-chrono-0.4.45
                                                 rust-cipher-0.5.2
-                                                rust-clap-4.6.9
-                                                rust-clap-builder-4.6.7
+                                                rust-clap-4.6.10
+                                                rust-clap-builder-4.6.10
                                                 rust-clap-derive-4.6.9
                                                 rust-clap-lex-1.1.0
                                                 rust-cmov-0.5.4
@@ -13785,7 +13818,7 @@
                                                 rust-dlopen2-0.8.2
                                                 rust-dlopen2-derive-0.4.3
                                                 rust-document-features-0.2.12
-                                                rust-dom-query-0.29.0
+                                                rust-dom-query-0.30.0
                                                 rust-dpi-0.1.2
                                                 rust-dtoa-1.0.11
                                                 rust-dtoa-short-0.3.5
@@ -13894,6 +13927,9 @@
                                                 rust-itoa-1.0.18
                                                 rust-javascriptcore-rs-1.1.2
                                                 rust-javascriptcore-rs-sys-1.1.1
+                                                rust-jiff-1.1.0
+                                                rust-jiff-core-1.1.0
+                                                rust-jiff-static-1.1.0
                                                 rust-jni-0.21.1
                                                 rust-jni-sys-0.3.1
                                                 rust-jni-sys-0.4.1
@@ -13993,13 +14029,14 @@
                                                 rust-phf-macros-0.14.0
                                                 rust-phf-shared-0.11.3
                                                 rust-phf-shared-0.14.0
-                                                rust-pin-project-lite-0.2.17
+                                                rust-pin-project-lite-0.2.19
                                                 rust-piper-0.2.5
                                                 rust-pkg-config-0.3.33
                                                 rust-png-0.18.1
                                                 rust-polling-3.11.0
                                                 rust-polyval-0.7.3
                                                 rust-portable-atomic-1.13.1
+                                                rust-portable-atomic-util-0.2.8
                                                 rust-potential-utf-0.1.5
                                                 rust-powerfmt-0.2.0
                                                 rust-ppv-lite86-0.2.21
@@ -14044,8 +14081,8 @@
                                                 rust-regex-syntax-0.8.10
                                                 rust-reqwest-0.12.28
                                                 rust-ring-0.17.14
-                                                rust-rmcp-3.11.0
-                                                rust-rmcp-macros-3.11.0
+                                                rust-rmcp-3.12.1
+                                                rust-rmcp-macros-3.12.1
                                                 rust-rusqlite-0.43.0
                                                 rust-rustc-hash-2.1.2
                                                 rust-rustc-version-0.4.1
@@ -14069,7 +14106,7 @@
                                                 rust-serde-core-1.0.229
                                                 rust-serde-derive-1.0.229
                                                 rust-serde-derive-internals-0.30.0
-                                                rust-serde-json-1.0.154
+                                                rust-serde-json-1.0.157
                                                 rust-serde-repr-0.1.21
                                                 rust-serde-spanned-0.6.9
                                                 rust-serde-spanned-1.1.1
@@ -14230,7 +14267,7 @@
                                                 rust-winnow-1.0.4
                                                 rust-wit-bindgen-0.46.0
                                                 rust-writeable-0.6.3
-                                                rust-wry-0.57.3
+                                                rust-wry-0.57.4
                                                 rust-x11-2.21.0
                                                 rust-x11-dl-2.21.0
                                                 rust-x11rb-0.13.2

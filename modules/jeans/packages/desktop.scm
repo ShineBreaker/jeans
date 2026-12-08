@@ -178,7 +178,7 @@ release.")
 (define-public ai-usagebar
   (package
     (name "ai-usagebar")
-    (version "1.57.2")
+    (version "1.58.0")
     (source
      (origin
        (method git-fetch)
@@ -187,7 +187,7 @@ release.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "17a8j55pb8ajxw6znmhfv944djhnpzw7cm0ykz1b5xfrgxqy73i4"))))
+        (base32 "18spaj678cvf05w2fcc3a3a6k7c4icbjan3z2rmk2rz1d839ad0c"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
