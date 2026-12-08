@@ -55,6 +55,7 @@
   #:use-module (gnu packages instrumentation)
   #:use-module (gnu packages libevent)
   #:use-module (gnu packages libffi)
+  #:use-module (gnu packages libusb)
   #:use-module (gnu packages linphone)
   #:use-module (gnu packages lua)
   #:use-module (gnu packages linux)
@@ -65,6 +66,7 @@
   #:use-module (gnu packages python)
   #:use-module (gnu packages pulseaudio)
   #:use-module (gnu packages sdl)
+  #:use-module (gnu packages security-token)
   #:use-module (gnu packages stb)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages video)
@@ -73,6 +75,7 @@
   #:use-module (gnu packages window-management)
   #:use-module (gnu packages webkit)
   #:use-module (gnu packages xdisorg)
+  #:use-module (gnu packages xml)
   #:use-module (gnu packages xorg)
   #:use-module (guix build utils)
   #:use-module (guix build-system cargo)
@@ -1777,18 +1780,31 @@ with FSR/NIS, limits the frame rate and can drive HDR output.")
                               (string-append pkg "/lib/girepository-1.0"))
                             (list #$gobject-introspection #$glib #$gtk
                                   #$gdk-pixbuf #$pango #$graphene #$harfbuzz)))
-                 ;; 宿主 native 跑时 Proton/Wine 子进程按裸 soname 加载这些库：
-                 ;; vulkan-loader（Proton 的 import vulkan）、freetype（Wine 字体），
-                 ;; 以及 winex11.so 依赖的 X11 客户端库、dbus/fontconfig。
-                 ;; 少了 X11 这一组时 wegame.exe 起得来但 winex11.so 加载失败，
-                 ;; 客户端卡在 12 个进程、niri 里没有窗口。
+                 ;; 宿主 native 跑（steam_runtime: false）时 Proton/Wine 子进程按裸
+                 ;; soname 加载这些库：除 vulkan-loader/freetype/X11/dbus/fontconfig
+                 ;; 外，实测 WE-Proton 的 x86_64-unix 与内置 FFmpeg/xkbregistry 还需要
+                 ;; gnutls（Schannel/Authenticode 验签，缺了报 libgnutls/bcrypt/secur32
+                 ;; 错误）、gcc:lib（ntdll/lsteamclient 等 49+ .so）、音视频与硬件库
+                 ;; （alsa/pulse/pipewire/eudev/libusb/libdrm/mesa/libva/libvdpau/dav1d/
+                 ;; zlib/bzip2/xz）、Wayland（wayland/libxml2）以及 kerberos/pcsc-lite。
+                 ;; 注：上游默认 steam_runtime=true 需要 FHS /usr/bin/true 与 ld.so.cache，
+                 ;; Guix 宿主机上需关掉 steam_runtime 走本 native 路径。
                  (list "LD_LIBRARY_PATH" ":" 'prefix
                        (map (lambda (pkg) (string-append pkg "/lib"))
                             (list #$vulkan-loader #$freetype
                                   #$libx11 #$libxcomposite #$libxcursor
                                   #$libxext #$libxfixes #$libxinerama
                                   #$libxi #$libxrandr #$libxrender
-                                  #$libxxf86vm #$dbus #$fontconfig)))
+                                  #$libxxf86vm #$dbus #$fontconfig
+                                  #$gnutls
+                                  (ungexp gcc "lib")
+                                  #$glib #$mesa #$libdrm
+                                  #$wayland #$libxml2
+                                  #$alsa-lib #$pulseaudio #$pipewire
+                                  #$eudev #$libusb
+                                  #$zlib #$bzip2 #$xz #$dav1d
+                                  #$libva #$libvdpau
+                                  #$mit-krb5 #$pcsc-lite)))
                  ;; GTK4 的模块目录（print backend 等）。
                  (list "GUIX_GTK4_PATH" ":" 'prefix
                        (list (string-append #$gtk "/lib/gtk-4.0")))
@@ -1821,7 +1837,10 @@ with FSR/NIS, limits the frame rate and can drive HDR output.")
                                                        "/bin"))
                                       '("glib:bin" "xdg-utils"))
                                  ":"))
-                     (path-suffix "${PATH:+:$PATH}"))
+                     (path-suffix "${PATH:+:$PATH}")
+                     (xkb-root (string-append (assoc-ref inputs
+                                                         "xkeyboard-config")
+                                              "/share/X11/xkb")))
                 (mkdir-p (dirname launcher))
                 (call-with-output-file launcher
                   (lambda (port)
@@ -1829,6 +1848,11 @@ with FSR/NIS, limits the frame rate and can drive HDR output.")
                             (assoc-ref inputs "bash-minimal"))
                     (format port "export PATH=\"~a~a\"~%"
                             tool-path path-suffix)
+                    ;; WE-Proton 内置 libxkbcommon 硬编码 /usr/share/X11/xkb，
+                    ;; Wayland 模式下未设 XKB_CONFIG_ROOT 会报 keymap 加载失败。
+                    (format port
+                            "export XKB_CONFIG_ROOT=\"${XKB_CONFIG_ROOT:-~a}\"~%"
+                            xkb-root)
                     (format port "exec ~a/bin/python3 ~a \"$@\"~%"
                             (assoc-ref inputs "python") script)))
                 (chmod launcher #o555)))))))
@@ -1850,8 +1874,7 @@ with FSR/NIS, limits the frame rate and can drive HDR output.")
        ("adwaita-icon-theme" ,adwaita-icon-theme)
        ("gsettings-desktop-schemas" ,gsettings-desktop-schemas)
        ;; 宿主 native 运行时 Proton/Wine 子进程按裸 soname 加载这些库；
-       ;; 只有 vulkan/freetype 时 wegame.exe 起得来但 winex11.so 加载失败、
-       ;; niri 里没有窗口，必须把 X11 客户端库等一并提供。
+       ;; 覆盖 X11/Wayland 显示、gnutls 加密验签、音频、控制器与 winedmo 音视频解码。
        ("vulkan-loader" ,vulkan-loader)
        ("freetype" ,freetype)
        ("libx11" ,libx11)
@@ -1865,7 +1888,27 @@ with FSR/NIS, limits the frame rate and can drive HDR output.")
        ("libxrender" ,libxrender)
        ("libxxf86vm" ,libxxf86vm)
        ("dbus" ,dbus)
-       ("fontconfig" ,fontconfig)
+       ("fontconfig-minimal" ,fontconfig)
+       ("gnutls" ,gnutls)
+       ("gcc:lib" ,gcc "lib")
+       ("mesa" ,mesa)
+       ("libdrm" ,libdrm)
+       ("wayland" ,wayland)
+       ("xkeyboard-config" ,xkeyboard-config)
+       ("libxml2" ,libxml2)
+       ("alsa-lib" ,alsa-lib)
+       ("pulseaudio" ,pulseaudio)
+       ("pipewire" ,pipewire)
+       ("eudev" ,eudev)
+       ("libusb" ,libusb)
+       ("zlib" ,zlib)
+       ("bzip2" ,bzip2)
+       ("xz" ,xz)
+       ("dav1d" ,dav1d)
+       ("libva" ,libva)
+       ("libvdpau" ,libvdpau)
+       ("mit-krb5" ,mit-krb5)
+       ("pcsc-lite" ,pcsc-lite)
        ;; 运行时要用 gsettings（深色主题探测），同为 lint 误报。
        ("glib:bin" ,glib "bin")
        ("xdg-utils" ,xdg-utils)))
