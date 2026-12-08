@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 BrokenShine <xchai404@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-only
 """merge_crate_inputs git-dependency parsing regression test.
 
 bug 实证（2026-12-06，issue #113）：helix-steel 的 steel 依赖从
@@ -9,7 +11,7 @@ bug 实证（2026-12-06，issue #113）：helix-steel 的 steel 依赖从
 import subprocess, sys, tempfile
 from pathlib import Path
 
-HERE = Path('/home/brokenshine/Projects/dotfiles/guix/jeans/scripts/check-updates')
+HERE = Path(__file__).resolve().parent.parent
 IMPORT = '''(define rust-foo-1.0.0
   (crate-source "foo" "1.0.0"
                 "0123456789abcdefghijklmnopqrstuv"))

@@ -16,6 +16,26 @@ set -u
 
 cd "$(dirname "$0")"
 
+# 预检：脚本与测试里不得写死开发机的绝对路径。
+# 2026-12-06 的 test_merge_crate_git.py 把脚本目录写成
+# /home/<user>/Projects/dotfiles/guix/jeans/scripts/check-updates，本地
+# 跑全绿，CI 上只有它挂——两条流水线因此连红两天（12-06、12-07），
+# 更新一个包都没跑成。这类路径在 runner 上必然不存在，只可能是笔误，
+# 所以直接拦在测试之前。
+# 判据是开发机 checkout 才有的目录名；/home/x/modules/... 这类
+# guix refresh 输出夹子不受影响。本文件自身含这些字面量，排除。
+if command -v git >/dev/null 2>&1 && top=$(git rev-parse --show-toplevel 2>/dev/null); then
+    lint_hits=$(git -C "$top" grep -n -I -E \
+        '(/home/[A-Za-z0-9._-]+/(Projects|Config|\.config|\.local)|~/Projects)' \
+        -- 'scripts/*.py' 'scripts/*.sh' '.github/*.yml' \
+        ':!scripts/check-updates/run_unit_tests.sh' 2>/dev/null || true)
+    if [ -n "$lint_hits" ]; then
+        echo "❌ 脚本里出现写死的开发机绝对路径（CI 上不存在）："
+        echo "$lint_hits"
+        exit 1
+    fi
+fi
+
 TMPDIR_TESTS=$(mktemp -d)
 trap 'rm -rf "$TMPDIR_TESTS"' EXIT
 
