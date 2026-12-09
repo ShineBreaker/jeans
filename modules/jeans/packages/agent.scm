@@ -3641,3 +3641,288 @@ vendor's prebuilt x86_64 Linux binary; do not run @command{agy install},
 which would write this store path into your shell profile.")
     (license (license:nonfree "https://antigravity.google/terms"))
     (supported-systems '("x86_64-linux"))))
+
+;;; Hermes Agent（Nous Research）：Electron 桌面端 + 捆绑 agent 运行时的
+;;; AppImage（上游资产名 "HermesBundled"）。源码 MIT（LICENSE 里另有一段
+;;; fork 说明：不得复用 Nous 的 Google OAuth client），本通道分发的是预编译
+;;; 产物 → -bin。
+;;;
+;;; 版本信号。上游只在自家 R2 桶（hermes-assets.nousresearch.com）发产物，
+;;; GitHub release 不带任何资产。stable 通道的 electron-builder 清单
+;;;   https://hermes-assets.nousresearch.com/releases/linux/stable/stable-linux.yml
+;;; 给出 version 与 files[0].url，而 url 里的目录名是**提升该版本的 rc 候选
+;;; tag**（1.0.0 → releases/tag/rc.3-v1.0.0/），与 version 无关、不可由
+;;; version 重建。故 URI 里把该 tag 写成字面量，由
+;;; scripts/check-updates/handlers/hermes_agent_bin.py 按清单整体改写
+;;; （version + 归档 tag + hash），清单自带的 sha512/size 可交叉校验。
+;;;
+;;; 解包用 unsquashfs，不用基座的 'appimage-7z。该包的 agent-payload 里有
+;;; 32 701 个内部相对符号链接（venv/bin 入口、npm .bin、pm-runtime/bin/python
+;;; → ../../tools/...），7-Zip 26.04 以 "Dangerous link path was ignored"
+;;; 丢掉其中 31 899 个，解出的树缺 python 解释器入口，不能用；unsquashfs
+;;; 原样保留。AppImage 的 squashfs 段偏移由 "hsqs" 魔数扫描 + 超级块字段
+;;; 校验得到（ELF runtime 内也会偶然命中该魔数，1.0.0 实测 194183 处）。
+;;;
+;;; 布局。AppImage 根即 electron-builder 的 AppDir：主程序 "Hermes Agent"、
+;;; resources/{app.asar,app.asar.unpacked,agent-payload}、locales、usr/。
+;;; 全部装进 lib/hermes-agent/，资源根与可执行文件同目录，于是
+;;; process.resourcesPath 默认就对（上游 Nix 包要改的道理在这是白送的）。
+;;; bin/hermes-desktop 指向主程序（wrap-electron 的三件套 + SSL_CERT_DIR）。
+;;; 捆绑 agent 的三个 CLI 入口按上游 launchers 原样提供：bin/hermes
+;;; （hermes_cli.main，日常 CLI/TUI）、bin/hermes-agent（agent.legacy_cli，
+;;; 老命令行前端）、bin/hermes-acp（acp_adapter.entry，Zed 等编辑器走 ACP 时
+;;; 调它）。它们与上游 AppImage 首启后写进 ~/.local/bin 的 shim 是同一批
+;;; 入口——区别是那些 shim 直接指向 store 路径、GC 掉旧版本即失效，包内的
+;;; bin/ 三个跟着 profile 走。
+;;;
+;;; 只读 store。payload 本身就是按 sealed 树设计的：pm/paths.py 的
+;;; writable_store_root() 发现 tools/ 旁有 manifest.json 就把 PM 安装重定向到
+;;; ~/.hermes/tools，下载 partials 落在 ~/.hermes/cache；CLI 把字节码写进
+;;; PYTHONPYCACHEPREFIX（~/.cache/hermes-pycache）。导入版 AppImage 本来
+;;; 就是 "runs the payload in place"，不会往 XDG_DATA_HOME 复制一份。
+;;;
+;;; 应用内更新默认关闭。install-stamp.json 的 updateMechanism 改成 external
+;;; ——上游自己的「包管理器拥有更新」值（steward.py 的 UPDATE_MECHANISMS）：
+;;; desktop 侧 resolveUpdaterMechanism 因此返回 external（无 in-app updater、
+;;; 不预下载），CLI 侧 source_check 跳过联网版本检查、`hermes update` 走
+;;; steward 拒绝分支。注意该 stamp 在打 bundle 时被 esbuild 定义成常量，
+;;; 只改 install-stamp.json 不生效，还要替 resources/app.asar.unpacked/dist/
+;;; 下 electron-chunk-*.mjs 里的 updateMechanism:"electron-updater" 字面量；
+;;; 基座的 disable-electron-updater 另外删掉 app-update.yml（那张清单只指向
+;;; R2 feed，留着等于留一条可用的更新通道）。用户侧还可把
+;;; ~/.hermes/config.yaml 的 updates.check 设成 false 关掉 `--version` 的
+;;; 版本检查——那是用户配置，本包不代改。
+;;; 文案瑕疵：CLI 的 `hermes update` 拒绝语按 stamp 的 distribution 取
+;;; （desktop-app → “Manage updates from within the desktop app”），对 Guix
+;;; 用户读起来不对，但拒绝本身是对的、不会写坏任何东西；改词要动 payload 里的
+;;; Python 源，不值当。
+;;;
+;;; 遥测。cua-driver 的 PostHog 由上游默认关（computer_use.cua_telemetry
+;;; 默认 false）；wrapper 注入通用表 + PHOTON_TELEMETRY（Spectrum 消息插件
+;;; 的私有开关，上游默认不写、按 ~/.hermes/.env 读）。
+;;; CUA_DRIVER_RS_TELEMETRY_ENABLED 故意不进 wrapper：上游按用户配置显式
+;;; 设置该变量，wrapper 的默认值会架空用户打开的 opt-in。
+
+(define-public hermes-agent-bin
+  (package
+    (name "hermes-agent-bin")
+    (version "1.0.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://hermes-assets.nousresearch.com/releases/tag/rc.3-v1.0.0/"
+             "HermesBundled-" version "-linux-x86_64.AppImage"))
+       (sha256
+        (base32 "0kss2ksqnk9ff7gn0vwybzvqfplg6c0ppydxa3fjhidllkcl3r1r"))))
+    (build-system electron-build-system)
+    (arguments
+     (list
+      #:program "hermes-desktop"
+      #:app-dir "lib/hermes-agent"
+      #:application-directory "hermes-agent"
+      ;; 解包在 replace 'unpack 里自己来（unsquashfs），基座不动。
+      #:unpack-method 'none
+      #:install-plan
+      #~'(("extracted/" "lib/hermes-agent/")
+          ("extracted/usr/share/icons/" "share/icons/")
+          ("extracted/com.nousresearch.hermes-bundled.desktop"
+           "share/applications/"))
+      ;; 整个 AppDir 递归过一遍：主程序、libffmpeg/libvulkan 等随包 .so、
+      ;; agent-payload 里的 node/python/ffmpeg/llama.cpp 与 venv 扩展模块。
+      #:patchelf-plan #~'(("lib/hermes-agent"))
+      ;; 上游链接树的 $ORIGIN 依赖由 preserve 保留（python 的 $ORIGIN/../lib、
+      ;; cua-driver 与 wheel 自带库都按它定位）。
+      #:preserve-rpath? #t
+      #:desktop-files
+      #~(list (list "share/applications/com.nousresearch.hermes-bundled.desktop"
+                    "bin/hermes-desktop"))
+      #:modules '((guix build utils)
+                  (ice-9 binary-ports)
+                  (ice-9 popen)
+                  (ice-9 rdelim)
+                  (ice-9 textual-ports)
+                  (rnrs bytevectors)
+                  (srfi srfi-1))
+      #:phases
+      #~(modify-phases (@ (jeans build electron) %standard-phases)
+          (replace 'unpack
+            (lambda* (#:key source #:allow-other-keys)
+              ;; 定位 SquashFS 段：先按 "hsqs" 魔数扫描（grep 比 Scheme 逐字节
+              ;; 快两个数量级），再用超级块字段校验 s_major=4、s_minor=0、
+              ;; block_size 是 4 KiB–1 MiB 的 2 的幂。ELF runtime 段里会偶然
+              ;; 出现同样四字节（1.0.0 实测 194183 处），只看魔数会选错。
+              (define (plausible-superblock? file offset)
+                (call-with-input-file file
+                  (lambda (port)
+                    (seek port offset SEEK_SET)
+                    (let ((bv (get-bytevector-n port 32)))
+                      (and bv
+                           (= 32 (bytevector-length bv))
+                           (= 4 (bytevector-u16-ref bv 28 (endianness little)))
+                           (= 0 (bytevector-u16-ref bv 30 (endianness little)))
+                           (let ((block (bytevector-u32-ref bv 12 (endianness little))))
+                             (and (>= block 4096)
+                                  (<= block 1048576)
+                                  (zero? (remainder block 4096)))))))))
+              (define (squashfs-offset file)
+                (let ((port (open-pipe* OPEN_READ "grep" "-abo" "hsqs" file)))
+                  (let loop ((found #f))
+                    (let ((line (read-line port)))
+                      (cond ((eof-object? line)
+                             (close-pipe port)
+                             found)
+                            (else
+                             (let* ((fields (string-split line #\:))
+                                    (hit (string->number (car fields))))
+                               (loop (if (and hit
+                                              (not found)
+                                              (plausible-superblock? file hit))
+                                         hit
+                                         found)))))))))
+              (let ((appimage "hermes.AppImage"))
+                (copy-file source appimage)
+                (let ((offset (squashfs-offset appimage)))
+                  (unless offset
+                    (error "hermes: AppImage 里找不到 SquashFS 超级块" appimage))
+                  (invoke "unsquashfs" "-o" (number->string offset)
+                          "-d" "extracted" "-no-progress" appimage)
+                  (delete-file appimage)))))
+          ;; stamp 改成 external（理由见包前注释），并清掉 bundle 里被
+          ;; esbuild 内联成常量的同一份声明。
+          (add-after 'install 'externalise-update-ownership
+            (lambda _
+              (let* ((root (string-append #$output "/lib/hermes-agent"))
+                     (dist (string-append root "/resources/app.asar.unpacked/dist"))
+                     (stamp (string-append
+                             root "/resources/install-stamp.json"))
+                     (payload-stamp (string-append
+                                     root "/resources/agent-payload/"
+                                     "hermes-agent/install-stamp.json"))
+                     (stamps (filter file-exists? (list stamp payload-stamp))))
+                (unless (pair? stamps)
+                  (error "hermes: 找不到 install-stamp.json"))
+                (for-each
+                 (lambda (file)
+                   (substitute* file
+                     (("\"updateMechanism\"[ \t]*:[ \t]*\"electron-updater\"")
+                      "\"updateMechanism\": \"external\""))
+                   (unless (string-contains (call-with-input-file file get-string-all)
+                                            "\"updateMechanism\": \"external\"")
+                     (error "hermes: stamp 不是 electron-updater 机制，无法改成 external"
+                            file)))
+                 stamps)
+                (let ((patched
+                       (filter-map
+                        (lambda (file)
+                          (let ((text (call-with-input-file file get-string-all)))
+                            (and (string-contains
+                                  text "updateMechanism:\"electron-updater\"")
+                                 (begin
+                                   (substitute* file
+                                     (("updateMechanism:\"electron-updater\"")
+                                      "updateMechanism:\"external\""))
+                                   file))))
+                        (find-files dist "\\.mjs$"))))
+                  (when (null? patched)
+                    (error "hermes: dist/*.mjs 里没有 updateMechanism 字面量，bundle 形状变了")))
+                (when (pair? (filter-map
+                              (lambda (file)
+                                (and (string-contains
+                                      (call-with-input-file file get-string-all)
+                                      "updateMechanism:\"electron-updater\"")
+                                     file))
+                              (find-files dist "\\.mjs$")))
+                  (error "hermes: 仍有 bundle 声明 electron-updater")))))
+          ;; bin/hermes-desktop（GUI，wrap-electron 随后注入 LD_LIBRARY_PATH /
+          ;; XDG_DATA_DIRS / SSL_CERT_DIR）与 bin/hermes（捆绑 CLI 的手写
+          ;; wrapper：通用遥测/自更新表 + PHOTON_TELEMETRY。不能用 exec -a 改
+          ;; argv[0]——payload 的启动脚本按 $0 反推安装根）。
+          (add-after 'install 'install-launchers
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((bin (string-append #$output "/bin"))
+                    (payload (string-append
+                              #$output
+                              "/lib/hermes-agent/resources/agent-payload/bin")))
+                (mkdir-p bin)
+                (symlink (string-append #$output "/lib/hermes-agent/Hermes Agent")
+                         (string-append bin "/hermes-desktop"))
+                ;; 上游把构建版本写进 .desktop 的 X-AppImage-Version；不跟着
+                ;; version 走的话，auto-update 之后桌面文件永远显示首发版本。
+                ;; 只匹配值、不写 "$"：substitute* 按行（含换行）替换，Guile
+                ;; 正则的 "." 会吃掉行尾换行，写 "$" 会把下一行拼上来。
+                (substitute* (string-append #$output "/share/applications/"
+                                            "com.nousresearch.hermes-bundled.desktop")
+                  (("^X-AppImage-Version=[0-9A-Za-z.+_-]+")
+                   (string-append "X-AppImage-Version=" #$version)))
+                ;; payload 的三个 CLI 入口（manifest.json 的 launchers）各配一层
+                ;; wrapper：hermes = hermes_cli.main，hermes-agent =
+                ;; agent.legacy_cli，hermes-acp = acp_adapter.entry（编辑器走 ACP
+                ;; 时调它）。逐个写而不是 symlink，因为基座的遥测/自更新注入只
+                ;; 认 bin/ 下的 bash 脚本、会跳过符号链接。exec 用绝对路径、不用
+                ;; exec -a：上游脚本按 $0 反推安装根。
+                (for-each
+                 (lambda (name)
+                   (let ((wrapper (string-append bin "/" name)))
+                     (with-output-to-file wrapper
+                       (lambda ()
+                         (display (string-append "#!"
+                                                 (assoc-ref inputs "bash-minimal")
+                                                 "/bin/bash\n"))
+                         (display #$(telemetry-off-shell-snippet))
+                         (display #$(telemetry-off-shell-snippet
+                                     #:variables %update-optout-variables))
+                         (display "export PHOTON_TELEMETRY=")
+                         (display "\"${PHOTON_TELEMETRY:-false}\"\n")
+                         (format #t "exec ~a/~a \"$@\"~%" payload name)))
+                     (chmod wrapper #o755)))
+                 '("hermes" "hermes-agent" "hermes-acp"))))))))
+    (native-inputs (list squashfs-tools))
+    (inputs `(("alsa-lib" ,alsa-lib)
+              ("at-spi2-core" ,at-spi2-core)
+              ("bash-minimal" ,bash-minimal)
+              ("cairo" ,cairo)
+              ("cups" ,cups)
+              ("dbus" ,dbus)
+              ("eudev" ,eudev)
+              ("expat" ,expat)
+              ("fontconfig-minimal" ,fontconfig)
+              ("gcc:lib" ,gcc "lib")
+              ("gcr-3" ,gcr-3)
+              ("glib" ,glib)
+              ("glib:bin" ,glib "bin")
+              ("glibc" ,glibc)
+              ("gnome-keyring" ,gnome-keyring)
+              ("gtk+" ,gtk+)
+              ;; 托盘图标与桌面通知走 dlopen 的裸 soname（AppImage 里随包带了
+              ;; usr/lib 副本，但不在 RPATH 上，用 Guix 的）。
+              ("libappindicator" ,libappindicator)
+              ("libnotify" ,libnotify)
+              ;; safeStorage（hardening.ts 的 SAFE_STORAGE_ENCODING）运行期
+              ;; dlopen libsecret-1.so.0，NEEDED 里看不见。
+              ("libsecret" ,libsecret)
+              ("libx11" ,libx11)
+              ("libxcb" ,libxcb)
+              ("libxcomposite" ,libxcomposite)
+              ("libxdamage" ,libxdamage)
+              ("libxext" ,libxext)
+              ("libxfixes" ,libxfixes)
+              ("libxkbcommon" ,libxkbcommon)
+              ("libxrandr" ,libxrandr)
+              ("mesa" ,mesa)
+              ("nss" ,nss)
+              ("nss-certs" ,nss-certs)
+              ("pango" ,pango)))
+    (home-page "https://hermes-agent.nousresearch.com")
+    (synopsis "Self-improving AI agent with a desktop workspace")
+    (description
+     "Hermes Agent is an AI agent that keeps what it learns: skills, memory
+and session history persist across runs and are shared by its command-line
+interface, terminal UI and native desktop app.  The desktop app puts chat,
+files, previews, terminals and settings in one window and drives the same
+agent core as the CLI.  This package installs the vendor's bundled Linux
+AppImage: the desktop shell plus the agent runtime (Python, Node, ffmpeg and
+local inference engines) it runs on.  Updates are owned by Guix; in-app
+updates and telemetry are off by default.")
+    (license license:expat)
+    (supported-systems '("x86_64-linux"))))

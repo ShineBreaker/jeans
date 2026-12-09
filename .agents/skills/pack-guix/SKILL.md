@@ -57,7 +57,10 @@ trap 'rm -rf "$WORK_DIR"' EXIT
   AppImage 自身的 `--appimage-extract`——那需要执行构建树内的二进制，CI 上
   一律 Permission denied。解压产物在顶层（无 `squashfs-root/` 前缀）；产物
   结构、install-plan 符号链接陷阱与参照包见 conventions-prebuilt.md「AppImage
-  包」。解压后检查所有 ELF 和 .so；不要把 AppImage 自带更新器带进 Guix runtime。
+  包」。**解压后核对 symlink 数量**：7-Zip 会静默丢弃跨子目录的相对链接
+  （`Dangerous link path`），丢链接的包改用 `squashfs-tools` 的 `unsquashfs
+  -o <offset>`，同节有偏移计算与参照实现。解压后检查所有 ELF 和 .so；不要把
+  AppImage 自带更新器带进 Guix runtime。
 
 预编译产物至少执行：
 

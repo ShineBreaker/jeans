@@ -18,6 +18,21 @@
 #~'(("usr/" "lib/<pkg>/"))
 ```
 
+**7-Zip 会丢掉 AppImage 内部的相对符号链接**：7-Zip 对链接目标做「是否逃出
+解包根」的检查，`resources/<x>/bin/python -> ../../tools/python-.../bin/python3.14`
+这类跨子目录的链路被判成 `Dangerous link path was ignored` 直接丢弃——不是警告，
+是静默缺文件（Hermes Agent 1.0.0 实证：32 701 个链接丢掉 31 899 个，解出的树缺
+python 解释器入口，装进 store 后 CLI 与 GUI 都无法启动）。判据：解包日志里出现
+`Dangerous link path`，或解包后 `find <dir> -type l | wc -l` 远小于归档里的链接数。
+
+这条路线对丢链接的 AppImage 不适用，改用 `squashfs-tools`：`native-inputs` 加
+`squashfs-tools`，`#:unpack-method 'none` + 自写 `unpack` phase 调
+`unsquashfs -o <offset> -d <dir> -no-progress <appimage>`。AppImage 是 ELF runtime
+加追加的 squashfs，`-o` 的偏移要现算：`grep -abo hsqs` 找魔数，再用超级块字段校验
+（`s_major=4`、`s_minor=0`、`block_size` 是 4 KiB–1 MiB 的 2 的幂）——runtime 段里
+也会偶然出现这四个字节（同实证：944 KB 的 runtime 里有 1 处假命中，真超级块在
+963 字节之后）。参照实现：`modules/jeans/packages/agent.scm` 的 `hermes-agent-bin`。
+
 **install-plan 陷阱**：AppImage 根部的 `.desktop` 和图标文件几乎都是指向 `usr/share/...` 的**相对符号链接**，按链接路径安装会得到悬空链接（waywallen-bin 实证）。需要这些文件时引用 `usr/` 内的真实文件，而非根部链接。
 
 **计算值的 plan 参数必须 `#~(list ...)`，不能传宿主侧裸列表**：`#:install-plan` / `#:patchelf-plan` / `#:desktop-files` 等由构建期消费的列表，字面量写 `#~'(...)`（gexp 引用保数据态）；含宿主侧拼接的字符串时写 `#~(list (list "a" #$computed) ...)`。直接传宿主侧 quasiquote 列表（`` `(("a" ,(str ...))) ``）经 gexp 序列化后，内层列表在 builder 脚本里成为**待求值代码**——`("usr/share/" "share/")` 被当函数调用，构建报 `Wrong type to apply: "usr/share/"`（lazer 模板首版实证，2026-10-14）。另注意 `#:desktop-files` 的 DESKTOP/EXEC 是**输出内**相对路径（`share/applications/x.desktop`、`bin/x`），不是解包树路径。
