@@ -23,11 +23,13 @@ description: "Use when checking a channel package's latest upstream version, a r
 
 | 流水线 | 触发 | 范围 | 验证 |
 | --- | --- | --- | --- |
-| `fast-update.yml`（日更） | 周一～周六 02:00 UTC | prebuilt + `always_update`（纯 Python，**不装 Guix**） | hash 强校验 + fast_validate 解包冒烟 |
+| `fast-update.yml`（日更） | 周一～周六 02:00 UTC | prebuilt + `always_update`（纯 Python，**不装 Guix**） | hash 强校验 + fast_validate 解包冒烟 / asar 锚点预检 |
 | `auto-update.yml`（周检） | 周日 02:00 UTC | `all`（全通道） | `guix refresh` + `guix build` + ld.so NEEDED 全量闸门 |
 | 手动触发 | dispatch | 可指定包/scope | 同所在流水线 |
 
-日更流水线为什么能纯 Python：预编译包的更新链（查 release、下载算 base32、改写 version/base32）全部由 `update_versions.py` + `common/hashing.py` 的纯 Python NAR 序列化实现，guix 只在构建闸门里需要。它用两道轻量验证替代构建闸门：hash 校验（与 fixed-output 同强度）+ `fast_validate.py` 解包冒烟（防上游改打包格式/砍资产）。**跑不了的验证**（patchelf 后 RUNPATH 解析、上游 NEEDED 漂移）由周日全量轮兜底：日更轮把每个更新记进 `scripts/check-updates/fast-ledger.json`（台账），周检的构建测试合并台账逐包 `guix build`，验证后清空台账随提交入库。
+日更流水线为什么能纯 Python：预编译包的更新链（查 release、下载算 base32、改写 version/base32）全部由 `update_versions.py` + `common/hashing.py` 的纯 Python NAR 序列化实现，guix 只在构建闸门里需要。它用三道轻量验证替代构建闸门：hash 校验（与 fixed-output 同强度）+ `fast_validate.py` 解包冒烟（防上游改打包格式/砍资产）+ asar 锚点预检（防上游改主进程 JS 的路径写法，见下）。**跑不了的验证**（patchelf 后 RUNPATH 解析、上游 NEEDED 漂移）由周日全量轮兜底：日更轮把每个更新记进 `scripts/check-updates/fast-ledger.json`（台账），周检的构建测试合并台账逐包 `guix build`，验证后清空台账随提交入库。
+
+asar 锚点预检（2026-12-09 加）：`modules/jeans/build/asar-guix-paths.py` 在构建期改写 app.asar 主进程 JS 的写死路径，锚点表锁的是压缩后的 JS 片段——上游改一下写法就全部落空，`guix build` 死在 patch-guix-bin-paths 阶段，而 hash 与解包对这类破坏完全隐身（cindy-cn-bin 0.1.168 实证：周检前有 4–5 天盲窗）。判定它不需要 Guix：脚本带 `--check <app-id> <app.asar>`（只数锚点、不写盘）与 `--packages`（包名 → app-id）。`fast_validate.py` 在解包后用 `--packages` 查表，命中就预检，锚点落空算硬失败、不落盘并开 issue。**新增 SPECS 条目时必须同步登记 `PACKAGES`**，漏登记的包在日更预检里静默跳过（`test_asar_anchor_policy.py` 有覆盖断言）。
 
 scope 双口径：
 

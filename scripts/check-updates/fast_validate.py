@@ -23,6 +23,13 @@ store 路径，无 daemon 环境无从构造；拿系统库凑数既有假阳性
 （magpie-bin 新增 libfontconfig 那类 NEEDED 漂移只有周检的
 `guix build` + ld.so --list 能抓）。它是冒烟网，不是替代闸门——
 周检流水线仍是真闸。
+
+第三类硬失败（2026-12-09 加）：asar 锚点预检。打包自身带了构建期改写
+脚本（`modules/jeans/build/asar-guix-paths.py`），它改的是 app.asar 里主进程
+JS 的写死路径。上游一改那些路径的写法，锚点就落空，`guix build` 死在
+patch-guix-bin-paths 阶段——这类破坏 hash 与解包完全隐身（cindy-cn-bin
+0.1.168 实证：deb 字节、解包树、ELF 全部正常）。但判定它不需要 Guix：
+脚本自己就能在只读模式下数锚点，所以日更轮先预检一遍，不等周检。
 """
 
 import hashlib
@@ -35,12 +42,22 @@ import shutil
 import stat
 import struct
 import subprocess
+import sys
 import tarfile
 import tempfile
 import zipfile
 import zlib
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+#: 构建期 asar 补丁脚本（包名 → app-id 的登记表在它的 PACKAGES 里，
+#: 用 `--packages` 取，不在这边重复一份）。
+ASAR_SPECS_SCRIPT = (
+    Path(__file__).resolve().parents[2] / "modules/jeans/build/asar-guix-paths.py"
+)
+
+#: 锚点预检的时间预算（cindy 的 app.asar 244MB，本地约 10s；CI 留足余量）
+ASAR_CHECK_TIMEOUT_S = 600
 
 #: 解包总量上限（防 zip bomb 把 runner 磁盘打爆）
 MAX_EXTRACT_BYTES = 4 * 1024 * 1024 * 1024
@@ -79,6 +96,68 @@ def count_elfs(root: Path) -> int:
             except OSError:
                 continue
     return count
+
+
+_asar_packages: Optional[Dict[str, str]] = None
+
+
+def asar_packages() -> Dict[str, str]:
+    """包名 → asar app-id，取自构建期脚本的 PACKAGES（单一来源）。
+
+    脚本不存在或取不到时返回空表：预检退化成不适用（skipped），不会误报。
+    """
+    global _asar_packages
+    if _asar_packages is not None:
+        return _asar_packages
+    _asar_packages = {}
+    if not ASAR_SPECS_SCRIPT.exists():
+        return _asar_packages
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(ASAR_SPECS_SCRIPT), "--packages"],
+            capture_output=True, text=True, timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return _asar_packages
+    if proc.returncode == 0:
+        try:
+            _asar_packages = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            pass
+    return _asar_packages
+
+
+def check_asar_anchors(tree: Path, package_name: str) -> Optional[Dict[str, Any]]:
+    """对解包树里的 app.asar 跑构建期锚点预检（只读，不写盘）。
+
+    返回 None 表示该包没有 asar 锚点表（不适用）；否则 {"ok": bool, "reason": str}。
+    找不到 app.asar 也算失败：包登记了锚点表，说明上游布局里有它，布局变了
+    构建同样会在 patch-guix-bin-paths 阶段死（找不到文件）。
+    """
+    app_id = asar_packages().get(package_name)
+    if not app_id:
+        return None
+    candidates = sorted(tree.glob("**/resources/app.asar"))
+    if not candidates:
+        return {"ok": False,
+                "reason": f"登记了 asar 锚点表（{app_id}），"
+                          "但制品里没有 resources/app.asar"}
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(ASAR_SPECS_SCRIPT), "--check", app_id,
+             str(candidates[0])],
+            capture_output=True, text=True, timeout=ASAR_CHECK_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired:
+        return {"ok": False,
+                "reason": f"锚点预检超时（>{ASAR_CHECK_TIMEOUT_S}s）"}
+    except OSError as exc:
+        return {"ok": False, "reason": f"锚点预检无法执行: {exc}"}
+    if proc.returncode == 0:
+        return {"ok": True, "reason": "锚点预检通过"}
+    tail = (proc.stderr or proc.stdout or "").strip()[-1200:]
+    return {"ok": False,
+            "reason": f"锚点预检失败（上游可能改了路径写法）: {tail}"}
 
 
 def detect_format(path: str) -> str:
@@ -257,7 +336,7 @@ def validate_artifact(
     """解包冒烟验证单个制品。
 
     返回 {"verdict": "pass"|"fail"|"skipped", "reason": str,
-          "format": str, "elf_count": int}。
+          "format": str, "elf_count": int, "asar_check": str}。
     """
     fmt = detect_format(artifact_path)
     result: Dict[str, Any] = {
@@ -296,10 +375,19 @@ def validate_artifact(
 
     try:
         elf_count = count_elfs(tmpdir)
+        anchor = check_asar_anchors(tmpdir, package_name)
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
     result["elf_count"] = elf_count
+    if anchor is not None:
+        result["asar_check"] = "pass" if anchor["ok"] else "fail"
+        if not anchor["ok"]:
+            result["verdict"] = "fail"
+            result["reason"] = anchor["reason"]
+            return result
+    else:
+        result["asar_check"] = "n/a"
     if expect_binary and elf_count == 0:
         result["verdict"] = "fail"
         result["reason"] = (
@@ -307,7 +395,8 @@ def validate_artifact(
         )
         return result
     result["verdict"] = "pass"
-    result["reason"] = f"解包正常（{fmt}，{elf_count} 个 ELF）"
+    note = "，asar 锚点全部命中" if anchor is not None else ""
+    result["reason"] = f"解包正常（{fmt}，{elf_count} 个 ELF{note}）"
     return result
 
 

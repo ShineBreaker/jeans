@@ -31,7 +31,13 @@ parent_linux.go 里把父进程可执行文件白名单写死成 /usr/lib、/opt
 改写长度会变，asar 的 offset 与每个成员的 SHA256/块哈希必须整体重算
 （Electron 的 asar integrity fuse 已开启）；锚点缺失时直接失败，不做半套。
 
-用法：asar-guix-paths.py <app-id> <app.asar>
+用法：asar-guix-paths.py <app-id> <app.asar>           构建期改写
+      asar-guix-paths.py --check <app-id> <app.asar>   只数锚点，不写盘
+      asar-guix-paths.py --packages                    打印 {包名: app-id}
+
+`--check` 给日更流水线用（scripts/check-updates/fast_validate.py）：那条
+流水线不装 Guix、跑不了 guix build，但「上游改了主进程 JS 里的路径写法」
+不需要构建就能判定——锚点全命中才算过，判据与构建期同一份代码。
 """
 
 import hashlib
@@ -205,6 +211,15 @@ SPECS = {
 # 是浏览器上下文，改错地方没意义。
 STRICT_PREFIX = '"use strict";'
 
+#: 包名 → SPECS 键。日更流水线靠它在没有 Guix 的 runner 上决定要不要对
+#: 下载到的制品跑 `--check`（`--packages` 把这张表吐成 JSON）。新增 SPECS
+#: 条目时一并登记，否则那个包只能等周检的 guix build 才发现漂移。
+PACKAGES = {
+    "cindy-cn-bin": "cindy",
+    "qoder-cn": "qoder-cn",
+    "zcode": "zcode",
+}
+
 
 # ---------------------------------------------------------------------------
 # asar 读写
@@ -266,7 +281,23 @@ class Asar:
                 yield path, entry
 
 
-def patch_chunks(asar, app_id, prefixes, edits):
+def read_sources(asar, prefixes):
+    """前缀下真正进了 payload 的 .js 成员 → 文本（读不动编码的跳过）。"""
+    sources = {}
+    for member, entry in asar.chunks(prefixes):
+        try:
+            sources[member] = asar.read(entry).decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+    return sources
+
+
+def anchor_text(anchor):
+    """报错用的锚点原文：正则取 pattern（Pattern 无 __getitem__），字面量取 repr。"""
+    return anchor.pattern if isinstance(anchor, re.Pattern) else repr(anchor)
+
+
+def patch_chunks(asar, app_id, prefixes, edits, dry_run=False):
     """把 EDITS 应用到命中的 chunk，返回 {成员路径: 新字节}。
 
     锚点先在每个 chunk 里计数，命中就全部改写：上游把同一批逻辑摊在
@@ -283,23 +314,23 @@ def patch_chunks(asar, app_id, prefixes, edits):
 
     0 命中的锚点不在第一处就抛：全部检完再连同原文一起报，一次升级往往同时
     改动多处写法，逐个试错重建太慢。抛之前不落盘，半套改写不会写进 asar。
+
+    dry_run 只影响措辞与“待改写”标签：改写结果照样在内存里算全（`--check`
+    因此走的是与构建期完全相同的代码路径），调用方不落盘而已。
     """
-    sources = {}
-    for member, entry in asar.chunks(prefixes):
-        try:
-            sources[member] = asar.read(entry).decode("utf-8")
-        except UnicodeDecodeError:
-            continue
+    sources = read_sources(asar, prefixes)
 
     touched = set()
     missing = []
+    verb = "预演改写" if dry_run else "已改写"
     for item in edits:
         anchor, replacement = item[0], item[1]
         # 第三项是「加这条锚点时上游命中几次」的记录值，不是断言：见
         # patch_chunks 的 docstring。None 表示纯路径字面量，不记次数。
         recorded = item[2] if len(item) > 2 else None
         # 字面量锚点直接 in/count；正则锚点用于含压缩别名的结构，替换串里的
-        # \1 回填捕获到的别名（别名本身不动，只改调用形态）。
+        # \1 回填捕获到的别名（别名本身不动，只改调用形态）。计数必须跟着
+        # 改写顺序走：前一条锚点改过的地方，后一条正则就不该再把它数进去。
         if isinstance(anchor, re.Pattern):
             hits = [m for m, text in sources.items() if anchor.search(text)]
             found = sum(len(anchor.findall(sources[m])) for m in hits)
@@ -307,15 +338,12 @@ def patch_chunks(asar, app_id, prefixes, edits):
             hits = [m for m, text in sources.items() if anchor in text]
             found = sum(sources[m].count(anchor) for m in hits)
         if found == 0:
-            # 正则锚点没有 __getitem__，报错时取 pattern；收集完再一起抛，
-            # 免得上游一次改掉多处时要逐个试错重建。
-            missing.append(anchor.pattern if isinstance(anchor, re.Pattern)
-                           else repr(anchor))
+            missing.append(anchor_text(anchor))
             continue
         if recorded is not None and found != recorded:
             where = ", ".join(hits)
             print(f"asar: 锚点命中 {found} 次（记录值 {recorded}，位于 {where}），"
-                  f"已改写全部命中：{anchor[:120]!r}", file=sys.stderr)
+                  f"{verb}全部命中：{anchor_text(anchor)[:120]}", file=sys.stderr)
         for member in hits:
             if isinstance(anchor, re.Pattern):
                 sources[member] = anchor.sub(replacement, sources[member])
@@ -331,7 +359,7 @@ def patch_chunks(asar, app_id, prefixes, edits):
     updates = {}
     for member in sorted(touched):
         updates[member] = inject_helper(sources[member]).encode("utf-8")
-        print(f"asar-guix-paths: {app_id} 改写 {member}")
+        print(f"asar-guix-paths: {app_id} {verb} {member}")
     return updates
 
 
@@ -419,13 +447,47 @@ def verify(path, tolerate=()):
     return checked, tolerated
 
 
+def check(path, app_id):
+    """`--check`：完整跑一遍锚点判定，不写盘。
+
+    日更流水线用它在没有 Guix 的 runner 上提前发现「上游改了路径写法」：
+    那类漂移唔接死在 ~guix build~ 的 patch-guix-bin-paths 阶段，等周检才
+    发现就拖上一周（cindy-cn-bin 0.1.168 实证）。判据与构建期完全相同：
+    锚点全命中才算过，次数漂移只留痕。
+    """
+    asar = Asar(path)
+    prefixes = SPECS[app_id]["prefixes"]
+    if any("function gxResolveBin(" in asar.read(entry).decode("utf-8", "replace")
+           for _, entry in asar.chunks(prefixes)):
+        print(f"asar-guix-paths: {app_id} 已打过补丁，跳过预检")
+        return
+
+    updates = patch_chunks(asar, app_id, prefixes, SPECS[app_id]["edits"],
+                           dry_run=True)
+    if not updates:
+        raise SystemExit("asar: 没有任何 chunk 命中（锚点表为空？）")
+    print(f"asar-guix-paths: {app_id} 预检通过，锚点全部命中"
+          f"（{len(updates)} 个 chunk 待改写，未写盘）")
+
+
 def main():
-    if len(sys.argv) != 3:
-        raise SystemExit("用法：asar-guix-paths.py <app-id> <app.asar>")
-    app_id, path = sys.argv[1], sys.argv[2]
+    args = sys.argv[1:]
+    if args == ["--packages"]:
+        print(json.dumps(PACKAGES, ensure_ascii=False, indent=2, sort_keys=True))
+        return
+    check_only = bool(args) and args[0] == "--check"
+    if check_only:
+        args = args[1:]
+    if len(args) != 2:
+        raise SystemExit("用法：asar-guix-paths.py [--check] <app-id> <app.asar>\n"
+                         "      asar-guix-paths.py --packages")
+    app_id, path = args
     if app_id not in SPECS:
         raise SystemExit(f"asar-guix-paths: 未知 app-id {app_id!r}，"
                          f"可选：{', '.join(sorted(SPECS))}")
+    if check_only:
+        check(path, app_id)
+        return
     asar = Asar(path)
 
     if any("function gxResolveBin(" in asar.read(entry).decode("utf-8", "replace")

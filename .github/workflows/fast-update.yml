@@ -39,10 +39,14 @@ env:
   # guix 命令。Guix 在旧流水线里真正的用途是**构建闸门**（guix build +
   # ld.so NEEDED 检查），它把一轮 prebuilt 更新拖到 15-60 分钟。
   #
-  # 本流水线用两道轻量验证替代它（不是等价替代，是风险-速度权衡）：
+  # 本流水线用三道轻量验证替代它（不是等价替代，是风险-速度权衡）：
   #   1. hash 强校验（和 guix build 的 fixed-output 校验同一强度）；
   #   2. fast_validate 解包冒烟（防上游改打包格式/砍资产这类 hash
-  #      完全隐身的破坏）。
+  #      完全隐身的破坏）；
+  #   3. fast_validate 里的 asar 锚点预检：有构建期 app.asar 改写的包
+  #      （cindy-cn-bin/qoder-cn/zcode）先跑 asar-guix-paths.py --check，
+  #      锚点落空就不落盘——这类漂移同样对 hash/解包隐身，却不需要 Guix
+  #      就能判定（2026-12-09 加，cindy-cn-bin 0.1.168 实证）。
   # 跑不了的验证（patchelf 后 RUNPATH 解析、上游 NEEDED 漂移）由周日的
   # auto-update.yml 全量轮兜底：它按 fast-ledger.json 里记录的本周更新
   # 逐包 guix build，失败开 issue。风险窗口最多一周，且只影响单个包。

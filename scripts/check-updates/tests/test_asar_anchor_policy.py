@@ -17,6 +17,7 @@ import io
 import json
 import re
 import struct
+import subprocess
 import sys
 import tempfile
 from contextlib import redirect_stderr
@@ -136,6 +137,46 @@ def check_regex_miss_reports_all():
     print("PASS 正则锚点 0 命中：报原文，多处一次列全")
 
 
+def check_check_mode_never_writes():
+    """--check：漂移只报不写盘；已打过补丁的包跳过而不是报错。"""
+    global failures
+    with tempfile.TemporaryDirectory() as td:
+        raw = Path(td) / "app.asar"
+        write_asar(raw, [(".vite/build/bootstrap.js",
+                          b'const a="/usr/bin/xdotool";')])
+        before = raw.read_bytes()
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), "--check", "cindy", str(raw)],
+            capture_output=True, text=True,
+        )
+        assert proc.returncode != 0, "漂移没有被判失败"
+        assert "锚点未命中" in proc.stderr, f"没有报出未命中：{proc.stderr!r}"
+        assert raw.read_bytes() == before, "预检改写了制品"
+
+        patched = Path(td) / "patched.asar"
+        write_asar(patched, [(".vite/build/bootstrap.js",
+                             b'function gxResolveBin(x){return x}\n')])
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), "--check", "cindy", str(patched)],
+            capture_output=True, text=True,
+        )
+        assert proc.returncode == 0, f"已打过补丁的包被报错：{proc.stderr!r}"
+        assert "已打过补丁" in proc.stdout, proc.stdout
+    print("PASS --check：漂移只报不写盘，已打补丁跳过")
+
+
+def check_packages_cover_specs():
+    """PACKAGES 必须满覆盖 SPECS：漏登记的包在日更预检里是静默跳过。"""
+    global failures
+    assert set(AGP.PACKAGES.values()) == set(AGP.SPECS), (
+        f"PACKAGES 与 SPECS 不平：{set(AGP.SPECS) ^ set(AGP.PACKAGES.values())}")
+    proc = subprocess.run([sys.executable, str(SCRIPT), "--packages"],
+                          capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout) == AGP.PACKAGES, proc.stdout
+    print("PASS --packages 与 SPECS 一致")
+
+
 def check_repack_roundtrip():
     """改写后重打包，未改动成员逐字节保留，integrity 仍然对得上。"""
     global failures
@@ -170,7 +211,8 @@ def check_repack_roundtrip():
 
 
 for f in (check_drift_patches_and_warns, check_zero_hit_fails,
-          check_regex_miss_reports_all, check_repack_roundtrip):
+          check_regex_miss_reports_all, check_check_mode_never_writes,
+          check_packages_cover_specs, check_repack_roundtrip):
     try:
         f()
     except AssertionError as e:

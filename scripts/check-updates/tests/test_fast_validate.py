@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from fast_validate import (  # noqa: E402
     artifact_key,
     cached_artifact_path,
+    check_asar_anchors,
     detect_format,
     validate_artifact,
     validate_pending_changes,
@@ -147,6 +148,61 @@ def check_deb_validation() -> None:
         assert result["verdict"] in ("fail", "skipped"), result
 
 
+def _write_minimal_asar(path: Path, members: dict) -> None:
+    """拼一个最小 asar（16 字节前缀 + 4 字节对齐 JSON header + 紧凑 payload）。
+
+    夹具口径与 tests/test_asar_anchor_policy.py 一致：不依赖真实 Electron 产物。
+    """
+    import json
+    import struct
+
+    header = {"files": {}}
+    payload = b""
+    offset = 0
+    for name, data in members.items():
+        node = header
+        parts = name.split("/")
+        for part in parts[:-1]:
+            node = node["files"].setdefault(part, {"files": {}})
+        node["files"][parts[-1]] = {"size": len(data), "offset": str(offset)}
+        payload += data
+        offset += len(data)
+    raw = json.dumps(header, separators=(",", ":")).encode("utf-8")
+    padded = (len(raw) + 3) // 4 * 4
+    blob = bytearray(16 + padded + len(payload))
+    struct.pack_into("<IIII", blob, 0, 4, 4 + 4 + padded, 4 + padded, len(raw))
+    blob[16:16 + len(raw)] = raw
+    blob[16 + padded:] = payload
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(bytes(blob))
+
+
+def check_asar_hook() -> None:
+    """asar 锚点预检的接线：未登记包不适用、登记了却没 asar 算失败、有 asar 就跑真脚本。"""
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = Path(tmp, "tree")
+        (tree / "usr/bin").mkdir(parents=True)
+        assert check_asar_anchors(tree, "tool-bin") is None
+
+        result = check_asar_anchors(tree, "cindy-cn-bin")
+        assert result is not None and not result["ok"], result
+        assert "resources/app.asar" in result["reason"], result
+
+        # 已打过补丁的 asar：预检走“跳过”分支，算通过
+        patched = tree / "usr/lib/cindy/resources/app.asar"
+        _write_minimal_asar(
+            patched, {".vite/build/x.js": b'function gxResolveBin(n){return n}\n'})
+        result = check_asar_anchors(tree, "cindy-cn-bin")
+        assert result is not None and result["ok"], result
+
+        # 没打补丁的 asar：锚点对不上，失败原因带上脚本输出
+        raw = Path(tmp, "tree2/usr/lib/cindy/resources/app.asar")
+        _write_minimal_asar(raw, {".vite/build/x.js": b'const a="/usr/bin/x";'})
+        result = check_asar_anchors(Path(tmp, "tree2"), "cindy-cn-bin")
+        assert result is not None and not result["ok"], result
+        assert "锚点预检失败" in result["reason"], result
+
+
 def check_cache_key() -> None:
     assert artifact_key("https://x/a.zip") == artifact_key("https://x/a.zip")
     assert artifact_key("https://x/a.zip") != artifact_key("https://x/b.zip")
@@ -185,6 +241,7 @@ def main() -> int:
         ("zip", check_zip_validation),
         ("tar", check_tar_validation),
         ("deb", check_deb_validation),
+        ("asar hook", check_asar_hook),
         ("cache key", check_cache_key),
         ("pending changes", check_pending_changes),
     ]
