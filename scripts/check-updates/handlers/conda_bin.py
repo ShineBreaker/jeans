@@ -40,8 +40,11 @@ def update_conda_bin(
         raise RetryableError(f"没有为 {package['name']} 配置 conda 源")
     owner, conda_name, subdir = entry
 
+    # anaconda 的元数据接口很慢：2026-12-09 实测单次 22s，而日更流水线
+    # 30s 超时曾整轮报 ReadTimeout 假失败（issue #114）。给到 60s；重试
+    # 仍保留，用于端点真正不可达时。
     api_url = f"https://api.anaconda.org/package/{owner}/{conda_name}"
-    response = with_retry(http.get, api_url, 30, max_retries=2, base_delay=5)
+    response = with_retry(http.get, api_url, 60, max_retries=3, base_delay=5)
     response.raise_for_status()
     data = response.json()
 
