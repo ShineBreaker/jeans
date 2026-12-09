@@ -1197,58 +1197,34 @@ drain.  It reads the same beatmap and skin formats as osu!
 Its per-user data (beatmaps, skins, realm database) lives in
 @file{~/.local/share/deltalazer}."))
 
-;; LZSync —— mygo（Go 后端 + webview 前端）应用，三段全部从源码构建。
+;; LZSync —— mygo 1.0 native UI（Go 后端 + GTK 4 原生界面）应用，从源码构建。
 ;;
 ;; Packing notes (kept out of the descriptions on purpose):
 ;;
-;; - 上游仓库自带的 lzsync.scm 是两段式：先 `just package`（mygo build，依赖
-;;   宿主的 go/bun/cmake/gcc-13），再 `guix build -f lzsync.scm` 用 local-file
+;; - 上游仓库自带的 lzsync.scm 是两段式：先 `just build`（go tool mygo build，
+;;   依赖宿主的 go 与 GTK 4），再 `guix build -f lzsync.scm` 用 local-file
 ;;   收产物。本定义改为单次 hermetic 源码构建，上游本地只需要 guix。
-;; - 三段依赖：
+;; - 1.6.0 起前端从 webview 换成 mygo 的 GTK 4 原生 UI：没有 bun，没有
+;;   packages/runtime/src，也没有 mygo_frontend 嵌入文件。mygo 源码仍需从
+;;   store 复制成真实文件——go:embed 拒绝 setup-go-environment union 出来的
+;;   符号链接（<import-path>/src/locales、internal/gpu 的 shader）。
+;; - 两段原生依赖：
 ;;   1. librealm-ffi.so ← realm-core 20.1.1 源码。cmake 默认会去
 ;;      static.realm.io 下载预编译 OpenSSL（沙箱内必失败），用
 ;;      REALM_USE_SYSTEM_OPENSSL=ON 改走 Guix 的 openssl；GCC 必须锁 13.3
 ;;      （上游实测 GCC 16 与 glibc 的 isnan 宏冲突报 196 错）。
-;;   2. Go 后端 ← lzsync 源码 + mygo v0.6.3 + 13 个 Go 模块。mygo 的 git
-;;      checkout 一份两用：Go replace 目标，同时 packages/runtime/src 就是
-;;      mygo-runtime 的源码（Go module zip 会剪枝非 Go 文件，拿不到它）。
-;;   3. 前端 ← bun 打包。mygo 的 webview 只消费产出的静态文件树
-;;      （mygo://localhost/ Scheme），任何等价打包器均可；bun 的 HTML 入口
-;;      一次产出 JS/CSS/HTML/图标，不需要上游 buildCommand 里的 vite/tsc
-;;      （两者都不在 Guix，且 rolldown / tsgo 是预编译原生二进制）。
-;; - Go 依赖离线解析：go.work 的 replace 指令指向解压后的模块目录，
-;;   GOPROXY=off + 只读模式，不动上游 go.mod/go.sum。
-;; - 前端嵌入：mygo CLI 的做法是 `go build -overlay` 往主 package 塞一个
-;;   //go:embed all:mygo_frontend 的生成文件；这里直接落盘等价文件。
-;; - 运行时：mygo Linux 后端经 purego dlopen 裸 soname（libglib/libgtk-3/
-;;   libwebkit2gtk-4.1/…），wrapper 必须给 LD_LIBRARY_PATH；librealm-ffi.so
-;;   由 realmc 层经 LZSYNC_LIBREALM 指名加载。
+;;   2. Go 后端 ← lzsync 源码 + 13 个 Go 模块（含 mygo 1.0），全部是本通道
+;;      的独立 Go 包，GOPATH 模式离线解析，不动上游 go.mod/go.sum。
+;; - 运行时：mygo 1.0 的 Linux 后端经 purego dlopen 裸 soname
+;;   （libgtk-4.so.1、libpango-1.0.so.0、libcairo.so.2、
+;;   libgdk_pixbuf-2.0.so.0、libharfbuzz.so.0 与 glib），wrapper 必须给
+;;   LD_LIBRARY_PATH；librealm-ffi.so 由 realmc 层经 LZSYNC_LIBREALM 指名
+;;   加载；mesa 的 Vulkan ICD 从 XDG_DATA_DIRS 找，找不到时 GTK 回落 Cairo。
+;; - 图标：resources/icon.png 在上游走了 Git LFS，源码构建只能拿到指针；
+;;   docs/design-mockup/icon-master.svg 是同一张图的母版，构建期渲染成
+;;   PNG：大图 embed 进窗口图标，256/512 装进 hicolor 主题。
 ;; - 命名：不带 -bin（本次从源码构建）；不带 -se（LZSync 是原创项目，不是
 ;;   上游软件的 fork）。
-
-;;; mygo CLI 生成的前端嵌入文件（cmd/mygo/embed.go 的 frontendGenSource）：
-;;; 主 package 里放 mygo_frontend/<dist 内容>，再靠 //go:embed all: 整目录
-;;; 收进 embed.FS 并交给 mygo.SetFrontend。
-(define %mygo-frontend-gen-source
-  "// Code generated for the Guix package. DO NOT EDIT.
-
-package main
-
-import (
-	\"embed\"
-	\"io/fs\"
-
-	\"github.com/egoist/mygo\"
-)
-
-//go:embed all:mygo_frontend
-var mygoFrontendFiles embed.FS
-
-func init() {
-	files, _ := fs.Sub(mygoFrontendFiles, \"mygo_frontend\")
-	mygo.SetFrontend(files)
-}
-")
 
 ;;; librealm-ffi.so：Realm 数据库的 C API 动态库，LZSync 的 realmc 层经
 ;;; purego dlopen 它。私有定义——它是 LZSync 的实现细节，不作为通道对外库。
@@ -1310,15 +1286,15 @@ database with a lightweight, embeddable core.  LZSync loads it at run time
 through its @code{realmc} binding layer.")
     (license license:asl2.0)))
 
-;;; LZSync 上游有稳定的 v* release 线（v1.0.0/v1.1.0/v1.1.1/v1.1.2），按 tag 跟踪
-;;; 交给 guix refresh 自动更新（黑名单模型，默认覆盖全通道，无需登记）；v1.1.2（2026-11-21）的 tag
-;;; commit 就是之前为追 main 上 deploy 修复而钉的 d6b3b6e，内容一致。若将来又有
-;;; 未打 tag 的 main-only 修复，改成 (git-version base revision commit) 结构
-;;; 并配合脚本的 let-绑定 commit 追踪。
+;;; LZSync 上游有稳定的 v* release 线，按 tag 跟踪交给 guix refresh 自动更新
+;;; （黑名单模型，默认覆盖全通道，无需登记）。当前 v1.6.0（2026-12-09）把
+;;; 前端换成 mygo 1.0 的 GTK 4 原生 UI，因此整套 bun/webview 打包路径随之
+;;; 去掉。若将来又有未打 tag 的 main-only 修复，改成 (git-version base revision
+;;; commit) 结构并配合脚本的 let-绑定 commit 追踪。
 (define-public lzsync
   (package
     (name "lzsync")
-    (version "1.5.3")
+    (version "1.6.0")
     (source
      (origin
        (method git-fetch)
@@ -1327,7 +1303,7 @@ through its @code{realmc} binding layer.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1c2n55gygfral4gb7mxsbjqvrqhvzxp8rahfrl7g1229sjk211w7"))))
+        (base32 "1bkmxwnzs002lx3pgq0bald8bw0qgk45hfb396pb3id234s0n8bx"))))
     (build-system go-build-system)
       (arguments
        (list
@@ -1335,11 +1311,12 @@ through its @code{realmc} binding layer.")
         ;; 与 VCS 路径 github.com/ShineBreaker/LZSync 不一致；GOPATH 模式按
         ;; import 路径解析，所以源码要落在 src/lzsync。
         #:import-path "lzsync"
-        ;; Go 1.27 才有 lzsync/mygo 用到的 encoding/json v2；go-build-system
-        ;; 默认给 go-1.26，必须显式指定。
+        ;; go.mod 要求 go 1.27.3；go-build-system 默认给 go-1.26，必须显式指定。
         #:go go-1.27
         #:install-source? #f
-        #:tests? #f                       ; Go 测试要 realmc 原生库与夹具，另行手工验证
+        ;; 测试集要 realm-core 原生库、真实游戏进程与可写 HOME 的夹具；构建期
+        ;; 只验证编译与安装，运行面在真实会话里手工验收。
+        #:tests? #f
         #:modules '((guix build go-build-system)
                     (guix build utils))
         ;; -ldflags 与 mygo CLI 的 packageFlags 等价：Linux 可执行文件自身不带
@@ -1358,10 +1335,9 @@ through its @code{realmc} binding layer.")
         #~(modify-phases %standard-phases
             ;; Go 工具链自决 linkage，产物不带 Guix RPATH，跳过该检查。
             (delete 'validate-runpath)
-            ;; 上游把 resources/icon.png 交给 Git LFS，git-fetch 只拿到 130
-            ;; 字节的指针文件；go:embed 与前端 bun build 都会把它当成图片，
-            ;; 结果是空白窗口图标 + 菜单里缺图。docs/design-mockup/icon-master.svg
-            ;; 是同一张图的母版（非 LFS），构建期渲染成 1024px PNG 覆盖。
+            ;; 上游把 resources/icon.png 交给 Git LFS，git-fetch 只拿到指针
+            ;; 文件；main.go 用 go:embed 把它当窗口图标。docs/design-mockup/
+            ;; icon-master.svg 是同一张图的母版（非 LFS），构建期渲染覆盖。
             (add-before 'build 'replace-lfs-icon
               (lambda _
                 (let* ((src (string-append (getenv "GOPATH") "/src/lzsync"))
@@ -1374,54 +1350,21 @@ through its @code{realmc} binding layer.")
                   (when (file-exists? png)
                     (delete-file png))
                   (invoke "rsvg-convert" "-w" "1024" "-h" "1024" "-o" png svg))))
-            (add-before 'build 'prepare-frontend
+            (add-before 'build 'materialize-mygo
               (lambda* (#:key inputs #:allow-other-keys)
                 (let* ((gopath (getenv "GOPATH"))
-                       (src (string-append gopath "/src/lzsync"))
                        (mygo (string-append
                               gopath "/src/github.com/egoist/mygo"))
                        (mygo-store
                         (assoc-ref inputs "go-github-com-egoist-mygo")))
                   ;; setup-go-environment 把 input 的源码树做成符号链接，而 Go
-                  ;; 拒绝 embed 符号链接文件（mygo 的 bridge.js / *.json /
-                  ;; *.glsl）；从 store 安装目录复制一份实体源码覆盖。
+                  ;; 拒绝 embed 符号链接文件（mygo 的 locales/*.json 与
+                  ;; internal/gpu 的 shader）；从 store 安装目录复制实体源码。
                   (when (file-exists? mygo)
                     (delete-file-recursively mygo))
                   (copy-recursively
                    (string-append mygo-store "/src/github.com/egoist/mygo")
-                   mygo)
-                  (with-directory-excursion src
-                    ;; mygo 只消费前端产出的静态文件树，bun 的 HTML 入口一次
-                    ;; 产出 JS/CSS/HTML/图标。mygo-runtime 直接以 TS 源码参与
-                    ;; 打包——它的 build.ts 只做 Bun.build + tsc 产 .d.ts，
-                    ;; 运行时不需要声明文件。
-                    (mkdir-p "node_modules/mygo-runtime")
-                    (copy-recursively
-                     (string-append mygo "/packages/runtime/src")
-                     "node_modules/mygo-runtime/src")
-                    (call-with-output-file
-                        "node_modules/mygo-runtime/package.json"
-                      (lambda (port)
-                        (display
-                         (string-append
-                          "{\"name\":\"mygo-runtime\","
-                          "\"version\":\""
-                          "0.6.3"
-                          "\","
-                          "\"type\":\"module\","
-                          "\"exports\":{\".\":\"./src/index.ts\"}}\n")
-                         port)))
-                    (invoke "bun" "build" "./index.html" "--outdir=dist"
-                            "--target=browser")
-                    (unless (file-exists? "dist/index.html")
-                      (error "frontend build produced no dist/index.html"))
-                    ;; mygo CLI 的做法是 `go build -overlay` 往主 package 塞
-                    ;; 一个 //go:embed all:mygo_frontend 的生成文件；这里直接
-                    ;; 落盘等价文件。
-                    (copy-recursively "dist" "mygo_frontend")
-                    (call-with-output-file "mygo_frontend_gen.go"
-                      (lambda (port)
-                        (display #$%mygo-frontend-gen-source port)))))))
+                   mygo))))
             (replace 'install
               (lambda* (#:key inputs outputs #:allow-other-keys)
                 (let* ((out (assoc-ref outputs "out"))
@@ -1429,13 +1372,17 @@ through its @code{realmc} binding layer.")
                        (libdir (string-append out "/lib/lzsync"))
                        (share (string-append out "/share"))
                        (lzsync (string-append bin "/lzsync"))
+                       (src (string-append (getenv "GOPATH") "/src/lzsync"))
+                       (icon-svg
+                        (string-append src
+                                       "/docs/design-mockup/icon-master.svg"))
                        (lib-dirs
                         (map (lambda (label) (assoc-ref inputs label))
-                             '("glib" "gtk+" "cairo" "gdk-pixbuf"
-                               "webkitgtk-for-gtk3" "libsoup" "libsecret")))
+                             '("glib" "gtk" "pango" "cairo" "harfbuzz"
+                               "gdk-pixbuf" "vulkan-loader")))
                        (share-dirs
                         (map (lambda (label) (assoc-ref inputs label))
-                             '("glib" "gtk+" "gsettings-desktop-schemas"))))
+                             '("glib" "gtk" "gsettings-desktop-schemas" "mesa"))))
                   ;; go install 已把二进制装进 GOBIN（= out/bin）。
                   (unless (file-exists? lzsync)
                     (error "go install produced no bin/lzsync"))
@@ -1445,12 +1392,17 @@ through its @code{realmc} binding layer.")
                    (string-append (assoc-ref inputs "librealm-ffi")
                                   "/lib/librealm-ffi.so")
                    libdir)
-                  (mkdir-p (string-append share
-                                          "/icons/hicolor/1024x1024/apps"))
-                  ;; install-file 会把文件装进目录，目标名要精确时用 copy-file
-                  (copy-file "src/lzsync/resources/icon.png"
-                             (string-append
-                              share "/icons/hicolor/1024x1024/apps/lzsync.png"))
+                  ;; mygo build 从 resources/icon.png 缩出 256/512 两档；源码
+                  ;; 构建里直接从 SVG 母版渲染同一尺寸。
+                  (for-each
+                   (lambda (size)
+                     (let ((dir (string-append share "/icons/hicolor/"
+                                               size "x" size "/apps")))
+                       (mkdir-p dir)
+                       (invoke "rsvg-convert" "-w" size "-h" size
+                               "-o" (string-append dir "/lzsync.png")
+                               icon-svg)))
+                   '("256" "512"))
                   (mkdir-p (string-append share "/applications"))
                   (call-with-output-file
                       (string-append share "/applications/lzsync.desktop")
@@ -1464,10 +1416,12 @@ through its @code{realmc} binding layer.")
                         "Exec=" lzsync "\n"
                         "Icon=lzsync\n"
                         "Categories=Utility;Game;\n"
-                        "Terminal=false\n")
+                        "Terminal=false\n"
+                        "StartupWMClass=lzsync\n")
                        port)))
-                  ;; mygo 的 Linux 后端经 purego dlopen 裸 soname，LD_LIBRARY_PATH
-                  ;; 是唯一定位途径；GIO/GTK3 模块同样只扫私有目录。
+                  ;; mygo 1.0 的 Linux 后端经 purego dlopen 裸 soname，
+                  ;; LD_LIBRARY_PATH 是唯一定位途径；GTK 4 与 GSettings schema
+                  ;; 从 XDG_DATA_DIRS 找，mesa 的 Vulkan ICD 也在其中。
                   (wrap-program lzsync
                     `("LZSYNC_LIBREALM" ":" =
                       (,(string-append libdir "/librealm-ffi.so")))
@@ -1475,24 +1429,18 @@ through its @code{realmc} binding layer.")
                       ,(cons libdir
                              (search-path-as-list '("lib") lib-dirs)))
                     `("XDG_DATA_DIRS" ":" prefix
-                      ,(search-path-as-list '("share") share-dirs))
-                    `("GIO_EXTRA_MODULES" ":" prefix
-                      ,(search-path-as-list '("lib/gio/modules")
-                                            (list (assoc-ref inputs
-                                                             "glib-networking"))))
-                    `("GUIX_GTK3_PATH" ":" prefix
-                      ,(search-path-as-list '("lib/gtk-3.0")
-                                            (list (assoc-ref inputs
-                                                             "gtk+")))))))))))
+                      ,(search-path-as-list '("share") share-dirs)))))))))
       (native-inputs
-       (list go-1.27 bun-bin librsvg))
+       (list go-1.27 librsvg))
       (inputs
        (list bash-minimal
              go-github-com-dustin-go-humanize-1.1
              go-github-com-ebitengine-purego-0.11
              go-github-com-egoist-mygo
+             go-github-com-go-text-typesetting
              go-github-com-google-uuid
              go-github-com-remyoudompheng-bigfft
+             go-golang-org-x-image-0.46
              go-golang-org-x-sys-0.49
              go-golang-org-x-text-0.43
              go-modernc-org-libc-1.79
@@ -1501,14 +1449,14 @@ through its @code{realmc} binding layer.")
              go-modernc-org-sqlite-1.61
              librealm-ffi
              glib
-             gtk+
+             gtk
+             pango
              cairo
+             harfbuzz
              gdk-pixbuf
-             webkitgtk-for-gtk3
-             libsoup
-             libsecret
-             glib-networking
-             gsettings-desktop-schemas))
+             gsettings-desktop-schemas
+             vulkan-loader
+             mesa))
       (home-page "https://github.com/ShineBreaker/LZSync")
       (synopsis "Sync beatmaps and settings across several osu! clients")
       (description

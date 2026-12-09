@@ -78,6 +78,26 @@ go.mod 钉的精确版本——这三点是 distrobox-se 旧形式被用户判�
 go.mod 列了 x/net、go-isatty、go-strftime，但 Linux 编译闭包不包含它们（只在
 非 Linux 构建标签与 modernc 跨平台文件里出现），按闭包建包即可。
 
+### mygo 1.0 原生 UI 应用（lzsync 1.6 / guix-center 实证，2026-12-09）
+
+mygo 从 v1.0 起把 webview 前端换成可选的 GTK 4 native UI（`mygo.json` 的
+`linux.webview` 为 false 时）。打包要点：
+
+- 不再需要 bun：没有 index.html、mygo-runtime 或 `mygo_frontend` 嵌入文件；
+  `go install` 的闭包里只有 mygo + purego + go-text/typesetting + x/image
+  （typesetting 上游 Guix 未打包，x/image 官方停在 0.45.0）。
+- 运行库：mygo 经 purego 裸 soname dlopen `libgtk-4.so.1`、`libpango-1.0.so.0`、
+  `libpangocairo-1.0.so.0`、`libcairo.so.2`、`libgdk_pixbuf-2.0.so.0`、
+  `libharfbuzz.so.0` 与 glib；wrapper 的 LD_LIBRARY_PATH 要逐个列 glib/gtk/
+  pango/cairo/harfbuzz/gdk-pixbuf 的 lib。XDG_DATA_DIRS 带 gtk 与
+  gsettings-desktop-schemas 的 share；用 GTK 的 Vulkan 渲染器时再加 mesa 的
+  share（ICD）并把 vulkan-loader 放进 LD_LIBRARY_PATH，缺失时回落 Cairo。
+- mygo 源码的实体化 phase 必须挂 `add-before 'build`：go-build-system 的
+  `build` 在 `check` 之前，挂在 'check 前会先撞 `cannot embed irregular file`
+  （guix-center 首轮实测）。
+- 闭包按 `go list -deps` 实测：mygo 1.0 的 go.mod 里 rpm/xz/circl/go-crypto
+  等 indirect 只出现在未编译的子包，不必建包。
+
 ### `substitute-keyword-arguments` 的模式变量不要用 `_`
 
 在 `(package ...)` 字段里嵌套展开时，`((#:test-flags _) ...)` 会报

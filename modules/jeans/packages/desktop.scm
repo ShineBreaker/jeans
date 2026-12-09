@@ -26,6 +26,7 @@
   #:use-module (gnu packages gettext)     ; gettext-minimal
   #:use-module (gnu packages gl)          ; mesa (libgbm), libglvnd
   #:use-module (gnu packages glib)        ; dbus, gobject-introspection
+  #:use-module (gnu packages golang)      ; go-1.27
   #:use-module (gnu packages gnome)       ; network-manager, glib-networking, libsoup
   #:use-module (gnu packages gstreamer)   ; gstreamer, gst-plugins-base, gst-plugins-good
   #:use-module (gnu packages gtk)         ; gtk+, harfbuzz, cairo, pango, at-spi2-core
@@ -64,6 +65,7 @@
   #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
+  #:use-module (guix build-system go)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system python)
   #:use-module (guix download)
@@ -71,6 +73,7 @@
   #:use-module (guix git-download)
   #:use-module (guix packages)
   #:use-module (jeans build-system binary)
+  #:use-module (jeans packages golang)
   #:use-module (jeans packages rust-crates)
   #:use-module (guix utils)               ; substitute-keyword-arguments
   #:use-module ((guix licenses)
@@ -1983,3 +1986,200 @@ through the embedded browser.  This package provides the prebuilt upstream
 Linux release.")
     (license license:gpl3)
     (supported-systems '("x86_64-linux"))))
+
+;; Guix Center —— mygo 1.0 native UI（Go 后端 + GTK 4 原生界面）的 Guix System
+;; 控制中心。上游自带 guix.scm（local-file 收当前检出），这里改成 git-fetch
+;; 钉 tag 的源码构建；go.mod 的编译闭包只有 mygo、purego、typesetting、x/image、
+;; x/text 五个模块，其余 indirect 只参与模块图解析。
+;;
+;; - 两个 main：主程序与特权助手 guix-center-helper。助手不包 wrapper——
+;;   polkit 动作的 exec.path 必须指向真实程序。
+;; - polkit：share/polkit-1/actions 只从系统 profile 收集；desktop 文件与图标
+;;   随包安装，wrapper 补 LD_LIBRARY_PATH（mygo 经 purego dlopen 裸 soname）与
+;;   XDG_DATA_DIRS（GSettings schema 与 GTK 数据）。
+;; - 测试在 sandbox 里建临时仓库并写 HOME：先把 HOME 指到构建目录，再改两份
+;;   夹具脚本的 shebang（沙箱没有 /bin/sh）。其它测试写的脚本不执行，全量替换
+;;   会连产物里的 shebang 预期值一起改掉。
+;; - mygo 源码要从 store 复制成实体文件：go:embed 拒绝 union 符号链接。
+;; - 命名：从源码构建，不加 -bin。
+(define-public guix-center
+  (package
+    (name "guix-center")
+    (version "1.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ShineBreaker/Guix-Center")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0kmszfb2k6qhg4mcsh1m6b4n815ikwh01f5sxjg8x2gal91nryw1"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/shinebreaker/guix-center"
+      ;; go.mod 要求 go 1.27.3；go-build-system 默认给 go-1.26。
+      #:go go-1.27
+      #:install-source? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; 标准 check 阶段在只读的 /homeless-shelter 下跑，而 deploy 的作业
+          ;; 日志与 priv 的会话测试都要在 HOME 下建目录。
+          (add-before 'check 'writable-home
+            (lambda _
+              (setenv "HOME" (getcwd))))
+          ;; setup-go-environment 把 input 的源码树做成符号链接，而 Go 拒绝
+          ;; embed 符号链接文件（mygo 的 locales/*.json 与 internal/gpu 的
+          ;; shader）；从 store 安装目录复制实体源码。
+          (add-before 'build 'materialize-mygo
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((gopath (getenv "GOPATH"))
+                     (mygo (string-append
+                            gopath "/src/github.com/egoist/mygo"))
+                     (mygo-store
+                      (assoc-ref inputs "go-github-com-egoist-mygo")))
+                (when (file-exists? mygo)
+                  (delete-file-recursively mygo))
+                (copy-recursively
+                 (string-append mygo-store "/src/github.com/egoist/mygo")
+                 mygo))))
+          ;; 沙箱里没有 /bin/sh：两类测试在运行时写夹具脚本并 fork/exec，
+          ;; shebang 改成包输入的 sh，否则报 ENOENT。只改这两份源码。
+          (add-before 'check 'shebang-for-sandbox
+            (lambda* (#:key inputs import-path #:allow-other-keys)
+              (let ((sh (search-input-file inputs "/bin/sh"))
+                    (src (string-append "src/" import-path "/")))
+                (for-each (lambda (file)
+                            (substitute* file
+                              (("#!/bin/sh") (string-append "#!" sh))))
+                          (list (string-append src
+                                               "internal/deploy/runner_test.go")
+                                (string-append src
+                                               "internal/priv/session_test.go"))))))
+          (replace 'build
+            (lambda* (#:key import-path build-flags parallel-build?
+                      #:allow-other-keys)
+              ;; GOPATH 模式（GO111MODULE=off）与 GOBIN 已由
+              ;; setup-go-environment 设好；无 cgo 是 mygo 的硬约束。
+              (setenv "CGO_ENABLED" "0")
+              (setenv "GOFLAGS" "-v")
+              (setenv "GOMAXPROCS"
+                      (number->string (if parallel-build?
+                                          (parallel-job-count) 1)))
+              ;; -ldflags 注入 mygo 的三个链接元数据；名字带空格，go 按
+              ;; shell 规则切分，所以值加单引号。
+              (apply invoke
+                     "go"
+                     "install"
+                     "-trimpath"
+                     (string-append
+                      "-ldflags="
+                      "-s -w"
+                      " -X 'github.com/egoist/mygo.packageName=Guix Center'"
+                      " -X github.com/egoist/mygo.packageVersion=" #$version
+                      " -X github.com/egoist/mygo.packageIdentifier="
+                      "io.github.shinebreaker.guixcenter")
+                     (append build-flags
+                             (list import-path
+                                   (string-append import-path
+                                                  "/cmd/guix-center-helper"))))))
+          ;; Go 工具链自决 linkage，产物没有 RUNPATH。
+          (delete 'validate-runpath)
+          (replace 'install
+            (lambda* (#:key outputs inputs import-path #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (bin (string-append out "/bin"))
+                     (libexec (string-append out "/libexec"))
+                     (share (string-append out "/share"))
+                     (app (string-append bin "/guix-center"))
+                     (helper (string-append bin "/guix-center-helper"))
+                     (resources (string-append (getenv "GOPATH") "/src/"
+                                               import-path "/resources"))
+                     ;; desktop 与 polkit 模板只属于打包，不随应用发布，
+                     ;; 所以不在 resources/。
+                     (packaging (string-append (getenv "GOPATH") "/src/"
+                                               import-path "/packaging"))
+                     (policy
+                      "/io.github.shinebreaker.guixcenter.privileged.policy")
+                     (desktop "/guix-center.desktop")
+                     (lib-dirs
+                      (search-path-as-list
+                       '("lib")
+                       (map (lambda (label) (assoc-ref inputs label))
+                            '("glib" "gtk" "pango" "cairo" "harfbuzz"
+                              "gdk-pixbuf"))))
+                     (share-dirs
+                      (search-path-as-list
+                       '("share")
+                       (map (lambda (label) (assoc-ref inputs label))
+                            '("glib" "gtk" "gsettings-desktop-schemas")))))
+                (unless (and (file-exists? app)
+                             (file-exists? helper))
+                  (error
+                   "go install produced no bin/guix-center and bin/guix-center-helper"))
+                ;; polkit 动作：pkexec 只放行 exec.path 指向的程序，所以写
+                ;; 助手的真实路径。
+                (let ((actions (string-append share "/polkit-1/actions")))
+                  (mkdir-p actions)
+                  (copy-file (string-append packaging policy)
+                             (string-append actions policy))
+                  (substitute* (string-append actions policy)
+                    (("@HELPER@" _)
+                     helper))
+                  ;; desktop 文件：Exec 改写成 wrapper 的绝对路径。
+                  (let ((entry (string-append share
+                                              "/applications/guix-center.desktop")))
+                    (mkdir-p (dirname entry))
+                    (copy-file (string-append packaging desktop) entry)
+                    (substitute* entry
+                      (("^Exec=guix-center$" _)
+                       (string-append "Exec=" app))))
+                  ;; hicolor 主题登记的 256 与 512 两档。
+                  (for-each
+                   (lambda (size)
+                     (let ((dir (string-append share "/icons/hicolor/"
+                                               size "x" size "/apps")))
+                       (mkdir-p dir)
+                       (copy-file (string-append resources "/icon-" size ".png")
+                                  (string-append dir "/guix-center.png"))))
+                   '("256" "512"))
+                  ;; GTK 从实际可执行文件取 app id。保留 guix-center 这个
+                  ;; basename：真名住 libexec，bin 下是 wrapper 的链接。
+                  (mkdir-p libexec)
+                  (rename-file app (string-append libexec "/guix-center"))
+                  (symlink helper (string-append libexec "/guix-center-helper"))
+                  (symlink (string-append libexec "/guix-center") app)
+                  (wrap-program app
+                    #:sh #$(file-append bash-minimal "/bin/sh")
+                    `("LD_LIBRARY_PATH" ":" prefix ,lib-dirs)
+                    `("XDG_DATA_DIRS" ":" prefix ,share-dirs)))))))))
+    (native-inputs
+     (list git-minimal))
+    (inputs
+     (list bash-minimal
+           glib
+           gtk
+           pango
+           cairo
+           harfbuzz
+           gdk-pixbuf
+           gsettings-desktop-schemas
+           go-github-com-ebitengine-purego-0.11
+           go-github-com-egoist-mygo
+           go-github-com-go-text-typesetting
+           go-golang-org-x-image-0.46
+           go-golang-org-x-text-0.43))
+    (home-page "https://github.com/ShineBreaker/Guix-Center")
+    (synopsis
+     "Control center for Guix System with a native graphical interface")
+    (description
+     "Guix Center is a control center for Guix System.  It shows and edits the
+operating-system and home configuration as Scheme, adds packages, services
+and channels from an online catalog, applies the configuration to the Home
+and the system, compares any two generations and rolls back.  Privileged
+operations run through a helper that only accepts whitelisted commands and is
+authorized by polkit, or by a password dialog when polkit is unavailable.
+Install it in the system profile so that polkit picks up the privileged
+action.")
+    (license license:expat)))

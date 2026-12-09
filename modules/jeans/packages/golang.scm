@@ -12,8 +12,11 @@
 ;;;
 ;;; 消费者：
 ;;; - distrobox-se（containers.scm）：urfave/cli v3、ini.v1
-;;; - lzsync（games.scm）：humanize、purego、x/sys、x/text、modernc.org
-;;;   {libc,memory,sqlite} 与 go-github-com-egoist-mygo
+;;; - lzsync（games.scm）：humanize、purego、x/sys、x/text、x/image、
+;;;   go-text/typesetting、modernc.org {libc,memory,sqlite} 与
+;;;   go-github-com-egoist-mygo
+;;; - guix-center（desktop.scm）：mygo、purego、go-text/typesetting、x/image、
+;;;   x/text
 
 (define-module (jeans packages golang)
   #:use-module ((guix licenses) #:prefix license:)
@@ -158,6 +161,29 @@
         (sha256
          (base32 "0kx87mkhqvz59d63l5mh5wcjy3xkkmgbrm6prppy96kmyxn0lxnv")))))))
 
+;; mygo 1.0 的排版栈（go-text/typesetting）与 LZSync、Guix Center 的编译闭包
+;; 钉 x/image 0.46.0；官方包是 0.45.0，其 propagated-inputs 指向 x/sys 0.47 与
+;; x/text 0.41，与同批变体在 GOPATH 里冲突。继承官方定义，只换版本、源与传播
+;; 依赖。
+(define-public go-golang-org-x-image-0.46
+  (hidden-package
+   (package
+     (inherit go-golang-org-x-image)
+     (name "go-golang-org-x-image")
+     (version "0.46.0")
+     (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+              (url "https://go.googlesource.com/image")
+              (commit (string-append "v" version))))
+        (file-name (git-file-name name version))
+        (sha256
+         (base32 "18l2rabyvl02lbd05xl3gcw3v9hz1vww4mb246p0izrmsqj24w8i"))))
+     (propagated-inputs
+      (list go-golang-org-x-sys-0.49
+            go-golang-org-x-text-0.43)))))
+
 (define-public go-modernc-org-memory-1.12
   (hidden-package
    (package
@@ -232,15 +258,45 @@
             go-modernc-org-libc-1.79
             go-modernc-org-memory-1.12)))))
 
-;;; mygo 是 LZSync 的 Go 后端框架（webview + 前端运行环境）。取 git checkout
-;;; 而非 module zip：lzsync 还要用它的 packages/runtime/src 作为前端依赖，
-;;; module zip 会剪枝非 .go 文件。
+;;; mygo 1.0 的 native UI 文本栈：字体解析、shaping、换行与双向文本，
+;;; LZSync 与 Guix Center 都经 mygo 的文本布局用到它。上游 Guix 没有这个
+;;; 包。只提供源码（与 mygo 同法）：测试要 typesetting-utils 的字体语料，
+;;; 消费方的编译闭包不需要 testutils。
+(define-public go-github-com-go-text-typesetting
+  (package
+    (name "go-github-com-go-text-typesetting")
+    (version "0.3.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/go-text/typesetting")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0ps1aaa8g8xd7ixmirbm5c316skfdvjwpn8i18i3kn07nzd0ps6y"))))
+    (build-system go-build-system)
+    (arguments
+     (list #:import-path "github.com/go-text/typesetting"
+           #:skip-build? #t
+           #:tests? #f))
+    (propagated-inputs (list go-golang-org-x-image-0.46))
+    (home-page "https://github.com/go-text/typesetting")
+    (synopsis "Text layout and font shaping in pure Go")
+    (description "typesetting parses OpenType fonts, shapes and wraps text
+with HarfBuzz, resolves bidirectional text and locates system fonts.  It is
+the text stack of the mygo native user interface.")
+    (license license:bsd-3)))
+
+;;; mygo 是 LZSync 与 Guix Center 的桌面应用框架（Go 后端 + GTK 4 原生 UI，
+;;; 另有 webview 前端模式）。取 git checkout 而非 module zip：webview 模式的
+;;; 应用还要用它的 packages/runtime/src 作为前端依赖，module zip 会剪枝非 .go
+;;; 文件。
 ;;;
 ;;; #:skip-build? 与官方的 go-golang-org-x-sys 同法——这是只提供源码、由消费
-;;; 者按需编译的依赖包，不单独构建。propagated-inputs 只列 lzsync 编译路径
-;;; （Linux 闭包）上的依赖：顶层包只 import purego 与 x/text；audio/*、ui、
-;;; internal/text 等子包用到 typesetting / go-mp3 / oggvorbis / x/image，
-;;; 本通道尚未打包这些模块，当前消费者也不需要。
+;;; 者按需编译的依赖包，不单独构建。propagated-inputs 列 Linux 编译闭包上的
+;;; 依赖：顶层包 import purego、x/text、go-text/typesetting 与 x/image；
+;;; audio/* 用到的 go-mp3 / oggvorbis 尚未打包，当前消费者不需要。
 (define-public go-github-com-egoist-mygo
   (package
     (name "go-github-com-egoist-mygo")
@@ -258,16 +314,18 @@
     (arguments
      (list #:import-path "github.com/egoist/mygo"
            #:skip-build? #t
-           ;; 测试集覆盖 audio/ui/markdown 等未打包子包，靠 network 与
-           ;; typesetting/x-image 等模块；本包只提供源码供消费者编译。
+           ;; 测试集要 audio/ui/markdown 等子包的依赖与字体语料；本包只
+           ;; 提供源码供消费者编译。
            #:tests? #f))
     (propagated-inputs
      (list go-github-com-ebitengine-purego-0.11
+           go-github-com-go-text-typesetting
+           go-golang-org-x-image-0.46
            go-golang-org-x-text-0.43))
     (home-page "https://github.com/egoist/mygo")
-    (synopsis "Go framework for desktop applications with a webview frontend")
-    (description "mygo builds desktop applications from a Go backend and a web
-frontend.  It embeds the system webview, exposes the backend to the frontend
-runtime, and provides dialogs, menus, clipboard, window state and file system
-APIs.")
+    (synopsis "Go framework for desktop applications")
+    (description "mygo builds desktop applications from a Go backend.  It
+provides a GTK 4 native user interface and an embedded webview frontend,
+with dialogs, menus, clipboard, window state and file system APIs shared by
+both.")
     (license license:expat)))

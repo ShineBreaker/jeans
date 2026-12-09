@@ -78,22 +78,23 @@
 
 ### (jeans packages desktop)
 
-| Package                     | Description                                                  |
-| --------------------------- | ------------------------------------------------------------ |
-| `ai-usagebar`               | Waybar widget for AI coding assistant usage                  |
-| `ai-usagebar-bin`           | Waybar widget for AI coding assistant usage                  |
-| `flea`                      | Fast, keyboard-first file manager                            |
-| `flea-bin`                  | Fast, keyboard-first file manager                            |
-| `linux-wallpaperengine`     | Run Wallpaper Engine wallpapers on the Linux desktop         |
-| `msime-bin`                 | Chinese input method with IBus and Fcitx5 engines            |
-| `niricapture`               | Screenshot and screen recording tool for the niri compositor |
-| `oo7`                       | Freedesktop Secret Service implementation                    |
-| `open-wallpaper-engine-bin` | Wallpaper Engine plugin for the Waywallen wallpaper daemon   |
-| `piliplus-bin`              | Third-party Bilibili client for the desktop                  |
-| `satty`                     | Modern screenshot annotation tool                            |
-| `satty-bin`                 | Modern screenshot annotation tool                            |
-| `waypaper`                  | GUI wallpaper manager for Wayland and Xorg Linux systems     |
-| `waywallen-bin`             | Dynamic wallpaper manager for Linux desktops                 |
+| Package                     | Description                                                      |
+| --------------------------- | ---------------------------------------------------------------- |
+| `ai-usagebar`               | Waybar widget for AI coding assistant usage                      |
+| `ai-usagebar-bin`           | Waybar widget for AI coding assistant usage                      |
+| `flea`                      | Fast, keyboard-first file manager                                |
+| `flea-bin`                  | Fast, keyboard-first file manager                                |
+| `guix-center`               | Control center for Guix System with a native graphical interface |
+| `linux-wallpaperengine`     | Run Wallpaper Engine wallpapers on the Linux desktop             |
+| `msime-bin`                 | Chinese input method with IBus and Fcitx5 engines                |
+| `niricapture`               | Screenshot and screen recording tool for the niri compositor     |
+| `oo7`                       | Freedesktop Secret Service implementation                        |
+| `open-wallpaper-engine-bin` | Wallpaper Engine plugin for the Waywallen wallpaper daemon       |
+| `piliplus-bin`              | Third-party Bilibili client for the desktop                      |
+| `satty`                     | Modern screenshot annotation tool                                |
+| `satty-bin`                 | Modern screenshot annotation tool                                |
+| `waypaper`                  | GUI wallpaper manager for Wayland and Xorg Linux systems         |
+| `waywallen-bin`             | Dynamic wallpaper manager for Linux desktops                     |
 
 ### (jeans packages editor)
 
@@ -208,9 +209,10 @@
 
 ### (jeans packages golang)
 
-| Package                     | Description                                                   |
-| --------------------------- | ------------------------------------------------------------- |
-| `go-github-com-egoist-mygo` | Go framework for desktop applications with a webview frontend |
+| Package                             | Description                             |
+| ----------------------------------- | --------------------------------------- |
+| `go-github-com-egoist-mygo`         | Go framework for desktop applications   |
+| `go-github-com-go-text-typesetting` | Text layout and font shaping in pure Go |
 
 ### (jeans packages hardware)
 
