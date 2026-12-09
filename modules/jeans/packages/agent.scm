@@ -414,7 +414,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.168")
+    (version "0.1.170")
     (source
      (origin
        (method url-fetch)
@@ -422,7 +422,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "0psw9z5c3jxwgb8mdakkhiz9k4gszax7kg6ya4f68adkf1c7kf3f"))))
+        (base32 "0dg3gxnfiykl60nk981h29dwrdihcyslcpjsgh7ngfxdjr4cjik0"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -561,7 +561,7 @@ control, and a companion system.")
 (define-public codex-bin
   (package
     (name "codex-bin")
-    (version "0.174.0")
+    (version "0.175.0")
     (source
      (origin
        (method url-fetch)
@@ -570,7 +570,7 @@ control, and a companion system.")
              version
              "/codex-package-x86_64-unknown-linux-musl.tar.gz"))
        (sha256
-        (base32 "04qhlnkmd81vh0g447v2xxr1dayf3q6f13gnnzqlj5aj2j3x0m63"))))
+        (base32 "1092cx433gsninp57v4in743h2x39vfwd3w205q33j16kjvl3vmr"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -660,7 +660,7 @@ package installs the upstream prebuilt Linux binary.")
             ("FORCE_AUTOUPDATE_PLUGINS" . "1")))))
     (package
      (name "claude-code")
-     (version "2.1.339")
+     (version "2.1.340")
      (source
       (origin
         (method url-fetch)
@@ -668,7 +668,7 @@ package installs the upstream prebuilt Linux binary.")
               "https://github.com/anthropics/claude-code/releases/download/"
               "v" version "/claude-linux-x64.tar.gz"))
         (sha256
-         (base32 "1avcjad34wyfq314nh89vs4smswb24559xrwvwylwmaficj4lfa9"))))
+         (base32 "1kdfk7014vhxqhw3av82qjxz61z9n4y4xcgrzxw35qjw1hnzxl3q"))))
      (build-system binary-build-system)
      (arguments
       (list
@@ -1115,14 +1115,14 @@ This package provides the vendor's prebuilt Linux x86_64 release.")
 (define-public herdr-app-bin
   (package
     (name "herdr-app-bin")
-    (version "0.1.20")
+    (version "0.1.21")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "https://releases.herdr.dev/app/" version
                            "/herdr-app-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "1m6jpk11fzgv683yby7vvdpn6nzarf4p9yfcgd2y06dkf9xsjaym"))))
+        (base32 "0d8xlnj49shwwv5ks4zvdxfbqfiyzbfvd93zkvfqq9h94ddhbmdw"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1318,7 +1318,7 @@ prebuilt distribution and launches it with the store Node.js runtime.")
 (define-public opencode-desktop-bin
   (package
     (name "opencode-desktop-bin")
-    (version "2.4.6")
+    (version "2.5.0")
     (source
      (origin
        (method url-fetch)
@@ -1326,7 +1326,7 @@ prebuilt distribution and launches it with the store Node.js runtime.")
              "https://github.com/anomalyco/opencode/releases/download/"
              "v" version "/opencode-desktop-linux-amd64.deb"))
        (sha256
-        (base32 "1bp08phpjq89fps6dw9b9q16spdydr5r4j8x8r8ryrqf9scvs7ia"))))
+        (base32 "1hpfdqilzw86q3as3sgf8jp9fgsmj6115xsajx0dlbsjs2fwaazw"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -1470,7 +1470,7 @@ coding experience with context awareness.")
 (define-public paseo-bin
   (package
     (name "paseo-bin")
-    (version "0.20.2")
+    (version "0.20.3")
     (source
      (origin
        (method url-fetch)
@@ -1478,7 +1478,7 @@ coding experience with context awareness.")
              "https://github.com/getpaseo/paseo/releases/download/"
              "v" version "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "11ns1sfgyxkss0f35xak0wsabkdk4z27dji43d8jajzf2skjznb4"))))
+        (base32 "1vgjiicm82xi4pz1q82wa86dl9i5jcpw6kr5ld5v5mgirwrwigps"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2275,7 +2275,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.5933")
+    (version "0.1.6035")
     (source
      (origin
        (method url-fetch)
@@ -2283,7 +2283,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "0qq95xp9yfwvbbbpb953gf1nwxclmzmg8aj7wsfb9m2xyca7hkxr"))))
+        (base32 "181n4g434v8kcspsd3wpsrrd4nlibxss76r1i0444d0nl2xaw3f6"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2687,7 +2687,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.0.38")
+    (version "1.0.41")
     (source
      (origin
        (method url-fetch)
@@ -2695,7 +2695,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "1yhd22wf9zd3jahgdcv11g0yai8a3m69gx8mrdma9h4gya909rgm"))))
+        (base32 "15lpwzpsza6jyq2xx5h68v9zszyjkr03g7x145bl67y1aiyghrbs"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2919,7 +2919,7 @@ distribution itself is downloaded on first launch.")
 (define-public eta-host-bin
   (package
     (name "eta-host-bin")
-    (version "0.5.0")
+    (version "0.5.1")
     (source
      (origin
        (method url-fetch)
@@ -2927,7 +2927,7 @@ distribution itself is downloaded on first launch.")
              "https://github.com/0xfe-project/eta/releases/download/"
              "v" version "/eta-host-linux-x64"))
        (sha256
-        (base32 "0nj5ax1znlf8kgnhr3psa1xd8pgybibki8yqiqp33xsbj5qdmasz"))))
+        (base32 "1ccdxbpgxpxv5jl2ryk6hj2ck1nmslhvxqfa7zm46659x9krwic6"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3037,7 +3037,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.1.1-rc.11")
+    (version "0.1.1")
     (source
      (origin
        (method url-fetch)
@@ -3045,7 +3045,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "1qh5qv401wv247p91y6cfhzzr8dy131cl6bzjpsfj7kdri1qaf8v"))))
+        (base32 "08fbkvdal18sx7r379v50r58wwq5qh0xhqdg53r3lpifqqrnslx8"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3225,7 +3225,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.299")
+    (version "1.4.301")
     (source
      (origin
        (method url-fetch)
@@ -3233,7 +3233,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "1wx3kbk1mh66ghvn1b379ncckpc00rlyw2l1z8jl25f9g5pjg4pi"))))
+        (base32 "0hbm5p0p1v1jy7qz1yh2lj55jvqnnbmjam421kg9lnwib8xvi0ra"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
@@ -3576,7 +3576,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
 (define-public antigravity-cli
   (package
     (name "antigravity-cli")
-    (version "1.5.26-5842117080252416")
+    (version "1.5.27-6126849739325440")
     (source
      (origin
        (method url-fetch)
@@ -3584,7 +3584,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
              "https://storage.googleapis.com/antigravity-public/"
              "antigravity-cli/" version "/linux-x64/cli_linux_x64.tar.gz"))
        (sha256
-        (base32 "1c4hbww3ridhfqrx49fklf9js6ng4k2vgpk5h885ysamvdmip76q"))))
+        (base32 "1li26klr7mnnirlzgcfmfp308yn6nbxvq4lynbjy9z38rsqvjrbj"))))
     (build-system binary-build-system)
     (arguments
      (list

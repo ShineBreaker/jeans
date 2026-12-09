@@ -463,7 +463,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.50")
+    (version "4.0.51")
     (source
      (origin
        (method url-fetch)
@@ -471,7 +471,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "109njn4a1z7i2s4cnrcdgl033awlh3j8clmxzfmd266bmazw1igz"))))
+        (base32 "0k0bixna3y18fw4xfx4ghl74zyh18ln5a2s8f4g1b2sxn6wx2yd0"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -625,8 +625,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "b4164ac94573bf5fc75d3ab5faa99100bdbbc12b")
-        (revision "9"))
+  (let ((commit "753fd09d0b64308d9875e8e8261c37b14d7fb208")
+        (revision "10"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -638,7 +638,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1yyc9xp7bzaxrv2i8s1ws1gqnysrmrag7ka3f5x2arbgzbmnmgls"))))
+          (base32 "1vywy5gcgga1pbvkn3a7hgskn4z5jknq0yn8pk5bm21m2p603l0v"))))
       (build-system gnu-build-system)
       (arguments
        (list
