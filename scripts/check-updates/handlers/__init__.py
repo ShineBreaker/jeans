@@ -26,6 +26,7 @@ from handlers.temurin_bin import (
 )
 from handlers.mysql_workbench_bin import update_mysql_workbench_bin
 from handlers.piliplus_bin import update_piliplus_bin
+from handlers.platform_tools import update_android_platform_tools
 from handlers.prettier_bin import update_npm_package, update_prettier_bin
 from handlers.sarasa_nerd_fonts import LEAF_RE, update_sarasa_nerd_font
 from handlers.qoder_cn import update_qoder_cn
@@ -34,6 +35,7 @@ from handlers.zcode import update_zcode
 
 
 SPECIAL_UPDATERS: Dict[str, Callable[[Dict[str, Any], Dict[str, Any], Path], Optional[Dict[str, Any]]]] = {
+    "android-platform-tools-bin": update_android_platform_tools,
     "antigravity": update_antigravity,
     "antigravity-cli": update_antigravity_cli,
     "zcode": update_zcode,

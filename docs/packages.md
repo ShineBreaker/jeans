@@ -43,14 +43,15 @@
 
 ### (jeans packages android)
 
-| Package              | Description                                                    |
-| -------------------- | -------------------------------------------------------------- |
-| `libgbinder`         | GLib-style interface to binder                                 |
-| `libglibutil`        | GLib utility library                                           |
-| `python-gbinder`     | Python bindings for libgbinder                                 |
-| `scrcpy`             | Display and control Android devices from the desktop           |
-| `waydroid`           | Container-based approach to boot a full Android system         |
-| `waydroid-helper-se` | Configure Waydroid, manage key mappings and install extensions |
+| Package                      | Description                                                    |
+| ---------------------------- | -------------------------------------------------------------- |
+| `android-platform-tools-bin` | Android SDK platform tools including adb and fastboot          |
+| `libgbinder`                 | GLib-style interface to binder                                 |
+| `libglibutil`                | GLib utility library                                           |
+| `python-gbinder`             | Python bindings for libgbinder                                 |
+| `scrcpy`                     | Display and control Android devices from the desktop           |
+| `waydroid`                   | Container-based approach to boot a full Android system         |
+| `waydroid-helper-se`         | Configure Waydroid, manage key mappings and install extensions |
 
 ### (jeans packages browser)
 

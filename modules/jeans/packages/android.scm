@@ -6,8 +6,9 @@
 ;;;
 ;;; SPDX-License-Identifier: GPL-3.0-or-later
 
-;;; Android tooling: the waydroid container runtime together with the
-;;; binder stack it needs, and scrcpy.
+;;; Android tooling: the official SDK platform-tools (adb and fastboot),
+;;; the waydroid container runtime together with the binder stack it
+;;; needs, and scrcpy.
 ;;;
 ;;; Ported from the cast channel
 ;;; <https://codeberg.org/vnpower/cast> (cast/packages/waydroid.scm) and
@@ -42,7 +43,7 @@
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system meson)
   #:use-module (guix build-system python)
-  #:use-module (gnu packages android)
+  #:use-module (gnu packages backup) ;libarchive
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages bison)
@@ -68,6 +69,7 @@
   #:use-module (gnu packages virtualization)
   #:use-module (gnu packages window-management)
   #:use-module (gnu packages xdisorg)
+  #:use-module (jeans build-system binary)
   #:use-module (jeans packages python-xyz))
 
 ;;; GLib helper library shared by libgbinder and the Sailfish stack.  No
@@ -348,6 +350,92 @@ then start the container with @command{waydroid session start}.")
     ;; waydroid.py at 1.6.3: SPDX-License-Identifier: GPL-3.0-or-later.
     (license license:gpl3+)))
 
+;;; The Android SDK platform-tools that `sdkmanager' installs: adb, fastboot
+;;; and the helper binaries shipped in the same archive.
+;;;
+;;; Guix's own `adb' and `fastboot' are built from the 2016 AOSP 7.1.2_r36
+;;; tree.  The modern adb lives in packages/modules/adb and is built by
+;;; Soong together with the platform tree, so android-ndk-build-system
+;;; cannot simply be pointed at a newer version; Google ships the current
+;;; tools only as a prebuilt zip, which is what this package repackages.
+;;;
+;;; Packing notes (kept out of the description on purpose):
+;;;
+;;; - Upstream's layout is preserved under libexec/android-platform-tools/
+;;;   and bin/ only holds symlinks.  adb and fastboot find lib64/libc++.so
+;;;   through the "$ORIGIN/lib64" RUNPATH that is baked into them, and
+;;;   mke2fs keeps mke2fs.conf next to itself; ld.so resolves $ORIGIN from
+;;;   the real executable, so the symlinks break neither lookup.
+;;; - Only sqlite3 links libc++: adb, fastboot, etc1tool, hprof-conv and
+;;;   mke2fs need nothing but glibc.
+;;; - Only adb, fastboot, etc1tool and hprof-conv are linked into bin/.
+;;;   mke2fs (e2fsprogs), make_f2fs (f2fs-tools) and sqlite3 would collide
+;;;   with the same program names from Guix's own packages in a profile,
+;;;   and nothing in the Android workflow calls them from $PATH; they stay
+;;;   usable under libexec/android-platform-tools/.
+;;; - License: the Android tools are Apache-2.0; mke2fs and make_f2fs come
+;;;   from e2fsprogs and f2fs-tools (GPL-2.0) and sqlite3 is public domain.
+;;;   All of them are part of the upstream archive and of its NOTICE.txt.
+;;; - dl.google.com has no release feed that guix refresh understands, so
+;;;   scripts/check-updates/handlers/platform_tools.py reads the SDK
+;;;   repository XML (repository2-3.xml).  Only the stable channel is
+;;;   followed: canary builds are published to the same XML first (37.0.2
+;;;   never made it past canary because of a bug), which is exactly the
+;;;   pre-release risk the channel's refresh guards are meant to avoid.
+(define-public android-platform-tools-bin
+  (package
+    (name "android-platform-tools-bin")
+    (version "37.0.3")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://dl.google.com/android/repository/platform-tools_r"
+             version "-linux.zip"))
+       (sha256
+        (base32 "1lahyi6dg7p8xpim6wl3pgjrvig49cfqlg8l10swmcmddha4hi91"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'bsdtar
+      #:install-plan
+      #~'(("platform-tools/" "libexec/android-platform-tools/")
+          ("platform-tools/NOTICE.txt"
+           "share/doc/android-platform-tools-bin/"))
+      #:patchelf-plan #~'("libexec/android-platform-tools")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'symlink-tools
+            (lambda _
+              (let ((bin (string-append #$output "/bin")))
+                (mkdir-p bin)
+                (for-each
+                 (lambda (tool)
+                   (symlink (string-append "../libexec/android-platform-tools/"
+                                           tool)
+                            (string-append bin "/" tool)))
+                 '("adb" "etc1tool" "fastboot" "hprof-conv"))))))))
+    (native-inputs (list libarchive))
+    (inputs `(("glibc" ,glibc)))
+    (supported-systems '("x86_64-linux"))
+    (home-page "https://developer.android.com/tools/releases/platform-tools")
+    (synopsis "Android SDK platform tools including adb and fastboot")
+    (description
+     "This package provides Google's Android SDK Platform-Tools release:
+@command{adb}, the @acronym{ADB,Android Debug Bridge}, @command{fastboot},
+@command{etc1tool} and @command{hprof-conv}.
+
+The @code{adb} and @code{fastboot} packages of the Guix distribution are
+built from the 2016 AOSP 7.1.2 source tree and lack what newer devices and
+tools rely on, such as wireless debugging and pairing or incremental
+installation.  This package is the prebuilt release that @command{sdkmanager}
+downloads.
+
+USB devices need udev rules: install the @code{android-udev-rules} package
+and enable them through the udev service, or add the vendor's rule to
+@file{/etc/udev/rules.d}.")
+    (license (list license:asl2.0 license:gpl2 license:public-domain))))
+
 ;;; The DEX server component pushed to the device at runtime.  scrcpy has
 ;;; two halves: a C client built from source here, and a small Android app
 ;;; ("scrcpy-server") shipped as Java compiled to DEX, which needs the
@@ -398,10 +486,9 @@ then start the container with @command{waydroid session start}.")
           (add-after 'unpack 'hardcode-adb
             (lambda* (#:key inputs #:allow-other-keys)
               ;; scrcpy shells out to "adb", relying on $PATH.  Point it at
-              ;; the store instead so it works without adb being installed
-              ;; in the user profile.  The ADB environment variable still
-              ;; takes precedence, so a newer adb can be substituted at
-              ;; runtime.
+              ;; the SDK platform-tools in the store instead, so it works
+              ;; without adb being installed in the user profile.  The ADB
+              ;; environment variable still takes precedence.
               (substitute* "app/src/adb/adb.c"
                 (("strdup\\(\"adb\"\\)")
                  (string-append
@@ -422,7 +509,7 @@ then start the container with @command{waydroid session start}.")
     ;; 'libdecor' is not strictly used by scrcpy, but Guix's sdl3 lists it
     ;; in the 'Requires' of sdl3.pc without propagating it, so pkg-config
     ;; fails to resolve sdl3 unless it is present at configure time.
-    (inputs (list adb ffmpeg libdecor libusb sdl3))
+    (inputs (list android-platform-tools-bin ffmpeg libdecor libusb sdl3))
     (home-page "https://scrcpy.org")
     (synopsis "Display and control Android devices from the desktop")
     (description
@@ -553,7 +640,8 @@ python-httpx would otherwise leave python-httpcore unreachable at run time."
                                (string-append #$fakeroot "/bin")
                                ;; debugfs 只装在 e2fsprogs 的 sbin 下
                                (string-append #$e2fsprogs "/sbin")
-                               (string-append #$adb "/bin")
+                               (string-append #$android-platform-tools-bin
+                                              "/bin")
                                (string-append #$cage "/bin")
                                (string-append #$bindfs "/bin")
                                (string-append #$util-linux "/bin"))))
@@ -604,7 +692,7 @@ python-httpx would otherwise leave python-httpcore unreachable at run time."
          ("tar" ,tar)
          ("pciutils" ,pciutils)
          ("fakeroot" ,fakeroot)
-         ("adb" ,adb)
+         ("android-platform-tools-bin" ,android-platform-tools-bin)
          ("cage" ,cage)
          ("e2fsprogs" ,e2fsprogs)
          ("bindfs" ,bindfs)
