@@ -86,7 +86,7 @@ NAR 序列化 + Guix base32 编码是纯 Python（`common/hashing.py:compute_nar
 | 构建测试失败 | 闭源 / 预编译包 / ABI 漂移需要额外适配 | 不要按包名后缀跳过它们；看 issue 里的失败包逐个处理 |
 | updater 整个 sweep 崩在 `AttributeError`/`Traceback` | version 非字面量包（`(package-version imgui)`）让 `compare_versions` 对 None 调 `lstrip` | `discover_release_update` 已有早退 guard（2026-11-12）；同类包直接进 `skip_packages` 更省 API 调用 |
 | 崩出的 traceback 以 exit 1 退出、CI 当「有更新」继续 | 未捕获异常恰好命中「1=有更新」的退出码约定 | 已修根因；排查 CI 行为怪异时先怀疑「包级异常伪装成正常信号」 |
-| refresh 宣布 `updating` 但 `git diff` 无改动 | 版本字面量在模板函数调用点（`osu-lazer-appimage-package`），`package-field-location` 指到模板内 `(version version)` 而非调用点的字面量 | 手写回写版本+hash（资产已入 store，`guix download` 直接出 hash）；g0v0-bin 2026-11-12 实证 |
+| refresh 宣布 `updating` 但 `git diff` 无改动 | 版本字面量在模板函数调用点（`osu-lazer-appimage-package`），`package-field-location` 指到模板内 `(version version)` 而非调用点的字面量；`(inherit ...)` 包装包则直接报「源中无 version 字段」 | osu 族已由 `handlers/appimage_template.py` 接管（2026-12-10），`tuned` 进 `refresh_exclude`；CI 的 `check_refresh_writes.py` 步骤对 accepted 与 diff 对差并开 issue——**先看那一步**，不要只翻 refresh 日志 |
 | refresh 写的版本被兜底层降回去 | `/releases/latest` 指针滞后于新 tag + 旧 compare 不等即更新 | `compare_versions` 数值比较已修（2026-11-12）；再见到写小先查 latest 与 releases 列表是否分歧 |
 | 版本钉包（变量名带版本后缀，`imgui-docking-1.92.5`）被「更新」 | 解析器按变量名识别包，不知道它是钉版兼容包 | 进 `skip_packages` 并在 notes 写清原因；新增钉版包时同步 |
 | 同 repo 的伴生包版本错位（wuffs 主包 source #f 没被 updater 碰、编译器/库已升） | `source #f` 的包无 URI 可提取，恒报 skipped | 版本号手动对齐伴生包；这类包靠上游 tag 同源保证一致 |

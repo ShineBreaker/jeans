@@ -202,10 +202,10 @@
  not for general use.")
      (license license:expat)
      (supported-systems '("x86_64-linux"))))
- (define-public opentabletdriver-bin
+(define-public opentabletdriver-bin
   (package
     (name "opentabletdriver-bin")
-    (version "0.6.7")
+    (version "0.6.8.1")
     (source
      (origin
        (method url-fetch)
@@ -213,7 +213,7 @@
              "https://github.com/OpenTabletDriver/OpenTabletDriver/releases/download/"
              "v" version "/opentabletdriver_" version "-1_x64.deb"))
        (sha256
-        (base32 "1wvcm3zbklkhx4m09242wmgp71zy3lsa2sfgbkymxhfc7f9fdb5p"))))
+        (base32 "1cj21zz3kxf9y8c9907f6lsygdgncxbwn7zgsaj6mwjjs7690v1l"))))
     (build-system gnu-build-system)
     (arguments
      (list

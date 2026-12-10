@@ -53,7 +53,7 @@ scope 双口径：
 - 空 scope 也会退出 2。`update_versions.py --only` 收空串会退化成「不过滤」，那是全通道重跑——这正是空列表必须变成硬失败的原因。
 - 枚举用 `guix repl` + `package-scope.scm`，不用 `guix package -A` + awk：`-A` 按包名去重，通道里与 Guix 同名的包（`python-jieba`/`python-pywayland`）不会出现在它的输出里。
 - 包「完全不更新」时先查它落在哪一轮：`package_scope.py --report` 的 `packages[].scope`，再查 `skip_packages`/`refresh_exclude`（那两处优先于 scope）。
-- 给 Python 兜底的是**第二份**名单（`--out-python`）：`update_versions.py` 把 `--only` 里的包名当人工显式点名，会绕过 `skip_packages` 把冻结包重新拉起来，所以那份要再剔除冻结包；refresh 侧仍用全量 scope 列表（冻结包的 refresh 覆盖由 `refresh_exclude` 负责，`osu-lazer-bin`/`font-sarasa-gothic-nerd*` 这类只由 refresh 更新的包不在此列）。
+- 给 Python 兜底的是**第二份**名单（`--out-python`）：`update_versions.py` 把 `--only` 里的包名当人工显式点名，会绕过 `skip_packages` 把冻结包重新拉起来，所以那份要再剔除冻结包；refresh 侧仍用全量 scope 列表（冻结包的 refresh 覆盖由 `refresh_exclude` 负责）。
 
 本地复现分类（不需要网络）：
 
@@ -95,6 +95,12 @@ CI 现在对**全通道每个包**跑 `guix refresh`——默认全收，只有 
 - **要排除**：写进 `config.json` 的 `refresh_exclude` 并给理由——只写两种包：refresh 写出的版本**必然不可用**（冻结包），或 refresh **根本不识别**（CDN 清单、gitee、无 release、monorepo 命名）。
 - **不要**把“refresh 会挑错版本”的包塞进黑名单——那类由 G1–G3 兜住（`eta-host-bin` 0.4.0→0.5.0-rc.15、`zen-browser-bin` 1.24.3b→1.24b 就是被守卫拦下的实测样本）。守卫漏掉的错误升级仍由构建闸门兜底。
 - **包改名**：若旧名在 `refresh_exclude` 里，同步改名；其余位置（docs、properties）照旧。
+- **放行了不等于写盘了**：CI 在 `Record refresh-changed packages` 之后跑
+  `check_refresh_writes.py`，把 accepted 名单与真实 `git diff` 对差。版本字段
+  不是字面量的包（模板实参、`(inherit ...)` 包装）会让 `guix refresh -u`
+  退出 0 却零改写——这类包要么登记专用处理器（osu 系 AppImage 模板族 →
+  `handlers/appimage_template.py`），要么进 `refresh_exclude` 并写理由。
+  看到该步骤开的 issue，别去翻 refresh 日志：日志里没有失败。
 
 ## 本地跑 refresh
 

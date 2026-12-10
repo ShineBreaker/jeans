@@ -37,8 +37,10 @@ done
 pkgs=""
 if [ -n "$changed_files" ]; then
     for f in $changed_files; do
-        # 顶层包定义行号表（行首 define-public，包内缩进的不算）
-        pkgdefs=$(grep -nE '^\(define-public [A-Za-z0-9._+-]+' "$f" \
+        # 顶层包定义行号表（行首空白可有可无：Scheme 不把缩进当语义，
+        # 少一个空格的 define-public 曾让 opentabletdriver-bin 的改动被
+        # 归因到同文件上一个包，2026-12 实证）
+        pkgdefs=$(grep -nE '^[[:space:]]*\(define-public [A-Za-z0-9._+-]+' "$f" \
             | sed -E 's/^([0-9]+).*define-public ([A-Za-z0-9._+-]+).*/\1 \2/')
         [ -z "$pkgdefs" ] && continue
         # 新文件侧改动行号：解析 @@ -a[,b] +c[,d] @@ 的 +c[,d]，

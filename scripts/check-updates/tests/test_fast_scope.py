@@ -4,12 +4,13 @@
 """fast_scope 回归测试：纯函数 compute_fast_scope 的优先级与排除规则。"""
 
 import sys
+import tempfile
 from pathlib import Path
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from fast_scope import compute_fast_scope  # noqa: E402
+from fast_scope import compute_fast_scope, scan_channel_package_names  # noqa: E402
 
 
 CONFIG = {
@@ -84,6 +85,26 @@ def check_frozen_never_selected() -> None:
     assert "frozen-bin" not in result["selected"]
 
 
+def check_indented_define_visible() -> None:
+    """行首多一个空格的 define-public 也必须进名单。
+
+    hardware.scm 的 opentabletdriver-bin 曾写成 " (define-public ..."，
+    旧正则要求顶格，于是这个包从日更名单里静默消失，六周没动。
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        scm = Path(tmp) / "sample.scm"
+        scm.write_text(
+            "(define-public top-level\n  (package))\n"
+            " (define-public indented-one\n  (package))\n"
+            "(define* (helper x) x)\n",
+            encoding="utf-8",
+        )
+        names = scan_channel_package_names(Path(tmp))
+    assert "top-level" in names
+    assert "indented-one" in names, "缩进的 define-public 被漏掉了"
+    assert "helper" not in names
+
+
 def main() -> int:
     check_priorities()
     print("  ✓ priorities")
@@ -91,6 +112,8 @@ def main() -> int:
     print("  ✓ no scopes file fallback")
     check_frozen_never_selected()
     print("  ✓ frozen never selected")
+    check_indented_define_visible()
+    print("  ✓ indented define visible")
     print("fast_scope: all checks passed")
     return 0
 

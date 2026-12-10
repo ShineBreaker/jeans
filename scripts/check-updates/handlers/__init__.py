@@ -7,6 +7,7 @@ from typing import Any, Callable, Dict, Optional
 from handlers.amber_pm import update_amber_pm
 from handlers.antigravity import update_antigravity
 from handlers.antigravity_cli import update_antigravity_cli
+from handlers.appimage_template import update_appimage_template
 from handlers.codex_bin import update_codex_bin
 from handlers.conda_bin import update_conda_bin
 from handlers.crommacode import update_crommacode
@@ -35,6 +36,12 @@ from handlers.zcode import update_zcode
 
 
 SPECIAL_UPDATERS: Dict[str, Callable[[Dict[str, Any], Dict[str, Any], Path], Optional[Dict[str, Any]]]] = {
+    # osu 系 AppImage 模板族：版本/hash 是模板调用实参，guix refresh 只
+    # 能发现不能写盘（见 handlers/appimage_template.py 的说明）。
+    "osu-lazer-bin": update_appimage_template,
+    "g0v0-bin": update_appimage_template,
+    "ez2lazer-bin": update_appimage_template,
+    "deltalazer-bin": update_appimage_template,
     "android-platform-tools-bin": update_android_platform_tools,
     "antigravity": update_antigravity,
     "antigravity-cli": update_antigravity_cli,

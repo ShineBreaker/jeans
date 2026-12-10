@@ -380,6 +380,21 @@ jobs:
           echo "Refresh updated packages:"
           cat scripts/check-updates/refresh-updates.json
 
+      - name: Check refresh actually wrote accepted packages
+        # 静默丢失的唯一观测点：plan 说“would be upgraded”，apply 也跑了，
+        # 但版本字段不是字面量（模板实参 / inherit 包装）时 `guix refresh -u`
+        # 退出 0 却零改写。accepted 与真实 diff 对差，差异开 issue 留痕，
+        # 不阻塞提交（成功包的更新照常入库）。g0v0-bin 等四包 2026-12 实证。
+        if: inputs.test_packages == ''
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/check-updates/check_refresh_writes.py \
+            --accepted /tmp/refresh-accepted.txt \
+            --changed scripts/check-updates/refresh-updates.json \
+            --config scripts/check-updates/config.json
+
       # ── Python updater（兜底）：处理 guix refresh 力不能及的包 ──
       # 特殊源处理器：zcode（z.ai CDN 官网 JS 版本列表）、amber-pm（gitee
       # API 追踪 master）、jdtls-bin（GitHub tags + Eclipse 目录页）、

@@ -640,8 +640,8 @@ fonts, IR jars, and other assets at runtime.  The game requires OpenGL
 ;; osu!lazer 本体。release tag 无 v 前缀，资产名 osu.AppImage。
 (define-public osu-lazer-bin
   (osu-lazer-appimage-package
-   "osu-lazer-bin" "2026.1005.0-lazer"
-   "0bns13jzhfbn80hypqbcpmvw2a0m9g0y4h6axsdk7a3kagk0hh98"
+   "osu-lazer-bin" "2026.1117.0-lazer"
+   "0b8xxahc4igjx1mx6vqrjdnixb8kimfay02mg0b6y0qwb1dwpfsf"
    #:repo "https://github.com/ppy/osu"
    #:tag-prefix ""
    #:asset "osu.AppImage"
@@ -657,8 +657,8 @@ than cutting-edge."))
 ;; g0v0! —— osu!lazer 社区 fork（GooGuTeam）。
 (define-public g0v0-bin
   (osu-lazer-appimage-package
-   "g0v0-bin" "2026.1111.1-g0v0"
-   "0bm8igliifdrvb37b35v1n8qhdl9bmrqa05v86907bgw30ypwsx1"
+   "g0v0-bin" "2026.1205.0-g0v0"
+   "01jf2y9dd4ryama8s7pbqlj9cx3q3jd83a06d3vfa68rbdxihqif"
    #:repo "https://github.com/GooGuTeam/g0v0"
    #:tag-prefix "v"
    #:asset "g0v0.AppImage"
@@ -747,8 +747,8 @@ Ez2Lazer's framework-dependent apphost.")
 
 (define-public ez2lazer-bin
   (osu-lazer-appimage-package
-   "ez2lazer-bin" "2026.1115.0-ez2lazer"
-   "0i6iibvw1lkqbx554jd6hilyjj4c4gwaidwi33933xfpcd9sv4cc"
+   "ez2lazer-bin" "2026.1122.0-ez2lazer"
+   "0pa4fqgvfin95mpifqg7l3z91k6qn0m945jpc8y6kmn8sqdlhh5r"
    #:repo "https://github.com/SK-la/Ez2Lazer"
    #:tag-prefix ""
    #:asset "ez2lazer.AppImage"

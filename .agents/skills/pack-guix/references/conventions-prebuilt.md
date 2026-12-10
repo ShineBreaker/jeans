@@ -41,7 +41,7 @@ python 解释器入口，装进 store 后 CLI 与 GUI 都无法启动）。判�
 
 参照包：
 
-- `modules/jeans/packages/games.scm` 的 `osu-lazer-appimage-package` —— osu!lazer 系 fork 的通用打包模板（`osu-lazer-bin` / `g0v0-bin` / `deltalazer-bin` 共用），7z 解包 + patchelf + wrap-program + 图标重命名防 profile 串台，已被自动更新 CI 构建验证多次。**模板生成包的 guix refresh 盲区**：`package-field-location` 把 version 字段定位到模板内的 `(version version)`，refresh 会下载新资产、宣布 `updating from X to Y`，然后**静默不落盘**（g0v0-bin 2026-11-12 实证）——跑完 refresh 必须核对 `git diff` 里是否真有版本行改动，缺了就在调用点手写回写（资产已入 store，`guix download <url>` 直接出 hash）。
+- `modules/jeans/packages/games.scm` 的 `osu-lazer-appimage-package` —— osu!lazer 系 fork 的通用打包模板（`osu-lazer-bin` / `g0v0-bin` / `deltalazer-bin` 共用），7z 解包 + patchelf + wrap-program + 图标重命名防 profile 串台，已被自动更新 CI 构建验证多次。**模板生成包的 guix refresh 盲区**：`package-field-location` 把 version 字段定位到模板内的 `(version version)`，refresh 会下载新资产、宣布 `updating from X to Y`，然后**静默不落盘**（g0v0-bin 2026-11-12 实证）。改用模板时同步在 `handlers/appimage_template.py` 的 `SPECS` 里登记 repo/tag 前缀/资产名，由日更轮的专用处理器改写调用点实参；CI 的 `check_refresh_writes.py` 步骤会在「放行但没写盘」时开 issue。
 - `modules/jeans/packages/desktop.scm` 的 `waywallen-bin` —— 复杂参照，Qt6 bundle 保留 AppRun 布局、QT_PLUGIN_PATH 补插件、插件发现桥接。
 
 ### tar.gz / .deb 等归档包

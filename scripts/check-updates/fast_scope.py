@@ -102,7 +102,11 @@ def scan_channel_package_names(packages_dir: Path) -> List[str]:
     import re
 
     names: List[str] = []
-    define_re = re.compile(r"^\(define-public\s+([A-Za-z0-9_.+-]+)", re.MULTILINE)
+    # 行首空白可有可无：缩进一个空格的定义（hardware.scm 的
+    # opentabletdriver-bin）曾因此整个包从日更名单里消失。
+    define_re = re.compile(
+        r"^[ \t]*\(define-public\s+([A-Za-z0-9_.+-]+)", re.MULTILINE
+    )
     for scm in sorted(packages_dir.glob("*.scm")):
         if scm.name == "rust-crates.scm":
             continue

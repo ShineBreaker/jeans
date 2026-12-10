@@ -145,6 +145,11 @@ def scan_package(ctx: ScanContext, scm_file: Path, package: Dict[str, Any]) -> T
             return package_report, None
 
         if found:
+            # 模板/共享变量类包的 version 字面量不在 package["version"] 里
+            # （解析器取不到），旧版本以处理器解析出的值为准，否则
+            # report / fast-ledger 里会留下空白的 old_version。
+            if package_report.get("old_version") in (None, ""):
+                package_report["old_version"] = found.get("old_version")
             print(f"     ✅ 发现新版本并记录更新: {package_name}")
             finish("updated", new_version=found["new_version"])
             return package_report, found

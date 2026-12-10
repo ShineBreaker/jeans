@@ -231,12 +231,18 @@ def parse_package_definitions(content: str, _file_path: Path) -> list[dict[str, 
     # 边界，会被吸入上一个 define-public 的块，导致 version 误取
     # （linux-wallpaperengine 误取 quickshell/nosd 的 0.3.2，2026-10-09 实证）。
     # 私有块只做边界，不产生更新条目（pinned fork 不应自动更新）。
-    # 顶层判定用行首锚点：包内缩进的 define 不受影响。
-    boundary_pattern = r"^\(define-public\s+(\S+)|^\(define\*?\s+(\S+)"
+    #
+    # define-public 容忍行首空白：Scheme 不把缩进当语义，少一个字符的
+    # 缩进（hardware.scm 的 opentabletdriver-bin，2026-12 实证）不该让整个包
+    # 从更新器里消失。私有 define 仍只认行首，避免把相位里嵌套的
+    # (define ...) 当成块边界。
+    boundary_pattern = (
+        r"^[ \t]*\(define-public\s+(\S+)|^\(define\*?\s+(\S+)"
+    )
     boundaries = list(re.finditer(boundary_pattern, content, re.MULTILINE))
 
     for i, match in enumerate(boundaries):
-        is_public = match.group(0).startswith("(define-public")
+        is_public = match.group(1) is not None
         package_name = match.group(1) if is_public else match.group(2)
         if not is_public:
             continue

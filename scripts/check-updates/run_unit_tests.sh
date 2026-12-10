@@ -36,6 +36,21 @@ if command -v git >/dev/null 2>&1 && top=$(git rev-parse --show-toplevel 2>/dev/
     fi
 fi
 
+# 包定义的 (define-public 必须顶格。解析器虽然已容忍行首空白，但
+# 缩进过的定义会让「改动归因到包」这类按行号贴标签的逻辑（刷新脚本、
+# diff 归因）在出错时难以发现；opentabletdriver-bin 曾因一个空格的缩进
+# 在日更与归因两条链路上同时隐身（2026-12）。
+if [ -n "${top:-}" ]; then
+    indented=$(git -C "$top" grep -n -I -E '^[[:space:]]+\(define-public ' \
+        -- 'modules/jeans/packages' \
+        ':!modules/jeans/packages/rust-crates.scm' 2>/dev/null || true)
+    if [ -n "$indented" ]; then
+        echo "❌ 包定义的 (define-public 出现缩进（必须顶格）："
+        echo "$indented"
+        exit 1
+    fi
+fi
+
 TMPDIR_TESTS=$(mktemp -d)
 trap 'rm -rf "$TMPDIR_TESTS"' EXIT
 
