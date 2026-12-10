@@ -445,10 +445,16 @@ binary release.")
 ;;; GPL-3.0-or-later per the workspace Cargo.toml and the LICENSE file.
 ;;; fresh-editor-bin uses the same license; the .deb metadata's GPL-2 claim
 ;;; does not match that file.
+;;;
+;;; 0.5.11's `web' feature builds fresh-highlight-wasm for
+;;; wasm32-unknown-unknown from build.rs; Guix's rust has no wasm std target
+;;; and build.rs hard-panics when it is missing.  The source build therefore
+;;; leaves `web' off (TUI only); the bundled browser UI stays available in
+;;; fresh-editor-bin, which repackages the upstream .deb.
 (define-public fresh-editor
   (package
     (name "fresh-editor")
-    (version "0.5.10")
+    (version "0.5.11")
     (source
      (origin
        (method git-fetch)
@@ -457,13 +463,12 @@ binary release.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0mbslyy24gdqvlr3awzymmba6wx450x6hx0arki3za0b4nj0w8vh"))))
+        (base32 "0b7n9cxmzzrrwmp36393fv48mjh2schv7an26mh0rwsnvp7pwzk3"))))
     (build-system cargo-build-system)
     (arguments
      (list
       #:install-source? #f
       #:tests? #f
-      #:features ''("web")
       #:cargo-install-paths ''("crates/fresh-editor")
       #:phases
       #~(modify-phases %standard-phases
