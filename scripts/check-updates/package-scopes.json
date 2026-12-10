@@ -1,9 +1,10 @@
 {
-  "always": 6,
+  "always": 7,
   "always_update": [
     "agenote",
     "distrobox-se",
     "emacs-agenote",
+    "guix-center",
     "lzsync",
     "niricapture",
     "waydroid-helper-se"
@@ -27,6 +28,11 @@
     {
       "build_system": "gnu",
       "name": "amber-pm",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "android-platform-tools-bin",
       "scope": "prebuilt"
     },
     {
@@ -152,6 +158,16 @@
     {
       "build_system": "jeans-binary",
       "name": "eask-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "easytier-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "easytier-gui-bin",
       "scope": "prebuilt"
     },
     {
@@ -575,6 +591,16 @@
       "scope": "source"
     },
     {
+      "build_system": "go",
+      "name": "go-github-com-go-text-typesetting",
+      "scope": "source"
+    },
+    {
+      "build_system": "go",
+      "name": "guix-center",
+      "scope": "always"
+    },
+    {
       "build_system": "cargo",
       "name": "helix-steel",
       "scope": "source"
@@ -592,6 +618,11 @@
     {
       "build_system": "jeans-binary",
       "name": "herdr-core-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-electron",
+      "name": "hermes-agent-bin",
       "scope": "prebuilt"
     },
     {
@@ -1090,8 +1121,8 @@
       "scope": "source"
     }
   ],
-  "packages_total": 216,
-  "prebuilt": 151,
+  "packages_total": 222,
+  "prebuilt": 155,
   "prebuilt_packages": [
     "amber-pm",
     "colloid-gtk-theme",
@@ -1100,12 +1131,11 @@
     "winapps"
   ],
   "probe_coverage": 1.0,
-  "python_selected": 184,
+  "python_selected": 193,
   "scope": "all",
-  "selected": 216,
+  "selected": 222,
   "skip_packages": [
     "cargo-hua",
-    "deltalazer-bin",
     "emacs-ghostel",
     "flea",
     "font-sarasa-gothic-nerd",
@@ -1115,11 +1145,9 @@
     "font-sarasa-gothic-nerd-k",
     "font-sarasa-gothic-nerd-sc",
     "font-sarasa-gothic-nerd-tc",
-    "g0v0-bin",
     "gamescope",
     "ghostty",
     "imgui-docking-1.92.5",
-    "osu-lazer-bin",
     "python-gbinder",
     "satty-bin",
     "sbcl-frugal-uuid",
@@ -1139,5 +1167,5 @@
     "zig-zf",
     "zig-zigimg"
   ],
-  "source": 59
+  "source": 60
 }

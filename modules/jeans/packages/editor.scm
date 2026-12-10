@@ -65,7 +65,7 @@
 (define-public lem-next-bin
   (package
     (name "lem-next-bin")
-    (version "20261208-1017")
+    (version "20261210-1331")
     (source
      (origin
        (method url-fetch)
@@ -73,7 +73,7 @@
              "https://github.com/lem-project/lem/releases/download/"
              "nightly-latest/Lem-x86_64.AppImage"))
        (sha256
-        (base32 "1ra0ci4ynjd79ida6f101s54b701ywah7325x1c0aszgcj5pjh3n"))))
+        (base32 "0xyhi4s8gr8f44pj87wh9rlkhzv5800mxb7h189ylg234wvfzd4x"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -214,8 +214,8 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
 ;;; e.g. tree-sitter-json and point LD_LIBRARY_PATH at its lib/ to
 ;;; enable syntax highlighting for that language.
 (define-public lem-next
-  (let ((commit "5eebb8eee77bc901762f32eeeb50523a0b3ed199")
-        (revision "24"))
+  (let ((commit "d01a53176d3dab99f4826b87270e645d45337cad")
+        (revision "25"))
     (package
       (inherit lem)
       (name "lem-next")
@@ -228,7 +228,7 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0cjzla84w685iqzlskizl5zkczqq1ap86s5m5avz8gc0yl9j095w"))
+          (base32 "1h0r6amz4bf25qn7lbsly0h9z2wmakagi435q6nrnjajy9sikaip"))
          (patches
           (map canonicalize-path
                (search-patches
@@ -375,7 +375,7 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
 (define-public fresh-editor-bin
   (package
     (name "fresh-editor-bin")
-    (version "0.5.10")
+    (version "0.5.11")
     (source
      (origin
        (method url-fetch)
@@ -383,7 +383,7 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
              "https://github.com/sinelaw/fresh/releases/download/"
              "v" version "/fresh-editor_" version "-1_amd64.deb"))
        (sha256
-        (base32 "0a3jrjx423wsa02yp8sq3v0lasqgdz89axd6jfgypr95hggk62ab"))))
+        (base32 "10gis77822zjkrwrlxy8lains1rkr840mz81b28kr5g7881q3xja"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -656,7 +656,7 @@ other code intelligence for TypeScript and JavaScript files.")
 (define-public zed-bin
   (package
     (name "zed-bin")
-    (version "1.31.0")
+    (version "1.32.0")
     (source
      (origin
        (method url-fetch)
@@ -664,7 +664,7 @@ other code intelligence for TypeScript and JavaScript files.")
              "https://github.com/zed-industries/zed/releases/download/v"
              version "/zed-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "1drb6afai6igqcldrx445nhfc2cqzydln7yp42giw9q61g8fghr4"))))
+        (base32 "0712m31dnkbz73psaf8lzq2srmyhb79xmhf6g5rr9k4j3wzln5nf"))))
     (build-system binary-build-system)
     (arguments
      (list
