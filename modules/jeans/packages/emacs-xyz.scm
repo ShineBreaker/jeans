@@ -847,9 +847,9 @@ x86_64 release.")
 ;;;
 ;;; == The [patch.crates-io] forks ==
 ;;;
-;;; Cargo.toml patches seven crates onto six forked repositories (winit,
-;;; wgpu, cosmic-text, freetype-sys, sctk-adwaita, zune-image).  In three of
-;;; them (winit, wgpu, zune-image) the patched crates are workspace members
+;;; Cargo.toml patches eight crates onto seven forked repositories (winit,
+;;; wgpu, cosmic-text, freetype-sys, sctk-adwaita, zune-image, arboard).  In
+;;; three of them (winit, wgpu, zune-image) the patched crates are workspace members
 ;;; rather than the repository root package, and crate-src? can only vendor a
 ;;; directory that is a package itself -- so the crates cannot be vendored
 ;;; individually: each checkout is an input and `patch-rust-forks' rewrites
@@ -910,7 +910,7 @@ x86_64 release.")
               "neomacs-elisp"
               #:recursive? #t))
 
-;; The six forked repositories Cargo.toml patches crates onto, each at the
+;; The seven forked repositories Cargo.toml patches crates onto, each at the
 ;; revision the source pins.  Labels are (git-file-name ...) values, which is
 ;; what `patch-rust-forks' looks up in INPUTS.  Upstream moved these forks
 ;; from the eval-exec to the neomacs-deps organization (2026-12-08); commits
@@ -930,10 +930,10 @@ x86_64 release.")
     (method git-fetch)
     (uri (git-reference
           (url "https://github.com/neomacs-deps/wgpu")
-          (commit "9717f9fe277beec2c98df550662a626f8fc0248c")))
+          (commit "d8bf664393b1b964959d5afe94c6c1c4092e243d")))
     (file-name (git-file-name "wgpu" "30.0.1"))
     (sha256
-     (base32 "01fsqbmp5dllv04qyxlc9s85wj5p2wjcgh1yn772cjv45w0darf1"))))
+     (base32 "0gm8hx8c3fmx93j239p1z769mnk4bpsdzs8xmyzmrdxahrf5nllz"))))
 
 (define %neomacs-next-cosmic-text-fork
   (origin
@@ -975,6 +975,19 @@ x86_64 release.")
     (sha256
      (base32 "0pg75qp6h8zhwnxs8gw5lwp616akggcnx8argz3nj2nxbmxc7jnd"))))
 
+;; New in a112f33: Cargo.toml patches arboard onto the neomacs-deps fork so
+;; X11 clipboard ownership can be checked on the same connection.  It is a
+;; single-crate repo, so the path dependency points at the checkout root.
+(define %neomacs-next-arboard-fork
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/neomacs-deps/arboard")
+          (commit "ec7cdd607fa24ee7b16a705faf7ad6d7300051f4")))
+    (file-name (git-file-name "arboard" "3.6.1"))
+    (sha256
+     (base32 "1xyf1fnn4dqqkyj009ghb751y045q17xplqybg7p678qa42k1lzb"))))
+
 ;; The inputs whose /lib directories the built editor links, or dlopen's at
 ;; runtime; `add-runtime-runpath' puts exactly these on RUNPATH.  Keep in step
 ;; with the library entries of the INPUTS alist below.
@@ -984,8 +997,8 @@ x86_64 release.")
     "libxi" "libxcursor" "vulkan-loader" "gcc:lib"))
 
 (define-public neomacs-next
-  (let ((commit "261bf17249e458814831278e934dfc95ba2b7457")
-        (revision "2"))
+  (let ((commit "a112f33bd9bced6b7e0da270265e66f37bfe5239")
+        (revision "3"))
     (package
       (name "neomacs-next")
       (version (git-version %neomacs-next-base-version revision commit))
@@ -997,7 +1010,7 @@ x86_64 release.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0hp45shf26x6nj10r7h2kn1fqq8kzn45j9ni40s5pzwwghgqzccf"))))
+          (base32 "1a647cmgxx97xbr4jv0a7jzhhc9dk72wk42bqgvybirgv26aiscs"))))
       (build-system cargo-build-system)
       (arguments
        (list
@@ -1044,7 +1057,9 @@ x86_64 release.")
                                         "/crates/zune-jpeg"))
                 (rewrite "zune-core" "zune-image"
                          (string-append (fork "zune-image-0.5.3-checkout")
-                                        "/crates/zune-core"))))
+                                        "/crates/zune-core"))
+                (rewrite "arboard" "arboard"
+                         (fork "arboard-3.6.1-checkout"))))
             (add-after 'configure 'merge-cargo-config
               (lambda _
                 ;; Cargo reads .cargo/config.toml in preference to the
@@ -1233,6 +1248,7 @@ x86_64 release.")
          ("freetype-sys-0.23.0-checkout" ,%neomacs-next-freetype-sys-fork)
          ("sctk-adwaita-0.12.0-checkout" ,%neomacs-next-sctk-adwaita-fork)
          ("zune-image-0.5.3-checkout" ,%neomacs-next-zune-image-fork)
+         ("arboard-3.6.1-checkout" ,%neomacs-next-arboard-fork)
          ;; Runtime dependencies.  gst-plugins-base and gstreamer are hard
          ;; NEEDED entries once the video capability is on; glib, dbus and
          ;; fontconfig likewise; freetype and ncurses (ncursesw) are linked
