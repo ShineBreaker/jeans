@@ -2275,7 +2275,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.6124")
+    (version "0.1.6125")
     (source
      (origin
        (method url-fetch)
@@ -2283,7 +2283,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "1rbj2ppg7rzh5daiqhs0ydhxsvf76k20a3slpizdf5rxhdr59ads"))))
+        (base32 "0aghpl6ykb2a64hqv201pl0812fxxbxzp93cv0b685c2pd5641i9"))))
     (build-system binary-build-system)
     (arguments
      (list
