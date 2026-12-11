@@ -98,7 +98,7 @@ CINDY_BROWSER_ARRAYS = [
 
 SPECS = {
     # Cindy：见 agent.scm cindy-cn-bin 的包注释。
-    # 纯系统工具路径字面量（loginctl、python3）的出现次数是上游实现细节：
+    # 纯系统工具路径字面量（loginctl、python3、curl）的出现次数是上游实现细节：
     # 0.1.153 给锁屏流程加了 show-session/accessSync 两处 loginctl、给输入
     # sidecar 多加了两次 python3。它对每个命中都该改写，不设固定次数，只要求
     # 至少命中一次，否则说明路径写法变了。
@@ -106,6 +106,11 @@ SPECS = {
     ('"/usr/bin/loginctl"', 'gxResolveBin("loginctl")', None),
     ('"/usr/bin/wl-paste"', 'gxResolveBin("wl-paste")', 2),
     ('"/usr/bin/python3"', 'gxResolveBin("python3")', None),
+    # sudo 密码助手：askpassHelperScript() 生成的 /bin/sh 脚本先把 curl 写死成
+    # `curl=/usr/bin/curl` 再 `[ -x "$curl" ] || exit 1`。Guix 没有 /usr/bin，
+    # 助手一启动就退出，终端里需要密码的 sudo 永远等不到提示。这行是脚本
+    # 正文里的字符串元素，换成运行期解析的拼接表达式，写进脚本的即绝对路径。
+    ('"curl=/usr/bin/curl"', '"curl="+gxResolveBin("curl")', 1),
     ('process.platform==="win32"?windowsTarBin():"/usr/bin/tar"',
      'process.platform==="win32"?windowsTarBin():gxResolveBin("tar")', 1),
     ('"/usr/bin/xdotool"', 'gxResolveBin("xdotool")', 2),
