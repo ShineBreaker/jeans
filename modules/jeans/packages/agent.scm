@@ -613,6 +613,95 @@ package installs the upstream prebuilt Linux binary.")
     (license license:asl2.0)
     (supported-systems '("x86_64-linux"))))
 
+;;; Crush: Charm's terminal coding agent (nonfree, FSL-1.1-MIT).  The .deb
+;;; holds one `crush' Go ELF plus bash/fish/zsh completions and a man page.
+;;; The 1.0.0 binary is fully static (no PT_INTERP, no .dynamic), so it is
+;;; installed as-is: no patchelf and no glibc/gcc inputs.  Releases before
+;;; 0.78.0 were dynamically linked — re-run `patchelf --print-interpreter'
+;;; on every bump instead of trusting this comment (crush-bin 1bebb2e).
+;;;
+;;; bin/crush is a wrap-program wrapper; the real ELF lands in
+;;; bin/.crush-real.  crush re-execs itself through os.Executable() for the
+;;; detached server, pinentry and ssh-askpass helpers, which resolves to that
+;;; same executable path inside the output, so the re-exec keeps working.
+;;; The wrapper only fixes the environment:
+;;;   - PATH gets bash (its `bash' tool and the interactive terminal run
+;;;     `sh -c', shelling out to `$SHELL' or bare `sh'), coreutils, git (the
+;;;     git tooling) and ripgrep (grep/glob shell out to `rg' and fall back to
+;;;     an internal implementation without it);
+;;;   - SSL_CERT_DIR is prefixed with nss-certs: Go's x509 pool honors it, and
+;;;     a GUI-less session does not inherit Guix's store-provided value.
+;;;
+;;; Telemetry is PostHog and is off through the base opt-out table:
+;;; shouldEnableMetrics() (internal/cmd/root.go) reads DO_NOT_TRACK.
+;;;
+;;; In-app update: the binary has no self-updater, but every start issues one
+;;; GitHub `/releases/latest' request (internal/update) and shows a "new
+;;; version" notice on mismatch.  Upstream exposes no env var or config key
+;;; to switch that off (only DO_NOT_TRACK/CRUSH_DISABLE_METRICS for metrics
+;;; and options.disable_metrics in crush.json), so it stays a read-only
+;;; notification; version bumps remain with the channel auto-update CI.
+;;;
+;;; License evidence: LICENSE.md is FSL-1.1-MIT ("Functional Source License,
+;;; Version 1.1, MIT Future License", Charmbracelet), source-available but
+;;; nonfree, hence -bin and nonguix nonfree.
+;;; Release evidence: tag v1.0.0 (stable, GitHub Latest), asset
+;;; crush_1.0.0_amd64.deb (32 MB, sha256 taken from guix download).
+(define-public crush-bin
+  (package
+    (name "crush-bin")
+    (version "1.0.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/charmbracelet/crush/releases/download/v"
+             version "/crush_" version "_amd64.deb"))
+       (sha256
+        (base32 "163hd1cbad4ijigb9l90i0iyfan31ai20v12dxx9d833f8v7qnnl"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'deb
+      #:install-plan
+      #~'(;; No maintainer scripts in the .deb: bash/fish/zsh completions and
+          ;; the man page sit at Debian paths, remapped to the Guix ones.
+          ("usr/bin/crush" "bin/crush")
+          ("etc/bash_completion.d/crush"
+           "share/bash-completion/completions/crush")
+          ("usr/share/fish/vendor_completions.d/crush.fish"
+           "share/fish/vendor_completions.d/crush.fish")
+          ("usr/share/zsh/site-functions/_crush"
+           "share/zsh/site-functions/_crush")
+          ("usr/share/man/man1/crush.1.gz"
+           "share/man/man1/crush.1.gz"))
+      #:patchelf? #f
+      #:wrap-plan
+      #~'(;; Path-type variables use prefix/append semantics so a user-set
+          ;; value survives; SSL_CERT_DIR is a colon-separated directory list.
+          ("bin/crush"
+           ("PATH" ":" prefix
+            (#$(file-append bash-minimal "/bin")
+             #$(file-append coreutils-minimal "/bin")
+             #$(file-append git "/bin")
+             #$(file-append ripgrep "/bin")))
+           ("SSL_CERT_DIR" ":" prefix
+            (#$(file-append nss-certs "/etc/ssl/certs")))))))
+    (inputs (list bash-minimal coreutils-minimal git ripgrep nss-certs))
+    (properties `((upstream-name . "crush")))
+    (home-page "https://github.com/charmbracelet/crush")
+    (synopsis "AI-powered coding assistant that runs in the terminal")
+    (description
+     "Crush is an AI-powered coding assistant for the terminal.  It supports
+multiple LLM providers over OpenAI- and Anthropic-compatible APIs, MCP servers,
+LSP integration, and per-project sessions, and drives tools for file editing,
+shell command execution and web fetching.  Configuration lives in
+@file{~/.config/crush} (@code{crush.json}) and session data in
+@file{~/.local/share/crush}.  This package provides the prebuilt Linux release.")
+    (license (license:nonfree
+              "https://github.com/charmbracelet/crush/blob/main/LICENSE.md"))
+    (supported-systems '("x86_64-linux"))))
+
 ;;; Claude Code: Anthropic's agentic coding CLI (nonfree).  Every version is a
 ;;; GitHub release whose claude-linux-x64.tar.gz holds one `claude' ELF; the
 ;;; same build is also served from downloads.claude.ai (bare binary, zstd
