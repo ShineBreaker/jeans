@@ -19,6 +19,7 @@
 | `codewhale-bin`                | Multi-provider AI coding agent for the terminal                |
 | `codex-bin`                    | OpenAI's coding agent that runs in the terminal                |
 | `crommacode`                   | Terminal that turns coding-agent work into a watchable game    |
+| `crush-bin`                    | AI-powered coding assistant that runs in the terminal          |
 | `cua-driver-bin`               | Cross-platform computer-use automation driver                  |
 | `deepseek-harness-desktop-bin` | Desktop application for DeepSeek Harness                       |
 | `eta-desktop-bin`              | Native desktop client for the Eta multi-agent workspace        |
@@ -73,25 +74,20 @@
 | --------------------------------------- | --------------------------------------------------------------------- |
 | `dbx-bin`                               | Lightweight cross-platform database client                            |
 | `mysql-workbench-community-bin`         | Visual tool for MySQL database design, administration and development |
-| `mysql-workbench-community-classic`     | Visual tool for MySQL database design, administration and development |
 | `mysql-workbench-community-classic-bin` | Visual tool for MySQL database design, administration and development |
 
 ### (jeans packages desktop)
 
 | Package                     | Description                                                      |
 | --------------------------- | ---------------------------------------------------------------- |
-| `ai-usagebar`               | Waybar widget for AI coding assistant usage                      |
 | `ai-usagebar-bin`           | Waybar widget for AI coding assistant usage                      |
-| `flea`                      | Fast, keyboard-first file manager                                |
 | `flea-bin`                  | Fast, keyboard-first file manager                                |
 | `guix-center`               | Control center for Guix System with a native graphical interface |
-| `linux-wallpaperengine`     | Run Wallpaper Engine wallpapers on the Linux desktop             |
 | `msime-bin`                 | Chinese input method with IBus and Fcitx5 engines                |
 | `niricapture`               | Screenshot and screen recording tool for the niri compositor     |
 | `oo7`                       | Freedesktop Secret Service implementation                        |
 | `open-wallpaper-engine-bin` | Wallpaper Engine plugin for the Waywallen wallpaper daemon       |
 | `piliplus-bin`              | Third-party Bilibili client for the desktop                      |
-| `satty`                     | Modern screenshot annotation tool                                |
 | `satty-bin`                 | Modern screenshot annotation tool                                |
 | `waypaper`                  | GUI wallpaper manager for Wayland and Xorg Linux systems         |
 | `waywallen-bin`             | Dynamic wallpaper manager for Linux desktops                     |
@@ -100,7 +96,6 @@
 
 | Package                      | Description                                                         |
 | ---------------------------- | ------------------------------------------------------------------- |
-| `fresh-editor`               | Terminal-based text editor with LSP support                         |
 | `fresh-editor-bin`           | Terminal-based text editor with LSP support                         |
 | `helix-steel`                | Post-modern modal text editor with an embedded Steel Scheme runtime |
 | `lem-next`                   | Integrated IDE/editor for Common Lisp                               |
@@ -219,7 +214,6 @@
 | Package                       | Description                                                |
 | ----------------------------- | ---------------------------------------------------------- |
 | `fprintd-next`                | D-Bus daemon that exposes fingerprint reader functionality |
-| `i915-sriov-linux-module`     | Intel i915 and xe drivers with SR-IOV support              |
 | `libfprint-next`              | Library to access fingerprint readers                      |
 | `opentabletdriver-bin`        | User-mode tablet driver for drawing tablets                |
 | `opentabletdriver-udev-rules` | UDev rules for OpenTabletDriver                            |
@@ -265,14 +259,11 @@
 
 ### (jeans packages terminals)
 
-| Package                       | Description                                                           |
-| ----------------------------- | --------------------------------------------------------------------- |
-| `dear-bindings-imgui-docking` | Pretty C header generator for Dear ImGui                              |
-| `font-nerd-font-symbols-only` | Nerd Fonts symbols-only icon font                                     |
-| `ghostty`                     | Fast, native, feature-rich terminal emulator pushing modern features  |
-| `ghostty-bin`                 | Fast, native, feature-rich terminal emulator                          |
-| `imgui-docking`               | Immediate-mode C++ GUI library with docking with minimal dependencies |
-| `iterm2-color-schemes`        | Color schemes for many TUI and GUI applications                       |
+| Package                       | Description                                     |
+| ----------------------------- | ----------------------------------------------- |
+| `font-nerd-font-symbols-only` | Nerd Fonts symbols-only icon font               |
+| `ghostty-bin`                 | Fast, native, feature-rich terminal emulator    |
+| `iterm2-color-schemes`        | Color schemes for many TUI and GUI applications |
 
 ### (jeans packages theme)
 
@@ -291,11 +282,9 @@
 | -------------------------- | ---------------------------------------------------------------- |
 | `agenote`                  | Cross-agent experience platform CLI                              |
 | `amber-pm`                 | Container-based package manager using fuse-overlayfs             |
-| `aria2-next`               | Maintained aria2 fork with bug fixes and modernized architecture |
 | `aria2-next-bin`           | Maintained aria2 fork with bug fixes and modernized architecture |
 | `biome-bin`                | Formatter and linter for JavaScript, TypeScript, CSS and JSON    |
 | `bun-bin`                  | All-in-one JavaScript runtime, package manager and bundler       |
-| `cargo-hua`                | Cargo fork with one shared, self-limiting build directory        |
 | `cc-switch-bin`            | All-in-One assistant for Claude Code, Codex & Gemini CLI         |
 | `disktree-bin`             | Treemap for finding and removing what fills your disk            |
 | `easytier-bin`             | Decentralized mesh VPN with a P2P virtual network                |
@@ -310,7 +299,6 @@
 | `rayburst-bin`             | Full-featured download manager                                   |
 | `sunshine-bin`             | Self-hosted game stream host for Moonlight                       |
 | `winapps`                  | Run Windows applications on GNU/Linux                            |
-| `zellij`                   | Terminal workspace with batteries included                       |
 | `zellij-bin`               | Terminal workspace with batteries included                       |
 
 ### (jeans packages wuffs)
