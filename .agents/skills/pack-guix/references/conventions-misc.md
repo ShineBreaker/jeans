@@ -74,8 +74,9 @@ git-fetch 包更新版本/commit 后，必须重新构建以获取正确的 base
 
 - **`missing field initializers`（缺字段初始化器）**：某个 package 提前闭合——通常是字段块里少了开括号/多了闭括号，解析器认为 package 到此结束，后面的字段成了裸表达式。此时全文括号净差往往恰好为 0（一开一闭成对错位），净差扫描查不出来。
 - **`unexpected end of input`（输入意外结束）**：整体未闭合——某处少了闭括号，解析器读到 EOF 还在等。净差扫描对这类有效。
+- **整个模块的包从 `guix package -A` 里消失**：模块加载失败时（含上一条的 EOF 未闭合），Guix 丢弃该模块的**全部**导出；`guix package -L modules -A` 仍以退出码 0 正常列出 gnu/nongnu 全量清单，只是少了你的包。唯一线索是 stderr 一行 `警告： 加载‘(jeans packages agent)’失败`，混在通道的 `WARNING: … imported from both …` 噪音里几乎看不见。别据此改 `define-public`（包确实定义了）：跑 `guix show -L modules <pkg>`，它会把同一条警告再打一遍，然后报 `错误： <pkg>: package not found`。实证 2026-12-11：新增 crush-bin 时漏一个闭括号，先误判成 grep 或通道配置问题。
 
-两类都优先用 `guix build -L modules <pkg> --dry-run` 的报错定位；guile 能 `use-modules` 加载不代表语法正确（可能命中 `.go` cache），dry-run 报错才是真相。
+三类都优先用 `guix build -L modules <pkg> --dry-run` 的报错定位；guile 能 `use-modules` 加载不代表语法正确（可能命中 `.go` cache），dry-run 报错才是真相。`unexpected end of input` 只给 EOF 行号，漏掉的括号可能在几千行之外，这时用一个带字符串/注释状态机的括号计数脚本扫全文（多行字符串里的括号必须跳过，不能逐行重置状态）比肉眼找快得多。
 
 ## 通用构建阶段模式
 

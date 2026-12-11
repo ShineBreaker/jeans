@@ -71,6 +71,7 @@ jpackage 打出的 .deb 是 app-image：`bin/<launcher>`（十几 KB 的 C launc
 - **bun --compile 产物**：`patchelf` 写 interpreter/RPATH 会平移 ELF 内的 `.bun` 段，自解包随之损坏；Guix ld-linux wrapper 则让 `/proc/self/exe` 指向 wrapper 自身，触发循环解包（打包探索记录，仓库暂无此类包实例；nix-ld 侧基础设施已就位）。可行方案：**原样安装、不 patch**，依赖系统级 nix-ld 提供带回退搜索路径的 `/lib/ld-linux`（`jeans/services/nix-ld.scm` 的 `nix-ld-service-type`），运行库通过 `NIX_LD_LIBRARY_PATH` 提供。
 - **wrap-program 会把真实二进制改名为 `.<name>-real`**：neomacs 在该命名下死循环。解法：真实 ELF 以本名安装到 `libexec/<pkg>/`，`bin/` 下手写 thin shell wrapper 启动它；exe 同目录数据（`neomacs.pdump`）和上游按 exe 路径探测的 `../share/<name>` 随之回正，仍不够时用上游提供的环境变量（如 `NEOMACS_RUNTIME_ROOT`）显式指路。完整分析见 `emacs-xyz.scm` 的 `neomacs-bin` 包前注释。
 - **反例（能容忍 `.real` 命名）**：Tauri 的 resource/sidecar 解析以真实 exe 路径为基准，`wrap-program` 不影响（rayburst-bin，见下方 Tauri 小节）。动手前先读上游定位自身资源的代码，不要按包类型猜。
+- **反例（Go 的 `os.Executable()` 自重执行）**：Go agent 常用 `os.Executable()` 拿到自身路径再拉子进程（detached server、pinentry、ssh-askpass 助手）。`wrap-program` 改名成 `bin/.<name>-real` 后，`/proc/self/exe` 解析到的就是这个真实路径，且它仍在输出内，三次重执行都照旧成立——这类包直接用 `#:wrap-plan`，不必手写 launcher 把真二进制钉回 `libexec/`（crush-bin 2026-12-11 实证）。
 
 ### patchelf page-shift 把 .dynamic 压成只读段（非 PIE 二进制启动即段错误）
 
