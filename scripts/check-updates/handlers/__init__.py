@@ -16,7 +16,6 @@ from handlers.gh import update_gh
 from handlers.gitlab_tags import update_gitlab_package
 from handlers.herdr_releases import update_herdr_app_bin, update_herdr_core_bin
 from handlers.hermes_agent_bin import update_hermes_agent_bin
-from handlers.imgui_docking import update_imgui_docking
 from handlers.jdtls_bin import update_jdtls_bin
 from handlers.lem_next_bin import update_lem_next_bin
 from handlers.temurin_bin import (
@@ -69,7 +68,6 @@ SPECIAL_UPDATERS: Dict[str, Callable[[Dict[str, Any], Dict[str, Any], Path], Opt
     "fprintd-next": update_gitlab_package,
     "ghostty-bin": update_conda_bin,
     "piliplus-bin": update_piliplus_bin,
-    "imgui-docking": update_imgui_docking,
 }
 
 # font-sarasa-gothic-nerd-<style>-<region> 48 个叶包：guix refresh 与通用
