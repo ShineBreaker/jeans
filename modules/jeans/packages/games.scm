@@ -1287,14 +1287,17 @@ through its @code{realmc} binding layer.")
     (license license:asl2.0)))
 
 ;;; LZSync 上游有稳定的 v* release 线，按 tag 跟踪交给 guix refresh 自动更新
-;;; （黑名单模型，默认覆盖全通道，无需登记）。当前 v1.6.0（2026-12-09）把
-;;; 前端换成 mygo 1.0 的 GTK 4 原生 UI，因此整套 bun/webview 打包路径随之
-;;; 去掉。若将来又有未打 tag 的 main-only 修复，改成 (git-version base revision
-;;; commit) 结构并配合脚本的 let-绑定 commit 追踪。
+;;; （黑名单模型，默认覆盖全通道，无需登记）。v1.6.0（2026-12-09）把前端
+;;; 换成 mygo 1.0 的 GTK 4 原生 UI，因此整套 bun/webview 打包路径随之去掉；
+;;; v1.7.0 已把 go.mod 的 mygo 钉到 v1.0.0-beta.11，本通道的 mygo 包同步跟上
+;;; （Guix Center 1.1.0 的 go.mod 还钉在 beta.4，但通道按 beta.11 构建其
+;;; 1.0.0 以来一直如此，构建闸门兜底）。若将来又有未打 tag 的 main-only
+;;; 修复，改成 (git-version base revision commit) 结构并配合脚本的 let-绑定
+;;; commit 追踪。
 (define-public lzsync
   (package
     (name "lzsync")
-    (version "1.6.0")
+    (version "1.7.0")
     (source
      (origin
        (method git-fetch)
@@ -1303,7 +1306,7 @@ through its @code{realmc} binding layer.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1bkmxwnzs002lx3pgq0bald8bw0qgk45hfb396pb3id234s0n8bx"))))
+        (base32 "1p81h3ikgswzs5m0hfkqnzcyclj5lg4fpcs28rzmnksj5718ybr5"))))
     (build-system go-build-system)
       (arguments
        (list
@@ -1466,7 +1469,9 @@ step.  It collects them into a local SQLite hub and deploys them back to
 every client, storing each file once in a content-addressed store that the
 clients reference through hard or symbolic links.  Before every write it
 checks that the game is closed and keeps a timestamped backup of the
-client's database.")
+client's database.  Upgrading from 1.6.0 migrates the hub schema from v7
+to v8 on first start; that migration cannot be undone by an older version,
+so back up @file{~/.local/share/lzsync} first.")
       ;; 上游有稳定 tag 线，自动更新交给 guix refresh（默认覆盖全通道）。
       (license license:expat)
       (supported-systems '("x86_64-linux"))))

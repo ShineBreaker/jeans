@@ -1377,15 +1377,19 @@ Linux release.")
 ;; - polkit：share/polkit-1/actions 只从系统 profile 收集；desktop 文件与图标
 ;;   随包安装，wrapper 补 LD_LIBRARY_PATH（mygo 经 purego dlopen 裸 soname）与
 ;;   XDG_DATA_DIRS（GSettings schema 与 GTK 数据）。
-;; - 测试在 sandbox 里建临时仓库并写 HOME：先把 HOME 指到构建目录，再改两份
-;;   夹具脚本的 shebang（沙箱没有 /bin/sh）。其它测试写的脚本不执行，全量替换
-;;   会连产物里的 shebang 预期值一起改掉。
+;; - 测试在 sandbox 里建临时仓库并写 HOME：先把 HOME 指到构建目录，再改
+;;   夹具脚本的 shebang（沙箱没有 /bin/sh）。1.1.0 起 internal/testenv 的假
+;;   guix/sudo/helper 与 cli 的 e2e 夹具脚本会真执行（经 PATH 调用），一并改；
+;;   其余测试写的脚本只作数据、不执行，全量替换会连产物里的 shebang 预期值
+;;   一起改掉，所以不能无差别扫全树。
+;; - 1.1.0 起带参数走 cli 子命令（main 在图形初始化前分流）：同一二进制兼作
+;;   命令行入口，无参数仍进 GUI，打包无需为它另拆程序。
 ;; - mygo 源码要从 store 复制成实体文件：go:embed 拒绝 union 符号链接。
 ;; - 命名：从源码构建，不加 -bin。
 (define-public guix-center
   (package
     (name "guix-center")
-    (version "1.0.0")
+    (version "1.1.0")
     (source
      (origin
        (method git-fetch)
@@ -1394,7 +1398,7 @@ Linux release.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0kmszfb2k6qhg4mcsh1m6b4n815ikwh01f5sxjg8x2gal91nryw1"))))
+        (base32 "0siw34gml4277yrcqvjjj2z84lcspdvmzsrx9h5sh9pv3v0pacap"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1424,8 +1428,11 @@ Linux release.")
                 (copy-recursively
                  (string-append mygo-store "/src/github.com/egoist/mygo")
                  mygo))))
-          ;; 沙箱里没有 /bin/sh：两类测试在运行时写夹具脚本并 fork/exec，
-          ;; shebang 改成包输入的 sh，否则报 ENOENT。只改这两份源码。
+          ;; 沙箱里没有 /bin/sh：几类测试在运行时写夹具脚本并 fork/exec，
+          ;; shebang 改成包输入的 sh，否则报 ENOENT。testenv.go 的假
+          ;; guix/sudo/helper（经 PATH 被测试进程调用）与 cli/e2e_test.go
+          ;; 的夹具脚本同样真执行，一并改；其余写脚本的测试只把脚本当
+          ;; 数据或字符串断言，不碰。
           (add-before 'check 'shebang-for-sandbox
             (lambda* (#:key inputs import-path #:allow-other-keys)
               (let ((sh (search-input-file inputs "/bin/sh"))
@@ -1436,7 +1443,10 @@ Linux release.")
                           (list (string-append src
                                                "internal/deploy/runner_test.go")
                                 (string-append src
-                                               "internal/priv/session_test.go"))))))
+                                               "internal/priv/session_test.go")
+                                (string-append src
+                                               "internal/testenv/testenv.go")
+                                (string-append src "cli/e2e_test.go"))))))
           (replace 'build
             (lambda* (#:key import-path build-flags parallel-build?
                       #:allow-other-keys)
