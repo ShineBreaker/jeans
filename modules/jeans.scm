@@ -41,6 +41,7 @@
                   (jeans services hardware)
                   (jeans services networking)
                   (jeans services nix-ld)
+                  (jeans services secure-boot)
                   (jeans services tools)))
 
              (for-each (let ((i (module-public-interface (current-module))))
