@@ -53,6 +53,15 @@ blue build librewolf-nongnu
 
 # Import Rust crate sources
 blue import-crate <crate-name>[@version]
+
+# Regenerate the package list (docs/packages.md)
+blue gen-docs
+
+# Check package names don't leak into install paths
+blue check-paths
+
+# Check a built Scheme script for unbound globals
+blue check-bindings <script>
 ```
 
 ## License

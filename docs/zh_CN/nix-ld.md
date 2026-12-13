@@ -201,7 +201,7 @@ ldd ./your-binary 2>&1 | grep "not found"
 
 ### 非 x86_64 架构支持
 
-目前 nix-ld 与 `/lib64/ld-linux-x86-64.so.2` 路径主要针对 x86_64 平台测试。在 aarch64 架构下，对应的动态链接器路径通常为 `/lib/ld-linux-aarch64.so.1`。
+目前 nix-ld 与 `/lib64/ld-linux-x86-64.so.2` 路径主要针对 x86_64 平台测试。本通道的服务会按目标系统选择对应的 PT_INTERP 路径（aarch64 为 `/lib/ld-linux-aarch64.so.1`、i686 为 `/lib/ld-linux.so.2`、riscv64 为 `/lib/ld-linux-riscv64-lp64d.so.1`，见 `modules/jeans/services/nix-ld.scm` 的 `nix-ld-fhs-interpreter`），但实际只在 x86_64 上验证过。
 
 ### 环境变量未生效
 

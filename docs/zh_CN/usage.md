@@ -23,7 +23,6 @@
   - [Neomacs](#neomacs)
   - [OpenTabletDriver 守护进程](#opentabletdriver-守护进程)
   - [Sunshine 串流服务端](#sunshine-串流服务端)
-  - [nosDshell](#nosdshell)
   - [水杉输入法辅助服务](#水杉输入法辅助服务)
 - [遥测默认关闭](#遥测默认关闭)
 - [应用内更新](#应用内更新)
@@ -297,10 +296,10 @@ waydroid session start
 
 `home-neomacs-configuration` 包含以下字段：
 
-| 字段名称               | 类型                | 默认值           | 说明                                                                      |
-| ---------------------- | ------------------- | ---------------- | ------------------------------------------------------------------------- |
-| `neomacs`              | `<package>`         | `neomacs-bin`    | 使用的 Neomacs 软件包，同时决定版本（见下节）                             |
-| `packages`             | `<manifest>`        | `(manifest '())` | 随 Neomacs 一同安装的 Emacs Lisp 扩展清单（兼容 GNU Emacs 编译的 `.elc`） |
+| 字段名称               | 类型                | 默认值           | 说明                                                                                    |
+| ---------------------- | ------------------- | ---------------- | --------------------------------------------------------------------------------------- |
+| `neomacs`              | `<package>`         | `neomacs-bin`    | 使用的 Neomacs 软件包，同时决定版本（见下节）                                           |
+| `packages`             | `<manifest>`        | `(manifest '())` | 随 Neomacs 一同安装的 Emacs Lisp 扩展清单（兼容 GNU Emacs 编译的 `.elc`）               |
 | `shepherd-requirement` | `(list-of-symbols)` | `'()`            | 守护进程启动前必须就绪的 Shepherd 服务；要给守护进程图形会话就写 `'(graphical-session)` |
 
 #### 选择版本
@@ -406,32 +405,7 @@ waydroid session start
 
 ### nosDshell
 
-`home-nosdshell-service-type` 将基于 quickshell 的 Wayland 桌面组件 nosDshell 托管为用户 Shepherd 服务。
-
-该服务在启动时自动继承图形会话环境变量，并等待 `dbus` 与 `wayland-display` 就绪后启动。
-
-#### 基础配置
-
-```scheme
-(use-modules (gnu home)
-             (gnu services)
-             (gnu home services desktop)
-             (jeans home services desktop))
-
-(home-environment
-  (services
-   (list (service home-wayland-service-type)
-         (service home-nosdshell-service-type))))
-```
-
-#### 配置项说明
-
-`home-nosdshell-configuration` 包含以下字段：
-
-| 字段名称      | 类型        | 默认值      | 说明                               |
-| ------------- | ----------- | ----------- | ---------------------------------- |
-| `nosdshell`   | `<package>` | `nosdshell` | nosdshell 核心软件包               |
-| `auto-start?` | `boolean`   | `#t`        | 是否在图形会话就绪后自动启动 Shell |
+`home-nosdshell-service-type` 已不再由本频道提供：nosDshell 相关包与其 Home 服务已迁至 [nosd-pkgs 频道](https://github.com/nosDshell/nosd-pkgs)（`(nosd home services desktop)`）。在 `channels.scm` 中添加该频道后从那边导入服务。
 
 ---
 
@@ -486,20 +460,20 @@ waydroid session start
 
 ### 默认变量
 
-| 变量                          | 关掉的东西                                                                |
-| ----------------------------- | ------------------------------------------------------------------------- |
-| `DO_NOT_TRACK`                | 跨厂商的 [Do Not Track](https://consoledonottrack.com) 标准，多数分析库都认 |
-| `DISABLE_TELEMETRY`           | Claude Code 衍生 CLI 的通用开关（omo-bin、workbuddy-cn 等）                |
-| `DISABLE_ERROR_REPORTING`     | Claude Code 衍生的错误上报                                                 |
+| 变量                          | 关掉的东西                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| `DO_NOT_TRACK`                | 跨厂商的 [Do Not Track](https://consoledonottrack.com) 标准，多数分析库都认         |
+| `DISABLE_TELEMETRY`           | Claude Code 衍生 CLI 的通用开关（omo-bin、workbuddy-cn 等）                         |
+| `DISABLE_ERROR_REPORTING`     | Claude Code 衍生的错误上报                                                          |
 | `OTEL_SDK_DISABLED`           | AI IDE 内嵌的 OpenTelemetry SDK（zcode、qoder-cn、deepseek-harness-desktop-bin 等） |
-| `NEXT_TELEMETRY_DISABLED`     | Next.js 内建遥测                                                           |
-| `DOTNET_CLI_TELEMETRY_OPTOUT` | .NET SDK / 工具遥测                                                        |
+| `NEXT_TELEMETRY_DISABLED`     | Next.js 内建遥测                                                                    |
+| `DOTNET_CLI_TELEMETRY_OPTOUT` | .NET SDK / 工具遥测                                                                 |
 
 写法是 `export VAR="${VAR:-default}"`：启动程序前自己 export 的值优先。比如要让自己的 OTLP exporter 继续工作，设 `OTEL_SDK_DISABLED=false` 即可。
 
 ### 会话级关闭
 
-有些包没法 wrap——自定位二进制（`codex-bin`、`omo-bin`、`herdr-bin`、`fresh-editor-bin`）和源码构建的包（`gh`、`zellij`）。开启下面这个用户服务，同一组变量会进入登录环境，这些程序也一并默认关闭：
+有些包没法 wrap——自定位二进制（`codex-bin`、`omo-bin`、`herdr-bin`、`fresh-editor-bin`、`zellij-bin`）和源码构建的包（`gh`）。开启下面这个用户服务，同一组变量会进入登录环境，这些程序也一并默认关闭：
 
 ```scheme
 (use-modules (gnu home)
@@ -526,28 +500,28 @@ waydroid session start
 
 有几个软件只认配置文件或命令行开关，因此在包内或用户侧单独处理：
 
-| 包                  | 遥测怎么关                                                                       |
-| ------------------- | -------------------------------------------------------------------------------- |
+| 包                  | 遥测怎么关                                                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
 | `zen-browser-bin`   | 包内 `distribution/policies.json` 写入 `DisableTelemetry` 与 `DisableFirefoxStudies`（Mozilla 企业策略） |
-| `librewolf-nongnu`  | LibreWolf 自身硬化已关掉遥测                                                     |
-| `zed-bin`、`wu-bin` | 在编辑器 `settings.json` 里把 `telemetry.diagnostics`、`telemetry.metrics` 置 `false` |
-| `fresh-editor-bin`  | 用 `--no-upgrade-check` 启动，或在配置里关掉更新检查                             |
-| `jdtls-bin`         | 遥测是 opt-in：编辑器不发送 `java.telemetry.enabled` 时保持关闭                  |
+| `librewolf-nongnu`  | LibreWolf 自身硬化已关掉遥测                                                                             |
+| `zed-bin`、`wu-bin` | 在编辑器 `settings.json` 里把 `telemetry.diagnostics`、`telemetry.metrics` 置 `false`                    |
+| `fresh-editor-bin`  | 用 `--no-upgrade-check` 启动，或在配置里关掉更新检查                                                     |
+| `jdtls-bin`         | 遥测是 opt-in：编辑器不发送 `java.telemetry.enabled` 时保持关闭                                          |
 
 ---
 
 ## 应用内更新
 
-本通道里用 `jeans-binary` / `jeans-electron` 构建的包都关掉了自带的 updater。版本推进由通道的 auto-update CI（`scripts/check-updates/` 与 `.github/workflows/auto-update.yml`，每周跑）负责，`guix pull` 是唯一的升级路径：不会有软件自己联网下新版本，也不会往只读的 store 里写东西。
+本通道里用 `jeans-binary` / `jeans-electron` 构建的包都关掉了自带的 updater。版本推进由通道的 auto-update CI（`scripts/check-updates/`：`.github/workflows/fast-update.yml` 的预编译日更轮（周一到周六）加 `.github/workflows/auto-update.yml` 的周日全量轮）负责，`guix pull` 是唯一的升级路径：不会有软件自己联网下新版本，也不会往只读的 store 里写东西。
 
-| 类型 | 应用内更新怎么关的 |
-| --- | --- |
-| Electron 应用 | `electron-build-system` 删掉 `resources/package-type` 与 `app-update.yml`，`electron-updater` 退回惰性的 `AppImageUpdater`；wrapper 另外导出 `DISABLE_AUTOUPDATER`、`DISABLE_UPDATES`、`NO_UPDATE_NOTIFIER` |
-| Claude Code 衍生 CLI（cindy-cn-bin、omo-bin、eta-host-bin 等） | 同一层 wrapper 注入 `DISABLE_AUTOUPDATER=1` / `DISABLE_UPDATES=1` |
-| npm 生态工具（pnpm-bin 等） | `NO_UPDATE_NOTIFIER=1` |
-| `zen-browser-bin` | `DisableAppUpdate` 企业策略，并从包里删掉 `updater` / `updater.ini` |
-| `librewolf-nongnu` | 上游自带更新策略，未改动 |
-| `zed-bin`、`wu-bin` | 在编辑器 `settings.json` 里把 `auto_update` 置 `false`；wrapper 只负责提示修改来源 |
-| `fresh-editor-bin` | 用 `--no-upgrade-check` 启动，或在配置里关掉更新检查 |
+| 类型                                                           | 应用内更新怎么关的                                                                                                                                                                                          |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Electron 应用                                                  | `electron-build-system` 删掉 `resources/package-type` 与 `app-update.yml`，`electron-updater` 退回惰性的 `AppImageUpdater`；wrapper 另外导出 `DISABLE_AUTOUPDATER`、`DISABLE_UPDATES`、`NO_UPDATE_NOTIFIER` |
+| Claude Code 衍生 CLI（cindy-cn-bin、omo-bin、eta-host-bin 等） | 同一层 wrapper 注入 `DISABLE_AUTOUPDATER=1` / `DISABLE_UPDATES=1`                                                                                                                                           |
+| npm 生态工具（pnpm-bin 等）                                    | `NO_UPDATE_NOTIFIER=1`                                                                                                                                                                                      |
+| `zen-browser-bin`                                              | `DisableAppUpdate` 企业策略，并从包里删掉 `updater` / `updater.ini`                                                                                                                                         |
+| `librewolf-nongnu`                                             | 上游自带更新策略，未改动                                                                                                                                                                                    |
+| `zed-bin`、`wu-bin`                                            | 在编辑器 `settings.json` 里把 `auto_update` 置 `false`；wrapper 只负责提示修改来源                                                                                                                          |
+| `fresh-editor-bin`                                             | 用 `--no-upgrade-check` 启动，或在配置里关掉更新检查                                                                                                                                                        |
 
 这些变量与[遥测默认关闭](#遥测默认关闭)共用同一层：无法 wrap 的包通过 `home-telemetry-service-type` 从会话环境拿到。

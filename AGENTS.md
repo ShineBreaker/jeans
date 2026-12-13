@@ -34,6 +34,7 @@
 | `blue import-crate <crate名>[@版本]` | 从 crates.io 导入 Rust crate 源码，写入 `rust-crates.scm`          |
 | `blue gen-docs`                      | 由包定义重生成 `docs/packages.md`                                  |
 | `blue check-paths`                   | 静态检查包名（`-bin` 等记号）是否渗入安装路径                      |
+| `blue check-bindings <脚本>`         | 检查构建产物 Scheme 脚本有没有未绑定的全局引用                     |
 
 包定义新增、改名、改 `synopsis` 或 `description` 时，`docs/packages.md` 必须同 commit 更新：`blue gen-docs` 重生成，`.git/hooks/pre-commit` 会拦住漂移。
 
@@ -42,7 +43,7 @@
 `<type>(<scope>): <简短描述>`（Conventional Commits 通用格式见 `~/.config/git/gitmessage`），本仓库细则：
 
 - type：`feat`（新包/新功能）、`fix`、`update`（版本/依赖升级）、`refactor`、`docs`、`chore`；旧大写前缀映射 `FIX:→fix`、`ADD:`/`FEATURE:→feat`、`UPDATE:→update`、`MIGRATE:→refactor`、`DOC:→docs`。
-- scope：文件类或模块（如 `docs/packages.md`、`modules/jeans/packages/ghostel.scm`）；description 祈使句、小写、无句号。
+- scope：文件类或模块（如 `docs/packages.md`、`modules/jeans/packages/emacs-xyz.scm`）；description 祈使句、小写、无句号。
 - body 只写一句话「为什么改」，不铺陈过程（全局 `commit-msg` hook 限整条消息 ≤100 字符，模板见 `~/.config/git/gitmessage`）；要引用 issue 时用 `Refs #N` / `Closes #N`。
 - 多行 body 用 heredoc 走 `git commit -F`（中文标点会踩 `git commit -m` 的 shell 转义）；不加 `Generated with Crush` trailer（本仓库非 Crush 管理）；作者只有 `ShineBreaker`（本地）与 `jeans workflow bot`（CI），`git config user.{name,email}` 已配好不要动。
 - 自动更新 CI 自己发 `feat(packages): auto package update YYYY-MM-DD`，`git log` 里见到这条是 CI 的改动，不是你写的。

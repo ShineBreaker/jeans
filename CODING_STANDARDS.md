@@ -45,7 +45,7 @@
 
 共同要求：
 
-- `#:unpack-method` 必须显式声明——没有扩展名探测，漏了就靠猜（未知值在 `build-system/binary.scm:80` 直接报错）。
+- `#:unpack-method` 必须显式声明——没有扩展名探测，漏了就靠猜（未知值在 `build-system/binary.scm` 的参数校验里直接报错）。
 - 从旧的 `(build-system gnu-build-system)` 迁移时，`properties`、`version`、`uri`、`sha256`、`inputs` 一律不动；`native-inputs` 里删掉 `patchelf`（新系统自动注入）。
 - 永不迁移的特例：自定位 / `bun --compile` 产物、Tauri resource、需要发行版 ABI 的 `.deb`、依赖上游私有 helper 的构建。这些在包定义前用 `;;;` 注释写明原因，并以注释为锚点，不参与批量迁移。
 

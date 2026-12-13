@@ -14,7 +14,7 @@ It is widely used in the NixOS community. The jeans channel ports it to Guix Sys
 
 ### How It Works
 
-Pre-compiled binaries have absolute paths to the dynamic linker embedded in their ELF headers, e.g. `/lib64/ld-linux-x86-64.so.2`. Guix System doesn't have `/lib64/` — the dynamic linker lives at `/gnu/store/…-glibc-2.41/lib/ld-linux-x86-64.so.2`.
+Pre-compiled binaries have absolute paths to the dynamic linker embedded in their ELF headers, e.g. `/lib64/ld-linux-x86-64.so.2`. Guix System doesn't have `/lib64/` — the dynamic linker lives at `/gnu/store/…-glibc-…/lib/ld-linux-x86-64.so.2`.
 
 nix-ld solves this by:
 
@@ -124,9 +124,9 @@ guix install jeans:nix-ld
 Then manually set environment variables:
 
 ```bash
-export NIX_LD=/gnu/store/…-glibc-2.41/lib/ld-linux-x86-64.so.2
-export NIX_LD_LIBRARY_PATH=/gnu/store/…-glibc-2.41/lib:\
-/gnu/store/…-gcc-14.3.0-lib/lib:…
+export NIX_LD=/gnu/store/…-glibc-…/lib/ld-linux-x86-64.so.2
+export NIX_LD_LIBRARY_PATH=/gnu/store/…-glibc-…/lib:\
+/gnu/store/…-gcc-…-lib/lib:…
 ```
 
 > In most cases you should use the **service** instead.
@@ -183,7 +183,7 @@ ldd ./your-binary 2>&1 | grep "not found"
 
 ### Binary doesn't work on non-x86_64
 
-nix-ld and the `/lib64/ld-linux-x86-64.so.2` path are x86_64-specific. On aarch64, the path would be `/lib/ld-linux-aarch64.so.1`. Currently, jeans' nix-ld packaging is only tested on x86_64.
+nix-ld and the `/lib64/ld-linux-x86-64.so.2` path are x86_64-specific. The service picks the foreign PT_INTERP path for the target system (`/lib/ld-linux-aarch64.so.1` on aarch64, `/lib/ld-linux.so.2` on i686, `/lib/ld-linux-riscv64-lp64d.so.1` on riscv64; see `nix-ld-fhs-interpreter` in `modules/jeans/services/nix-ld.scm`), but jeans' nix-ld packaging is only tested on x86_64.
 
 ### Environment variables not set
 

@@ -11,16 +11,26 @@
 
 ### `.github/workflows/auto-update.yml`
 
-这个 workflow 每周运行一次，也支持手动触发。它会：
+这个 workflow 每周日 02:00 UTC 运行一次全量轮（也支持手动触发，可用 `scope` 输入缩到 `source`/`prebuilt`，或用 `test_packages` 只做构建测试）。它会：
 
-- 检查 GitHub 上游版本
-- 计算新的 hash
-- 运行 `scripts/check-updates/update_versions.py`
-- 对本次更新到的所有包执行 `guix build -L modules <package>`；包名后缀不作为跳过条件
-- 构建失败时自动创建 GitHub Issue，并阻止这次更新进入 `main`
+- 先跑 updater 单元测试（`scripts/check-updates/run_unit_tests.sh`）
+- 用 `scripts/check-updates/refresh_all.py` 跑 `guix refresh`（黑名单模式：默认每个包都试，只有 `config.json` 的 `refresh_exclude` 里的包跳过，且有 dry-run 写盘守卫）
+- 跑 `scripts/check-updates/update_versions.py --jobs 8` 处理预编译/数据包的版本与 hash，并做解包验证（`fast_validate.py`）
+- 对本次更新到的所有包逐个执行 `guix build -L modules <package>`；包名后缀不作为跳过条件
+- 构建失败的包保持在 `HEAD` 版本并写进 `build-report.json` 与去重 Issue，其余成功包照常提交（不再整批阻断）；全部处理完后若仍有未解决的失败，本轮以失败结束
 - 构建通过后才会 commit 并 push 回 GitHub 的当前分支
-- 在更新脚本出现失败包时，自动创建 GitHub Issue
 - 如果本次运行产生了新 commit，会顺手把同一提交镜像到 Codeberg
+
+### `.github/workflows/fast-update.yml`
+
+这个 workflow 周一到周六 02:00 UTC 运行日更轮（也支持手动触发，可用 `packages` 输入只检查指定包），负责预编译/数据包（加 `config.json` 的 `always_update` 自有项目）的日常更新，不安装 Guix。它会：
+
+- 跑 updater 单元测试
+- 消费周检探针持久化的 `scripts/check-updates/package-scopes.json` 解析本轮范围
+- 跑 `scripts/check-updates/update_versions.py`（纯 Python 计算 hash + `fast_validate.py` 解包冒烟），成功落盘的包记进 `scripts/check-updates/fast-ledger.json`
+- 用 `WORKFLOW_GPG_*` 签名后 commit 并 push 回 GitHub，并镜像到 Codeberg
+
+周日的 `auto-update.yml` 会按 `fast-ledger.json` 把日更轮已落盘的包补做 `guix build` 深度验证。
 
 ### `.github/workflows/mirror-codeberg.yml`
 
@@ -34,26 +44,26 @@
 说明：
 
 - GitHub Actions 用 `${{ secrets.GITHUB_TOKEN }}` 回推 GitHub 时，不会再触发新的 `push` workflow。
-- 因此 `auto-update.yml` 在它自己写回 GitHub 后，会额外做一次 Codeberg 镜像，避免自动更新提交漏同步。
+- 因此 `auto-update.yml` 与 `fast-update.yml` 在它们自己写回 GitHub 后，都会额外做一次 Codeberg 镜像，避免自动更新提交漏同步。
 
 ## 需要的 GitHub 配置
 
 在 GitHub 仓库设置中添加以下配置：
 
-| 名称 | 类型 | 用途 |
-| --- | --- | --- |
-| `FORGEJO_TOKEN` | Secret | 从 GitHub Actions 推送到 Codeberg 镜像仓库 |
-| `FORGEJO_USERNAME` | Variable | HTTPS 推送到 Codeberg 时使用的用户名 |
-| `WORKFLOW_GPG_PRIVATE_KEY` | Secret | 供自动更新 workflow 导入的 ASCII-armored GPG 私钥；建议专门为 CI 单独创建 |
-| `WORKFLOW_GPG_PASSPHRASE` | Secret | 如果 workflow 私钥有口令则填写；无口令可留空 |
-| `WORKFLOW_GPG_FINGERPRINT` | Variable | workflow 私钥的 fingerprint；CI 会校验导入的私钥是否就是这把 key |
-| `WORKFLOW_GIT_NAME` | Variable | 自动更新提交使用的 Git committer name |
-| `WORKFLOW_GIT_EMAIL` | Variable | 自动更新提交使用的 Git committer email |
+| 名称                       | 类型     | 用途                                                                      |
+| -------------------------- | -------- | ------------------------------------------------------------------------- |
+| `FORGEJO_TOKEN`            | Secret   | 从 GitHub Actions 推送到 Codeberg 镜像仓库                                |
+| `FORGEJO_USERNAME`         | Variable | HTTPS 推送到 Codeberg 时使用的用户名                                      |
+| `WORKFLOW_GPG_PRIVATE_KEY` | Secret   | 供自动更新 workflow 导入的 ASCII-armored GPG 私钥；建议专门为 CI 单独创建 |
+| `WORKFLOW_GPG_PASSPHRASE`  | Secret   | 如果 workflow 私钥有口令则填写；无口令可留空                              |
+| `WORKFLOW_GPG_FINGERPRINT` | Variable | workflow 私钥的 fingerprint；CI 会校验导入的私钥是否就是这把 key          |
+| `WORKFLOW_GIT_NAME`        | Variable | 自动更新提交使用的 Git committer name                                     |
+| `WORKFLOW_GIT_EMAIL`       | Variable | 自动更新提交使用的 Git committer email                                    |
 
 说明：
 
 - `${{ secrets.GITHUB_TOKEN }}` 是 GitHub 内置 token，不需要你额外创建。
-- `auto-update.yml` 已经声明了 `contents: write` 和 `issues: write` 权限，用于回推更新和创建 GitHub Issue。
+- `auto-update.yml` 与 `fast-update.yml` 都声明了 `contents: write` 和 `issues: write` 权限，用于回推更新和创建 GitHub Issue。
 - 当前 workflow 默认把 Codeberg 目标仓库写死为 `BrokenShine/jeans`。
 - `WORKFLOW_GPG_PRIVATE_KEY` 对应的公钥必须已经存在于 `keyring` 分支，并且其 fingerprint 已写入 `.guix-authorizations`。
 
@@ -139,27 +149,24 @@ Commit 全被跳过，一包失败就挡住整批更新。）
 guix build -L modules <package-name>
 ```
 
-只要任意一个包构建失败：
+逐包构建后按结果分流（`Recover successful updates` 步骤）：
 
-- workflow 会停止在 commit/push 之前
-- GitHub 上会创建一个去重后的 issue
-- 构建日志会写进 `scripts/check-updates/build-report.json` 并作为 artifact 上传
+- 构建通过的包：更新照常进入本次 commit
+- 构建失败的包：保持在 `HEAD` 版本（其更新被还原），详情写进 `scripts/check-updates/build-report.json` 并创建一个去重后的 GitHub Issue
+- 全部处理完后如果仍有未解决的构建失败，本轮以失败结束并保留成功包的更新（不再整批阻断）
 
-### 跳过文件配置
+`build-report.json` 会作为 artifact（`build-test-report`）上传。
 
-某些 `.scm` 文件可以加入跳过列表，不进行检查。编辑 `scripts/check-updates/config.json`：
+### 跳过与例外配置
 
-```json
-{
-  "skip_files": ["rust-crates.scm"],
-  "check_pre_release": false,
-  "skip_packages": [],
-  "notes": {
-    "skip_files": "这些文件不会被检查或更新。rust-crates.scm 由 guix import crate 管理，禁止手动编辑。",
-    "check_pre_release": "是否检查预发布版本（alpha/beta/rc）"
-  }
-}
-```
+跳过/例外名单都在 `scripts/check-updates/config.json` 里，键的含义写在同文件的 `notes` 里（每次改名单同步维护 `notes`）。现行键包括：
+
+- `skip_files`：不检查不更新的 `.scm` 文件（如 `rust-crates.scm`，由 `guix import crate` 管理，禁止手动编辑）
+- `skip_packages`：冻结不更新的包
+- `refresh_exclude`：跳过 `guix refresh` 写盘的包（每条带理由）
+- `prebuilt_packages`：构建系统看不出差别、但按预编译节奏更新的重打包包
+- `always_update`：作者自己的项目，两条流水线都跑
+- `check_pre_release` / `tag_prefix` / `tag_exclude` / `stale_*` / `fast_validate_skip`：预发布检查、tag 前缀映射、过期提醒等开关
 
 ## 验证方式
 
@@ -167,10 +174,10 @@ guix build -L modules <package-name>
 
 1. 打开 GitHub 仓库页面
 2. 进入 `Actions`
-3. 手动运行 `Auto Update Packages`
+3. 手动运行 `Auto Update Packages`（周日全量轮，验证 refresh + updater + 构建闸门）或 `Fast Update (Daily Prebuilt)`（工作日轮，验证纯 Python 日更链路）
 4. 检查 GitHub `main` 是否产生新的更新 commit
 5. 检查 Codeberg `main` 是否同步到相同提交
-6. 如果本次有更新，检查所有更新包的构建测试步骤是否通过
+6. 如果本次有更新，检查所有更新包的构建测试步骤是否通过（全量轮）
 
 ### 验证镜像同步
 

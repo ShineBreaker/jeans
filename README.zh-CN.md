@@ -60,6 +60,15 @@ blue build librewolf-nongnu
 
 # 导入 Rust crate 源
 blue import-crate <crate-name>[@version]
+
+# 重生成包清单（docs/packages.md）
+blue gen-docs
+
+# 检查包名是否渗入安装路径
+blue check-paths
+
+# 检查构建产物 Scheme 脚本有没有未绑定全局引用
+blue check-bindings <脚本>
 ```
 
 ## 许可证

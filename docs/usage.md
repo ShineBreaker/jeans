@@ -23,7 +23,6 @@ This document provides installation instructions and complete service usage guid
   - [Neomacs](#neomacs)
   - [OpenTabletDriver Daemon](#opentabletdriver-daemon)
   - [Sunshine Stream Host](#sunshine-stream-host)
-  - [nosDshell](#nosdshell)
   - [MSIME Providers](#msime-providers)
 - [Telemetry](#telemetry)
 - [In-App Updates](#in-app-updates)
@@ -299,15 +298,15 @@ To install Neomacs without extra extensions, use `(service home-neomacs-service-
 
 | Field                  | Type                | Default          | Description                                                                                              |
 | ---------------------- | ------------------- | ---------------- | -------------------------------------------------------------------------------------------------------- |
-| `neomacs`              | `<package>`         | `neomacs-bin`    | The Neomacs package, which also selects the version (see below).                                          |
+| `neomacs`              | `<package>`         | `neomacs-bin`    | The Neomacs package, which also selects the version (see below).                                         |
 | `packages`             | `<manifest>`        | `(manifest '())` | Manifest of Emacs Lisp packages to install. Extensions compiled with standard GNU Emacs load seamlessly. |
-| `shepherd-requirement` | `(list-of-symbols)` | `'()`            | Shepherd services that must be up before the daemon; use `'(graphical-session)` to give it a display.     |
+| `shepherd-requirement` | `(list-of-symbols)` | `'()`            | Shepherd services that must be up before the daemon; use `'(graphical-session)` to give it a display.    |
 
 #### Selecting the version
 
 `neomacs` is a `file-like` field, so whichever package you pass is the version
 you get -- the same mechanism Rosenthal's `home-emacs-service-type` uses for
-`emacs-next`.  The channel has two usable packages:
+`emacs-next`. The channel has two usable packages:
 
 - `neomacs-bin` (default): the released `.deb`, repackaged.
 - `neomacs-next`: the same editor built from source at a pinned upstream commit, with its 66 Info manuals.
@@ -409,32 +408,7 @@ Because Shepherd starts at login before the Wayland compositor or X server is ru
 
 ### nosDshell
 
-`home-nosdshell-service-type` runs nosDshell (a quickshell-based Wayland desktop shell) as a user Shepherd service.
-
-The service inherits the live graphical environment variables and waits for `dbus` and `wayland-display` Shepherd provisions before launching.
-
-#### Basic Configuration
-
-```scheme
-(use-modules (gnu home)
-             (gnu services)
-             (gnu home services desktop)
-             (jeans home services desktop))
-
-(home-environment
-  (services
-   (list (service home-wayland-service-type)
-         (service home-nosdshell-service-type))))
-```
-
-#### Configuration Record
-
-`home-nosdshell-configuration` fields:
-
-| Field         | Type        | Default     | Description                                                 |
-| ------------- | ----------- | ----------- | ----------------------------------------------------------- |
-| `nosdshell`   | `<package>` | `nosdshell` | The nosdshell package.                                      |
-| `auto-start?` | `boolean`   | `#t`        | Whether to start the shell when `wayland-display` is ready. |
+`home-nosdshell-service-type` is no longer provided by this channel: the nosDshell packages and their Home service moved to the [nosd-pkgs channel](https://github.com/nosDshell/nosd-pkgs) (`(nosd home services desktop)`). Add that channel to your `channels.scm` and import the service from there.
 
 ---
 
@@ -489,20 +463,20 @@ Packages built with `jeans-binary` / `jeans-electron` ship with telemetry off by
 
 ### Default Variables
 
-| Variable                      | What it turns off                                                  |
-| ----------------------------- | ------------------------------------------------------------------ |
+| Variable                      | What it turns off                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `DO_NOT_TRACK`                | The cross-vendor [Do Not Track](https://consoledonottrack.com) flag honored by most analytics libraries |
-| `DISABLE_TELEMETRY`           | The common opt-out of Claude Code–derived CLIs (omo-bin, workbuddy-cn, …) |
-| `DISABLE_ERROR_REPORTING`     | Claude Code–derived error reporting                                |
-| `OTEL_SDK_DISABLED`           | OpenTelemetry SDKs bundled into AI IDEs (zcode, qoder-cn, deepseek-harness-desktop-bin, …) |
-| `NEXT_TELEMETRY_DISABLED`     | Next.js built-in telemetry                                         |
-| `DOTNET_CLI_TELEMETRY_OPTOUT` | .NET SDK/tool telemetry                                            |
+| `DISABLE_TELEMETRY`           | The common opt-out of Claude Code–derived CLIs (omo-bin, workbuddy-cn, …)                               |
+| `DISABLE_ERROR_REPORTING`     | Claude Code–derived error reporting                                                                     |
+| `OTEL_SDK_DISABLED`           | OpenTelemetry SDKs bundled into AI IDEs (zcode, qoder-cn, deepseek-harness-desktop-bin, …)              |
+| `NEXT_TELEMETRY_DISABLED`     | Next.js built-in telemetry                                                                              |
+| `DOTNET_CLI_TELEMETRY_OPTOUT` | .NET SDK/tool telemetry                                                                                 |
 
 The values are written as `export VAR="${VAR:-default}"`, so exporting your own value before launching a program wins; setting `OTEL_SDK_DISABLED=false`, for example, keeps your own OTLP exporter working.
 
 ### Session-Wide Opt-Out
 
-Some packages cannot be wrapped (self-locating binaries such as `codex-bin`, `omo-bin`, `herdr-bin`, `fresh-editor-bin`, or source builds such as `gh`, `zellij`). Enable the Home service to put the same variables into your login environment:
+Some packages cannot be wrapped (self-locating binaries such as `codex-bin`, `omo-bin`, `herdr-bin`, `fresh-editor-bin`, `zellij-bin`, or source builds such as `gh`). Enable the Home service to put the same variables into your login environment:
 
 ```scheme
 (use-modules (gnu home)
@@ -533,24 +507,24 @@ A few applications only read configuration files or command-line flags, so they 
 | ------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `zen-browser-bin`   | `distribution/policies.json` ships `DisableTelemetry` and `DisableFirefoxStudies` (Mozilla enterprise policy) |
 | `librewolf-nongnu`  | Telemetry already disabled by LibreWolf's own hardening                                                       |
-| `zed-bin`, `wu-bin` | Set `telemetry.diagnostics` and `telemetry.metrics` to `false` in the editor's `settings.json`                 |
-| `fresh-editor-bin`  | Launch with `--no-upgrade-check`, or set the update check to off in its config                                 |
+| `zed-bin`, `wu-bin` | Set `telemetry.diagnostics` and `telemetry.metrics` to `false` in the editor's `settings.json`                |
+| `fresh-editor-bin`  | Launch with `--no-upgrade-check`, or set the update check to off in its config                                |
 | `jdtls-bin`         | Telemetry is opt-in: it stays off unless the editor client sends `java.telemetry.enabled`                     |
 
 ---
 
 ## In-App Updates
 
-Every package built with `jeans-binary` / `jeans-electron` ships with its own updater disabled. Version bumps come from this channel's auto-update CI (`scripts/check-updates/` + `.github/workflows/auto-update.yml`, weekly), so `guix pull` is the only update path: nothing dials home to replace itself, and nothing writes into the read-only store.
+Every package built with `jeans-binary` / `jeans-electron` ships with its own updater disabled. Version bumps come from this channel's auto-update CI (`scripts/check-updates/`: the daily prebuilt pipeline in `.github/workflows/fast-update.yml` (Mon–Sat) plus the Sunday full run in `.github/workflows/auto-update.yml`), so `guix pull` is the only update path: nothing dials home to replace itself, and nothing writes into the read-only store.
 
-| Kind | How the in-app updater is off |
-| --- | --- |
-| Electron apps | `electron-build-system` removes `resources/package-type` and `app-update.yml`, so `electron-updater` falls back to an inert `AppImageUpdater`. Wrappers also export `DISABLE_AUTOUPDATER`, `DISABLE_UPDATES`, `NO_UPDATE_NOTIFIER` |
-| Claude Code–derived CLIs (cindy-cn-bin, omo-bin, eta-host-bin, …) | `DISABLE_AUTOUPDATER=1` / `DISABLE_UPDATES=1` from the same wrapper layer |
-| npm-ecosystem tools (pnpm-bin, …) | `NO_UPDATE_NOTIFIER=1` |
-| `zen-browser-bin` | `DisableAppUpdate` policy plus `updater` / `updater.ini` removed from the package |
-| `librewolf-nongnu` | Update policy already shipped upstream |
-| `zed-bin`, `wu-bin` | Set `auto_update` to `false` in the editor's `settings.json`; the wrapper only prints where updates come from |
-| `fresh-editor-bin` | Launch with `--no-upgrade-check`, or turn the update check off in its config |
+| Kind                                                              | How the in-app updater is off                                                                                                                                                                                                      |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Electron apps                                                     | `electron-build-system` removes `resources/package-type` and `app-update.yml`, so `electron-updater` falls back to an inert `AppImageUpdater`. Wrappers also export `DISABLE_AUTOUPDATER`, `DISABLE_UPDATES`, `NO_UPDATE_NOTIFIER` |
+| Claude Code–derived CLIs (cindy-cn-bin, omo-bin, eta-host-bin, …) | `DISABLE_AUTOUPDATER=1` / `DISABLE_UPDATES=1` from the same wrapper layer                                                                                                                                                          |
+| npm-ecosystem tools (pnpm-bin, …)                                 | `NO_UPDATE_NOTIFIER=1`                                                                                                                                                                                                             |
+| `zen-browser-bin`                                                 | `DisableAppUpdate` policy plus `updater` / `updater.ini` removed from the package                                                                                                                                                  |
+| `librewolf-nongnu`                                                | Update policy already shipped upstream                                                                                                                                                                                             |
+| `zed-bin`, `wu-bin`                                               | Set `auto_update` to `false` in the editor's `settings.json`; the wrapper only prints where updates come from                                                                                                                      |
+| `fresh-editor-bin`                                                | Launch with `--no-upgrade-check`, or turn the update check off in its config                                                                                                                                                       |
 
 The same variables are documented in the [Telemetry](#telemetry) section: packages that cannot be wrapped pick them up from the session environment via `home-telemetry-service-type`.
