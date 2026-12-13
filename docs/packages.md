@@ -83,6 +83,7 @@
 | --------------------------- | ---------------------------------------------------------------- |
 | `ai-usagebar-bin`           | Waybar widget for AI coding assistant usage                      |
 | `flea-bin`                  | Fast, keyboard-first file manager                                |
+| `gocut`                     | Fast, local-first video editor for creators                      |
 | `guix-center`               | Control center for Guix System with a native graphical interface |
 | `msime-bin`                 | Chinese input method with IBus and Fcitx5 engines                |
 | `niricapture`               | Screenshot and screen recording tool for the niri compositor     |

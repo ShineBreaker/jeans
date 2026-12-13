@@ -77,6 +77,8 @@
   #:use-module (jeans packages rust-crates)
   #:use-module (guix utils)               ; substitute-keyword-arguments
   #:use-module ((guix licenses)
+                #:prefix license:)
+  #:use-module ((nonguix licenses)
                 #:prefix license:))
 
 (define-public waypaper
@@ -1573,3 +1575,241 @@ authorized by polkit, or by a password dialog when polkit is unavailable.
 Install it in the system profile so that polkit picks up the privileged
 action.")
     (license license:expat)))
+
+;; GoCut：egoist 的本地优先视频编辑器，Go 主程序（mygo 框架）+ 四个同目录
+;; 原生 sidecar（libEngine/libFacedetect/libTranscribe/libVoice，内嵌
+;; onnxruntime，模型按需下载）。GUI 与 CLI/MCP 同一个二进制：`gocut
+;; inspect|analyze|peek|apply|export|mcp`，开着 GUI 时经本地 IPC 路由到
+;; 活窗口。许可证证据：源码在私有仓 egoist/gocut（gocut-support 的 release
+;; workflow 用密钥 checkout、构建机上不落明文源码），公开仓只有 README 与
+;; workflow、无 LICENSE，属闭源软件，故包名不加 -bin、许可证标 nonfree。
+;;
+;; 布局：上游 deb 把整棵应用放在 opt/gocut/（主程序、四个 .so、同目录的
+;; audio/ 资源、skills/、icon.png、.mygo-files 清单），usr/bin/gocut 只是
+;; 指向它的相对软链。主程序按自身 exe 目录找 sidecar 与资源（mygo 的
+;; APPIMAGE 同款约定），故原样装进 lib/gocut/，bin/gocut 是下面的手写
+;; 启动脚本——不能让 wrap-program 把它改名成 .gocut-real（见包前对
+;; updater 的说明，那条改名路径也会动 exe 目录本身的判断）。
+;;
+;; 动态加载：主程序 NEEDED 只有 libc/libdl/libpthread,GTK4、WebKitGTK 6.0、
+;; GStreamer、Vulkan、libsecret 等全是 purego 按 soname dlopen（install.sh
+;; 的 check_gtk 亦要求 GTK ≥ 4.14，二进制内 WebKitGTK ≥ 2.42 的版本门
+;; 同在；Guix 现行 gtk 4.22 / webkitgtk 2.50 满足）。故全部以 inputs
+;; 形式进来：ELF 的 RUNPATH 由基座 patchelf-plan 自动覆盖 lib/gocut/ 下
+;; 全部 ELF 的 inputs /lib，裸 soname dlopen 靠 wrapper 的
+;; LD_LIBRARY_PATH 前置整棵 lib/gocut/。版本门槛复查：deb 内各 ELF 的
+;; verneed 最高 GLIBC_2.39，未超 Guix glibc。
+;;
+;; GStreamer：deb 的 Depends 含 gst-plugins-base/good/bad 与 gst-libav、
+;; Recommends ugly 与 libsecret——二进制内的错误信息亦逐项点名
+;; （aac 解码需 gst-plugins-bad 或 libav、openh264enc 在 bad）。wrapper
+;; 以 prefix 语义把各插件目录拼进 GST_PLUGIN_SYSTEM_PATH。另外渲染管线
+;; 的 ffmpeg sink 按 PATH 找 ffmpeg（mygo plugins/render ffmpeg.go 的
+;; exec.LookPath)，故 ffmpeg 进 wrapper 的 PATH。libsecret 是上游
+;; Recommends（secret service 存凭据），与 gtk/webkit 同走 dlopen。
+;;
+;; 应用内自更新（mygo updater）：插件启动 10 秒后查一次、之后每天一次，
+;; 清单在 gocut-support 的 latest release。但 Enabled() 靠「在 exe 目录
+;; 能否建临时目录」判断可否自更新（mygo updater.go），store 只读目录
+;; 天然判否——与 deb 装进 /opt 时「由包管理器更新」是同一条路径，无需
+;; 伪造关闭开关；基座的通用 auto-update 变量对 mygo 无消费者，不虚构。
+;; 遥测：二进制字符串里无 telemetry/sentry/posthog 类开关与端点，mygo
+;; 亦无通用遥测变量；基座默认注入通用表（DO_NOT_TRACK 等）依旧生效。
+;;
+;; 许可证：闭源预编译，仅 x86_64-linux 资产（deb 为 amd64）。上游
+;; updater 清单 URL 形如 releases/latest/download/update-linux-amd64.json，
+;; 资产名形如 gocut_<version>_amd64.deb，upstream-name 取 "gocut"。
+(define-public gocut
+  (package
+    (name "gocut")
+    (version "0.2.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/egoist/gocut-support/releases/download/"
+             "v" version "/gocut_" version "_amd64.deb"))
+       (sha256
+        (base32 "0q6k5wmhhz5whk4zsfd2plrlw72cb2nff2gjzcbdzsw1ld6cl120"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      ;; data.tar 是 zstd 的（deb 内为 data.tar.zst），用 bsdtar 解两层。
+      #:unpack-method 'bsdtar
+      ;; 资源根是上游名 lib/gocut（exe 同目录找 sidecar 与 audio/ 资源）。
+      #:app-dir "gocut"
+      #:install-plan
+      #~'(("opt/gocut/" "lib/gocut/")
+          ("usr/share/applications/" "share/applications/")
+          ("usr/share/icons/" "share/icons/"))
+      ;; bundle/lib 下的 .so 互相 dlopen（libFacedetect 等找 libglib/
+      ;; libgstreamer 裸 soname），$ORIGIN 让 ld.so --list 自足。
+      #:preserve-rpath? #t
+      #:desktop-files
+      #~'(("share/applications/gocut.desktop" "bin/gocut" "gocut"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-launcher
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((out #$output)
+                     (bundle (string-append out "/lib/gocut"))
+                     (wrapper (string-append out "/bin/gocut"))
+                     (input (lambda (label)
+                              (string-append (assoc-ref inputs label)
+                                             "/")))
+                     (sh (string-append (assoc-ref inputs "bash-minimal")
+                                        "/bin/sh"))
+                     (gtk (assoc-ref inputs "gtk"))
+                     (webkitgtk (assoc-ref inputs "webkitgtk"))
+                     (gsettings (assoc-ref inputs
+                                           "gsettings-desktop-schemas")))
+                (mkdir-p (dirname wrapper))
+                (with-output-to-file wrapper
+                  (lambda ()
+                    ;; ${VAR:-默认} / ${VAR:+:$VAR}：用户与桌面会话已设
+                    ;; 的值优先，不覆盖。XDG_DATA_DIRS 必须保留原值
+                    ;; （精确替换会杀死 gdk-pixbuf 的 loader/mime）。
+                    (display (string-append "#!" sh "\n"))
+                    (display
+                     (string-append
+                      "export PATH=\"" (input "ffmpeg") "bin"
+                      "${PATH:+:$PATH}\"\n"))
+                    (display
+                     (string-append
+                      "export FONTCONFIG_FILE=\"${FONTCONFIG_FILE:-"
+                      (input "fontconfig-minimal")
+                      "etc/fonts/fonts.conf}\"\n"))
+                    (display
+                     (string-append
+                      "export XDG_DATA_DIRS=\"" out "/share:"
+                      gtk "/share:" webkitgtk "/share:"
+                      gsettings "/share"
+                      "${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}\"\n"))
+                    (display
+                     (string-append
+                      "export GSETTINGS_SCHEMA_DIR=\""
+                      gsettings "/share/glib-2.0/schemas"
+                      "${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}\"\n"))
+                    (display
+                     (string-append
+                      "export GI_TYPELIB_PATH=\""
+                      (input "glib") "lib/girepository-1.0:"
+                      (input "gtk") "lib/girepository-1.0:"
+                      (input "webkitgtk") "lib/girepository-1.0:"
+                      (input "gdk-pixbuf") "lib/girepository-1.0"
+                      "${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}\"\n"))
+                    (display
+                     (string-append
+                      "export GIO_EXTRA_MODULES=\""
+                      (input "glib-networking") "lib/gio/modules"
+                      "${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}\"\n"))
+                    (display
+                     (string-append
+                      "export GUIX_GDK_PIXBUF_MODULE_FILES=\""
+                      (input "gdk-pixbuf")
+                      "lib/gdk-pixbuf-2.0/2.10.0/loaders.cache"
+                      "${GUIX_GDK_PIXBUF_MODULE_FILES:+:"
+                      "$GUIX_GDK_PIXBUF_MODULE_FILES}\"\n"))
+                    (display
+                     (string-append
+                      "export WEBKIT_EXEC_PATH=\""
+                      webkitgtk "/libexec/webkitgtk-6.0"
+                      "${WEBKIT_EXEC_PATH:+:$WEBKIT_EXEC_PATH}\"\n"))
+                    ;; GStreamer 插件走 GST_PLUGIN_SYSTEM_PATH 前缀：
+                    ;; deb 的 Depends/Recommends 全套（base/good/bad/
+                    ;; ugly/libav），插件目录在各包的 /lib/gstreamer-1.0。
+                    (display
+                     (string-append
+                      "export GST_PLUGIN_SYSTEM_PATH=\""
+                      (input "gstreamer") "lib/gstreamer-1.0:"
+                      (input "gst-plugins-base") "lib/gstreamer-1.0:"
+                      (input "gst-plugins-good") "lib/gstreamer-1.0:"
+                      (input "gst-plugins-bad") "lib/gstreamer-1.0:"
+                      (input "gst-plugins-ugly") "lib/gstreamer-1.0:"
+                      (input "gst-libav") "lib/gstreamer-1.0"
+                      "${GST_PLUGIN_SYSTEM_PATH:+:$GST_PLUGIN_SYSTEM_PATH}\"\n"))
+                    ;; dlopen 的裸 soname（gtk/webkit/gst/vulkan/
+                    ;; secret…）只认 LD_LIBRARY_PATH 与调用方 RUNPATH，
+                    ;; 前者进；bundle 目录在最前，同目录 sidecar 互找。
+                    (display
+                     (string-append
+                      "export LD_LIBRARY_PATH=\"" bundle ":"
+                      (string-join
+                       (map (lambda (label)
+                              (string-append (input label) "lib"))
+                            '("glib" "gtk" "webkitgtk" "cairo" "pango"
+                              "harfbuzz" "gdk-pixbuf" "glib-networking"
+                              "libsoup" "gstreamer" "gst-plugins-base"
+                              "gst-plugins-good" "gst-plugins-bad"
+                              "gst-plugins-ugly" "gst-libav" "alsa-lib"
+                              "pulseaudio" "libx11" "vulkan-loader"
+                              "libsecret" "gtk4-layer-shell" "gcc:lib"))
+                       ":")
+                      "${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\"\n"))
+                    ;; WebKit 会话 cookie 等 HTTPS 走 libsoup TLS，
+                    ;; 目录型变量即可（nss-certs 无合并 bundle）。
+                    (display
+                     (string-append
+                      "export SSL_CERT_DIR=\"${SSL_CERT_DIR:-"
+                      (input "nss-certs") "etc/ssl/certs}\"\n"))
+                    (display
+                     (string-append "exec " bundle "/gocut \"$@\"\n"))))
+                (chmod wrapper #o755)))))))
+    (native-inputs (list libarchive))
+    (inputs
+     `(;; 启动脚本走 store 里 bash-minimal 的 sh，不写 /bin/sh。
+       ("bash-minimal" ,bash-minimal)
+       ;; 渲染管线按 PATH 找 ffmpeg（mygo render 的 ffmpegSink）。
+       ("ffmpeg" ,ffmpeg)
+       ("fontconfig-minimal" ,fontconfig)
+       ("gcc:lib" ,gcc "lib")
+       ("glib" ,glib)
+       ("glibc" ,glibc)
+       ;; WebKitGTK 的 libsoup TLS 走 GIO 模块（glib-networking）。
+       ("glib-networking" ,glib-networking)
+       ("gdk-pixbuf" ,gdk-pixbuf)
+       ("gsettings-desktop-schemas" ,gsettings-desktop-schemas)
+       ("gtk" ,gtk)
+       ;; gtk4-layer-shell：二进制 dlopen 的 libgtk4-layer-shell.so.0。
+       ("gtk4-layer-shell" ,gtk4-layer-shell)
+       ("cairo" ,cairo)
+       ("pango" ,pango)
+       ("harfbuzz" ,harfbuzz)
+       ("at-spi2-core" ,at-spi2-core)
+       ("webkitgtk" ,webkitgtk)
+       ("libsoup" ,libsoup)
+       ;; secret service 存凭据（deb Recommends）。
+       ("libsecret" ,libsecret)
+       ;; GStreamer 全套插件（deb Depends + Recommends）。
+       ("gstreamer" ,gstreamer)
+       ("gst-plugins-base" ,gst-plugins-base)
+       ("gst-plugins-good" ,gst-plugins-good)
+       ("gst-plugins-bad" ,gst-plugins-bad)
+       ("gst-plugins-ugly" ,gst-plugins-ugly)
+       ("gst-libav" ,gst-libav)
+       ;; 音频后端与 X11/Vulkan 的 dlopen 面。
+       ("alsa-lib" ,alsa-lib)
+       ("pulseaudio" ,pulseaudio)
+       ("libx11" ,libx11)
+       ("vulkan-loader" ,vulkan-loader)
+       ("nss-certs" ,nss-certs)))
+    ;; 资产名 gocut_<version>_amd64.deb，tag 为 v<version>。
+    (properties `((upstream-name . "gocut")))
+    (home-page "https://github.com/egoist/gocut-support")
+    (synopsis "Fast, local-first video editor for creators")
+    (description
+     "GoCut is a fast, local-first native video editor for creators: it
+cuts, captions, grades and exports local videos, with cached on-device
+analysis (silences, beats, loudness, shots, speech transcription and
+face detection) and hardware-encoded MP4 export.  The same binary is
+the editing interface: a command line and an MCP server
+(@command{gocut inspect}, @command{gocut apply}, @command{gocut
+peek}, @command{gocut export}, @command{gocut mcp}) drive the open
+editor over local IPC, or work headlessly on a @file{.gocut} project
+file.  This package provides the prebuilt upstream Linux release; the
+application is proprietary, its source is not published, and speech
+and face models are downloaded on first use.  Media decoding and
+encoding go through GStreamer and @command{ffmpeg}, both bundled
+here as runtime inputs.")
+    (license (license:nonfree "https://github.com/egoist/gocut-support"))
+    (supported-systems '("x86_64-linux"))))
