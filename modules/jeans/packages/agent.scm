@@ -2979,6 +2979,122 @@ distribution itself is downloaded on first launch.")
     (license license:expat)
     (supported-systems '("x86_64-linux"))))
 
+;;; DeepSeek Harness CLI（dsh，MIT；第三方预编译 zip）。
+;;;
+;;; 发行侧是 dsh-tauri/deepseek-harness-pkg 的 pnpm deploy 产物：整棵
+;;; node_modules（@deepseek-ai/dsh@0.3.0-rc.1 及其插件树）加根
+;;; package.json，无 ELF 入口——入口是
+;;; node_modules/@deepseek-ai/dsh/lib/bin.js（ESM，bin 名 dsh）。
+;;; 版本取 @deepseek-ai/dsh 本身；壳 package.json 的 0.3.0-alpha.1
+;;; 落后于依赖版本，不用。
+;;;
+;;; 布局：整树装 lib/deepseek-harness/（上游原名，不带 -bin 记号），
+;;; bin/dsh 软链到入口后由 wrap-plan 注入 store node 的 PATH 运行
+;;; （prettier-bin 同款）。node_modules 里混着 win32/darwin/arm64/musl
+;;; 的同名预编译（node-pty、koffi、sharp、sherpa、libreoffice-kit 的
+;;; frame-forwarding 等），patchelf-plan 只列 linux-x64 路径，其余
+;;; 文件留置不 patch，在 x86_64-linux 上不会被加载。sharp 的 libvips
+;;; 靠 $ORIGIN 相对 RPATH 找兄弟目录，基座 kept-rpath-entries 会保留
+;;; 这类相对段。libreoffice-kit-linux-x64-glibc（约 244M）是
+;;; @deepseek-ai/libreoffice-kit 的文档转换后端，整装。rg
+;;; （@vscode/ripgrep）是 static-pie、landlock-run 是静态 ELF，都不进
+;;; patchelf-plan（静态文件 --set-rpath 必炸）。
+;;;
+;;; 自动更新：上游 tag 是 dsh-<version>-<run id>，run id 每次发版都变、
+;;; 不可由 version 推导，guix refresh 的 URL 重建必然 404（与
+;;; piliplus-bin 同类盲区）。故进 refresh_exclude，由 SPECIAL_UPDATERS
+;;; 的 deepseek_harness_bin handler 按 release 列表首条资产重算
+;;; URL/hash 并改写 run id 字面量。
+
+(define-public deepseek-harness-bin
+  (package
+    (name "deepseek-harness-bin")
+    (version "0.3.0-rc.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/dsh-tauri/deepseek-harness-pkg/releases/"
+             "download/dsh-" version "-48976353676/"
+             "deepseek-harness-pkg-linux.zip"))
+       (sha256
+        (base32 "056sbq8qcapywhifkzrnwihlwhpr6zfmlk772lvw3dxv0yczyrrg"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'zip
+      ;; gnu unpack 会自动 chdir 进 zip 的首个顶层目录（node_modules），
+      ;; 根 package.json 因此在上一级。
+      #:install-plan
+      #~'(("./" "lib/deepseek-harness/node_modules/")
+          ("../package.json" "lib/deepseek-harness/package.json"))
+      #:app-dir "lib/deepseek-harness"
+      #:patchelf-plan
+      #~(list
+         (string-append "lib/deepseek-harness/node_modules/"
+                        "sherpa-onnx-linux-x64")
+         (string-append "lib/deepseek-harness/node_modules/"
+                        "node-addon-require-builtin-linux-x64-gnu"
+                        "/prebuilt")
+         (string-append "lib/deepseek-harness/node_modules/"
+                        "@img/sharp-linux-x64/lib")
+         (string-append "lib/deepseek-harness/node_modules/"
+                        "@img/sharp-libvips-linux-x64/lib")
+         (string-append "lib/deepseek-harness/node_modules/"
+                        "node-pty/prebuilds/linux-x64")
+         (string-append "lib/deepseek-harness/node_modules/"
+                        "@koromix/koffi-linux-x64/linux_x64")
+         (string-append "lib/deepseek-harness/node_modules/"
+                        "koffi/node_modules/@koromix/"
+                        "koffi-linux-x64/linux_x64")
+         (string-append "lib/deepseek-harness/node_modules/"
+                        "@deepseek-ai/node-addon-system-linux-x64"
+                        "/bin/glibc")
+         (string-append "lib/deepseek-harness/node_modules/"
+                        "@deepseek-ai/libreoffice-kit-linux-x64-glibc"
+                        "/bin"))
+      #:wrap-plan
+      #~'(("bin/dsh"
+           ("PATH" ":" prefix
+            (#$(file-append node "/bin")))))
+      #:modules '((jeans build binary)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; bin.js 软链到 bin/dsh，chmod 后由 wrap-plan 包裹。
+          (add-after 'install 'link-dsh
+            (lambda _
+              (let ((entry (string-append
+                            #$output
+                            "/lib/deepseek-harness/node_modules/"
+                            "@deepseek-ai/dsh/lib/bin.js"))
+                    (bin (string-append #$output "/bin/dsh")))
+                (chmod entry #o555)
+                (mkdir-p (string-append #$output "/bin"))
+                (symlink entry bin)))))))
+    ;; 'zip 走 gnu 的 unpack，构建环境里要自带 unzip。
+    (native-inputs (list unzip))
+    (inputs `(("bash-minimal" ,bash-minimal)
+              ("gcc:lib" ,gcc "lib")
+              ("glibc" ,glibc)
+              ("node" ,node)
+              ("zlib" ,zlib)))
+    (properties
+     '((upstream-name . "deepseek-harness-pkg")
+       (release-tag-prefix . "^dsh-")
+       (accept-pre-releases? . #t)))
+    (home-page "https://github.com/deepseek-ai/deepseek-harness")
+    (synopsis "DeepSeek Harness CLI")
+    (description
+     "DeepSeek Harness (dsh) is an everything-as-a-plugin agent platform:
+it runs coding agents as composable plugins inside a single daemon with
+profiles, sessions and tool access.  This package installs the vendor's
+prebuilt Linux release of the @command{dsh} command-line client; it
+keeps its state in the @file{\\$DSH_HOME} directory shared with the
+desktop shell.")
+    (license license:expat)
+    (supported-systems '("x86_64-linux"))))
+
 ;;; Eta Host：Eta 的常驻宿主（MIT，0xfe-project/eta）。桌面端与移动端都只是
 ;;; 客户端。agent loop、会话、插件与代码工作区都在宿主里跑，宿主对外
 ;;; 提供 Web UI（默认 http://127.0.0.1:8787）与客户端协议，可以装在笔记本、

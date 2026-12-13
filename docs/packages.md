@@ -21,6 +21,7 @@
 | `crommacode`                   | Terminal that turns coding-agent work into a watchable game    |
 | `crush-bin`                    | AI-powered coding assistant that runs in the terminal          |
 | `cua-driver-bin`               | Cross-platform computer-use automation driver                  |
+| `deepseek-harness-bin`         | DeepSeek Harness CLI                                           |
 | `deepseek-harness-desktop-bin` | Desktop application for DeepSeek Harness                       |
 | `eta-desktop-bin`              | Native desktop client for the Eta multi-agent workspace        |
 | `eta-host-bin`                 | Always-on host for the Eta multi-agent workspace               |
@@ -204,19 +205,30 @@
 
 ### (jeans packages golang)
 
-| Package                             | Description                             |
-| ----------------------------------- | --------------------------------------- |
-| `go-github-com-egoist-mygo`         | Go framework for desktop applications   |
-| `go-github-com-go-text-typesetting` | Text layout and font shaping in pure Go |
+| Package                               | Description                                            |
+| ------------------------------------- | ------------------------------------------------------ |
+| `go-github-com-egoist-mygo`           | Go framework for desktop applications                  |
+| `go-github-com-foxboron-go-uefi`      | Go library for UEFI variables and Authenticode signing |
+| `go-github-com-go-text-typesetting`   | Text layout and font shaping in pure Go                |
+| `go-github-com-google-go-attestation` | TPM 2.0 attestation and credential activation in Go    |
+| `go-go-mozilla-org-pkcs7`             | PKCS#7 encoding and decoding library                   |
 
 ### (jeans packages hardware)
 
 | Package                       | Description                                                |
 | ----------------------------- | ---------------------------------------------------------- |
+| `clevis`                      | Automated encryption unlocking framework                   |
 | `fprintd-next`                | D-Bus daemon that exposes fingerprint reader functionality |
 | `libfprint-next`              | Library to access fingerprint readers                      |
+| `luksmeta`                    | Store metadata in LUKS device headers                      |
+| `mokutil`                     | Tool to manage Machine Owner Keys (MOK) for shim           |
 | `opentabletdriver-bin`        | User-mode tablet driver for drawing tablets                |
 | `opentabletdriver-udev-rules` | UDev rules for OpenTabletDriver                            |
+| `pesign`                      | EFI binary signing tool based on NSS certificates          |
+| `sbctl`                       | Secure Boot key manager for EFI binaries                   |
+| `shim`                        | First-stage EFI bootloader for Secure Boot                 |
+| `tang`                        | Network-bound decryption server for Clevis                 |
+| `tpm2-abrmd`                  | TPM2 access broker daemon                                  |
 | `tuned`                       | Dynamic adaptive system tuning daemon                      |
 
 ### (jeans packages java)
@@ -300,24 +312,3 @@
 | `sunshine-bin`             | Self-hosted game stream host for Moonlight                       |
 | `winapps`                  | Run Windows applications on GNU/Linux                            |
 | `zellij-bin`               | Terminal workspace with batteries included                       |
-
-### (jeans packages wuffs)
-
-| Package | Description                                           |
-| ------- | ----------------------------------------------------- |
-| `wuffs` | DSL for writing tools that handle binary file formats |
-
-### (jeans packages zig)
-
-| Package           | Description                                           |
-| ----------------- | ----------------------------------------------------- |
-| `zig-aro`         | C compiler with fast compilation and low memory usage |
-| `zig-gobject`     | GObject bindings for Zig using GObject introspection  |
-| `zig-libvaxis`    | Modern TUI library written in Zig                     |
-| `zig-libxev`      | Cross-platform, high-performance event loop library   |
-| `zig-translate-c` | Translate C code into Zig code                        |
-| `zig-uucode`      | Fast unicode library written in Zig                   |
-| `zig-xml`         | XML parser for Zig                                    |
-| `zig-z2d`         | Pure Zig 2D graphics library                          |
-| `zig-zf`          | Command-line fuzzy finder and file path filter        |
-| `zig-zigimg`      | Zig image library                                     |
