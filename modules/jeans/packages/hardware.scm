@@ -592,6 +592,21 @@ it to record its unlocking metadata in LUKS1 volumes.")
 ;;; `. clevis-luks-common-functions`，靠 PATH 找自己 bin 下的函数库；
 ;;; cryptsetup 的二进制在 sbin 不在 bin；clevis-luks-common-functions
 ;;; 还裸调 sed 与 grep，clevis_luks_get_hash 裸调 awk。
+;;;
+;;; PKCS#11 pin 另立 pkcs11 输出：它的脚本要 pkcs11-tool（opensc），加密
+;;; 入口另用 openssl rsautl。opensc 及其依赖只进该输出的闭包，默认输出与
+;;; 引用它的 initrd 不带；openssl 本来就在默认输出里。clevis 与
+;;; clevis-decrypt 沿 PATH 找 `clevis-*-pkcs11`，没装该输出时这两个脚本
+;;; 不在，pkcs11 的绑定与解锁都做不了。默认输出里的
+;;; clevis-luks-common-functions 只在枚举 pin 名字时提到 pkcs11，不依赖移走
+;;; 的文件。
+;;; 包下来的入口到不了的上游路径，不替它们备依赖：函数库里的
+;;; clevis_start_pcscd_server（拉起 pcscd、用 ps 查看）只有 dracut 与
+;;; systemd 的脚本调用，那些脚本不随包安装，pkcs11-tool 要连的 pcscd 由
+;;; 系统另行运行；交互重试调 systemd-ask-password。解密入口的 PIN 取自 URI
+;;; 的 pin-value，否则读 CLEVIS_PKCS11_PIN_FILE 指向的文件（默认
+;;; /run/systemd/clevis-pkcs11.pin）；生成该文件的 systemd 单元不随包安装，
+;;; Guix 上要自己准备。
 (define-public clevis
   (package
     (name "clevis")
@@ -605,6 +620,7 @@ it to record its unlocking metadata in LUKS1 volumes.")
        (sha256
         (base32 "17wjldb4k5bhhiq317q6mi8kz1flc9ldmkshda4k57gcxnypvh0l"))))
     (build-system meson-build-system)
+    (outputs '("out" "pkcs11"))
     (arguments
      (list
       #:tests? #f
@@ -619,26 +635,53 @@ it to record its unlocking metadata in LUKS1 volumes.")
                 ;; 这个路径，改走 PATH。
                 (substitute* (find-files "src" "^clevis-")
                   (("/bin/cat") "cat"))))
-            (add-after 'install 'wrap-tools
+            (add-after 'install 'split-pkcs11
+              (lambda* (#:key outputs #:allow-other-keys)
+                ;; 名字带 pkcs11 的四个文件是 PKCS#11 pin 的全部：两个入口
+                ;; 脚本、函数库和一个只依赖 libc 的小程序。
+                (let ((out (assoc-ref outputs "out"))
+                      (pkcs11 (assoc-ref outputs "pkcs11")))
+                  (mkdir-p (string-append pkcs11 "/bin"))
+                  (for-each
+                   (lambda (file)
+                     (rename-file
+                      file
+                      (string-append pkcs11
+                                     (string-drop file (string-length out)))))
+                   (find-files (string-append out "/bin") "pkcs11")))))
+            (add-after 'split-pkcs11 'wrap-tools
               (lambda* (#:key outputs inputs #:allow-other-keys)
-                (let* ((out (assoc-ref outputs "out"))
-                       (path (append
-                              (list (string-append out "/bin"))
-                              (append-map (lambda (input)
-                                            (map (lambda (dir)
-                                                   (string-append
-                                                    (assoc-ref inputs input)
-                                                    "/" dir))
-                                                 '("bin" "sbin")))
-                                          '("coreutils-minimal" "cryptsetup"
-                                            "curl" "gawk" "grep" "jq" "jose"
-                                            "luksmeta" "sed" "tpm2-tools"
-                                            "util-linux")))))
+                (define (input-dirs input)
+                  (map (lambda (dir)
+                         (string-append (assoc-ref inputs input) "/" dir))
+                       '("bin" "sbin")))
+                (define (wrap-programs directory programs path)
                   (for-each
                    (lambda (program)
-                     (let ((file (string-append out "/bin/" program)))
+                     (let ((file (string-append directory "/" program)))
                        (when (file-exists? file)
                          (wrap-program file `("PATH" prefix ,path)))))
+                   programs))
+                (let* ((out (assoc-ref outputs "out"))
+                       (pkcs11 (assoc-ref outputs "pkcs11"))
+                       ;; 默认输出各脚本共用的运行时 PATH
+                       (luks-path
+                        (append (list (string-append out "/bin"))
+                                (append-map input-dirs
+                                            '("coreutils-minimal" "cryptsetup"
+                                              "curl" "gawk" "grep" "jq" "jose"
+                                              "luksmeta" "sed"
+                                              "tpm2-tools-openssl3"
+                                              "util-linux"))))
+                       ;; PKCS#11 脚本先 source 默认输出里的 LUKS 函数库，
+                       ;; 所以接在 luks-path 后面，再补自己的两个依赖。
+                       (pkcs11-path
+                        (append (list (string-append pkcs11 "/bin"))
+                                luks-path
+                                (append-map input-dirs
+                                            '("opensc" "openssl")))))
+                  (wrap-programs
+                   (string-append out "/bin")
                    '("clevis" "clevis-decrypt"
                      "clevis-luks-bind" "clevis-luks-edit" "clevis-luks-list"
                      "clevis-luks-pass" "clevis-luks-regen" "clevis-luks-report"
@@ -646,8 +689,12 @@ it to record its unlocking metadata in LUKS1 volumes.")
                      "clevis-decrypt-tpm2" "clevis-encrypt-tpm2"
                      "clevis-decrypt-tang" "clevis-encrypt-tang"
                      "clevis-decrypt-file" "clevis-encrypt-file"
-                     "clevis-decrypt-pkcs11" "clevis-encrypt-pkcs11"
-                     "clevis-decrypt-null" "clevis-encrypt-null")))))))))
+                     "clevis-decrypt-null" "clevis-encrypt-null")
+                   luks-path)
+                  (wrap-programs
+                   (string-append pkcs11 "/bin")
+                   '("clevis-decrypt-pkcs11" "clevis-encrypt-pkcs11")
+                   pkcs11-path))))))))
     (native-inputs (list pkg-config))
     (inputs
      `(("bash-minimal" ,bash-minimal)
@@ -668,7 +715,9 @@ it to record its unlocking metadata in LUKS1 volumes.")
        ("openssl" ,openssl)
        ("pcsc-lite" ,pcsc-lite)
        ("sed" ,sed)
-       ("tpm2-tools" ,tpm2-tools)
+       ;; 用修好 HMAC 的那份 tpm2-tools，主仓那份在 openssl 3.5 上
+       ;; 建不了主密钥（见上方 tpm2-tss/openssl3 的注释）
+       ("tpm2-tools-openssl3" ,tpm2-tools/openssl3)
        ("util-linux" ,util-linux)
        ("util-linux:lib" ,util-linux "lib")
        ("zlib" ,zlib)))
@@ -678,7 +727,10 @@ it to record its unlocking metadata in LUKS1 volumes.")
 encrypted volumes.  Its pins bind a LUKS volume key to a TPM 2.0 PCR
 policy, a remote Tang server, a PKCS#11 token, a plain file, or a
 Shamir secret sharing of arbitrary pins, so the volume unlocks during
-early boot without a passphrase prompt.")
+early boot without a passphrase prompt.  The PKCS#11 pin lives in the
+separate @code{pkcs11} output and has to be installed alongside this
+package; this keeps the smart-card stack out of the default output and
+of any initrd that embeds it.")
     (properties `((release-tag-prefix . "^v")))
     (license license:gpl3+)))
 
@@ -739,6 +791,63 @@ server never sees the LUKS volume key itself, only vouches for
 clients by signing their requests.")
     (properties `((release-tag-prefix . "^v")))
     (license license:gpl3+)))
+
+;;; tpm2-tss 3.0.3 的 ESYS 加密后端（esys_crypto_ossl.c）用旧 API
+;;; EVP_PKEY_new_mac_key 建 HMAC 密钥。openssl 3.5.9 上该 API 恒
+;;; 返回 NULL（error:04000065 unknown nid），ESYS 的会话 HMAC
+;;; 本地计算随即失败（Esys_CreatePrimary 报 0x70001），
+;;; tpm2-tools 的建主密钥、建对象、解封都死在这一步，根本没碰到
+;;; TPM。实测（2026-12-13）：同一 libcrypto 上 EVP_MAC_fetch
+;;; 与 EVP_PKEY_new_raw_private_key(NID_hmac) 都正常，只有旧
+;;; API 坏。主仓的包不能直接打补丁，jeans 这边继承一份，构建
+;;; 期一行替换：EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, NULL, key,
+;;; size) 换成 EVP_PKEY_new_raw_private_key(EVP_PKEY_HMAC,
+;;; NULL, key, size)。两者造出的密钥后续都走 DigestSignInit
+;;; 的 HMAC 路径，语义等价；空口令时 raw 变体可接受 0 长度。
+;;; --with-crypto 只支持 ossl/mbed，mbed 还要关 FAPI，故不换后端。
+;;; 本通道提供的 tpm2-tools 与 tpm2-abrmd 都改链这份修好的
+;;; tpm2-tss；clevis 的 wrapper PATH 指到本通道的 tpm2-tools。
+(define tpm2-tss/openssl3-source
+  ;; 与主仓 tpm2-tss 相同版本，只是构建期的一行替换
+  (origin
+    (method url-fetch)
+    (uri (string-append "https://github.com/tpm2-software/tpm2-tss"
+                        "/releases/download/3.0.3/tpm2-tss-3.0.3.tar.gz"))
+    (sha256
+     (base32 "05xynpwq851fp8f5fy7ac0blvz8mr5m5cbqj3gslgbwv63kjnfbq"))))
+
+(define-public tpm2-tss/openssl3
+  (package
+    (inherit tpm2-tss)
+    (name "tpm2-tss-openssl3")
+    (version "3.0.3")
+    (source tpm2-tss/openssl3-source)
+    (arguments
+     (substitute-keyword-arguments (package-arguments tpm2-tss)
+       ((#:phases phases '%standard-phases)
+        #~(modify-phases #$phases
+            (add-before 'configure 'patch-hmac-key-api
+              (lambda _
+                ;; openssl 3.5 下旧 API 恒失败；raw 变体在同一
+                ;; libcrypto 上实测可用。EVP_PKEY_HMAC 就是
+                ;; NID_hmac 的别名，签名兼容。
+                (substitute* "src/tss2-esys/esys_crypto_ossl.c"
+                  (("EVP_PKEY_new_mac_key")
+                   "EVP_PKEY_new_raw_private_key"))))))))))
+
+(define-public tpm2-tools/openssl3
+  (package
+    (inherit tpm2-tools)
+    (name "tpm2-tools-openssl3")
+    (version "5.7")
+    ;; 主仓 tpm2-tools 的 inputs 是空的（inputs 字段里没有条目），
+    ;; tpm2-tss 只在 native-inputs 里；链接探测时用的就是那一份。
+    ;; label 必须与包名一致，故先删旧 label，再以新 label 追加，
+    ;; 不能直接 replace（label 会跟着旧名字走）。
+    (native-inputs
+     (modify-inputs (package-native-inputs tpm2-tools)
+       (delete "tpm2-tss")
+       (append tpm2-tss/openssl3)))))
 
 ;;; tpm2-abrmd 是 tpm2-tss 的资源管理守护进程（独占 TPM，由它转交
 ;;; 授权会话）；Clevis 的 tpm2 pin 与 tpm2-tools 亦可经

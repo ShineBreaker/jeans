@@ -229,6 +229,8 @@
 | `shim`                        | First-stage EFI bootloader for Secure Boot                 |
 | `tang`                        | Network-bound decryption server for Clevis                 |
 | `tpm2-abrmd`                  | TPM2 access broker daemon                                  |
+| `tpm2-tools-openssl3`         | Tools for the Trusted Platform Module (TPM 2.0)            |
+| `tpm2-tss-openssl3`           | OSS Implementation of the TCG TPM2 Software Stack (TSS2)   |
 | `tuned`                       | Dynamic adaptive system tuning daemon                      |
 
 ### (jeans packages java)
