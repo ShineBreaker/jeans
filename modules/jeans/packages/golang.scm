@@ -17,6 +17,10 @@
 ;;;   go-github-com-egoist-mygo
 ;;; - guix-center（desktop.scm）：mygo、purego、go-text/typesetting、x/image、
 ;;;   x/text
+;;; - sbctl（hardware.scm）：foxboron/go-uefi、google/go-attestation、
+;;;   go.mozilla.org/pkcs7 三个新包，及其余官方包
+;;;   （fatih/color、go-tpm、go-tspi、certificate-transparency-go、
+;;;   cobra、afero 等）
 
 (define-module (jeans packages golang)
   #:use-module ((guix licenses) #:prefix license:)
@@ -26,7 +30,9 @@
   #:use-module (guix packages)
   #:use-module (guix utils)
   #:use-module (gnu packages golang-build)
+  #:use-module (gnu packages golang-crypto)
   #:use-module (gnu packages golang-maths)
+  #:use-module (gnu packages golang-web)
   #:use-module (gnu packages golang-xyz))
 
 ;; distrobox-se 的 go.mod 钉 v3.14.0；官方 go-github-com-urfave-cli-v3 停在
@@ -329,3 +335,109 @@ provides a GTK 4 native user interface and an embedded webview frontend,
 with dialogs, menus, clipboard, window state and file system APIs shared by
 both.")
     (license license:expat)))
+
+;;; sbctl（hardware.scm）的依赖链。sbctl 0.18 的 go.mod 钉 go-uefi 与
+;;; pkcs7 为伪版本、go-attestation v0.5.1，三者在上游 Guix 均未打包
+;;; （2026-12-13 核查；fatih/color 上游已有 1.19.0，直接用官方包），
+;;; 在此按 typesetting/mygo 同法只提供源码：
+;;; 编译闭包由消费者（sbctl）经 `go list -deps ./cmd/sbctl` 实测确定，
+;;; go.mod 里 vmtest、gomega、u-root 等只出现在测试与集成测试路径，
+;;; 不在 Linux 运行时闭包内，不建包。已打包的其余依赖直接用官方包的
+;;; 当前版本（go-tpm 0.9.8、cobra 1.10.2 等均在 sbctl 用到的 API 面内
+;;; 向后兼容，构建实测为准）；若将来官方包升级破坏 sbctl 的某个接口，
+;;; 再按 zitadel 先例为该依赖立精确版本变体。
+
+;; go.mozilla.org/pkcs7 只有标准库依赖。go-uefi 的 go.mod 钉
+;; 2020-01-28 的提交 432b2356ecb1。
+(define-public go-go-mozilla-org-pkcs7
+  (package
+    (name "go-go-mozilla-org-pkcs7")
+    (version "0.0.0-0.432b2356ecb1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mozilla-services/pkcs7")
+             (commit "432b2356ecb18209c1cec25680b8a23632794f21")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0yncaq6i1x6apykvng92yyqkj5kmzl4c43lmcalr5lq7ks009p40"))))
+    (build-system go-build-system)
+    (arguments
+     (list #:import-path "go.mozilla.org/pkcs7"
+           #:skip-build? #t
+           #:tests? #f))
+    (home-page "https://github.com/mozilla-services/pkcs7")
+    (synopsis "PKCS#7 encoding and decoding library")
+    (description "This package implements PKCS#7 encoding and decoding
+for Go, as used by go-uefi to construct Authenticode signatures.")
+    (license license:expat)))
+
+;; go-uefi 是 sbctl 的 EFI 变量与签名层（efivar、authenticode、pkcs7）。
+;; sbctl 0.18 的 go.mod 钉 2025-02-07 的提交 69fb7dba244f；上游无 tag，
+;; 用伪版本号。同法只提供源码，propagated-inputs 列其非测试 import：
+;; pkg/errors、pkcs7、afero（efi/fs）与 x/crypto、x/sys、x/text。
+(define-public go-github-com-foxboron-go-uefi
+  (package
+    (name "go-github-com-foxboron-go-uefi")
+    (version "0.0.0-0.69fb7dba244f")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/foxboron/go-uefi")
+             (commit "69fb7dba244f45ba8d4bb040281995bfdddbf622")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0sxpkh219yxr3xyfr2qf5qam8b4l13dby7d3431dqswmsy08k33z"))))
+    (build-system go-build-system)
+    (arguments
+     (list #:import-path "github.com/foxboron/go-uefi"
+           #:skip-build? #t
+           #:tests? #f))
+    (propagated-inputs
+     (list go-github-com-pkg-errors
+           go-github-com-spf13-afero
+           go-go-mozilla-org-pkcs7
+           go-golang-org-x-crypto
+           go-golang-org-x-sys
+           go-golang-org-x-text))
+    (home-page "https://github.com/foxboron/go-uefi")
+    (synopsis "Go library for UEFI variables and Authenticode signing")
+    (description "go-uefi provides UEFI variable access, EFI signature
+lists and Authenticode (PKCS#7) signing used to manage Secure Boot keys
+and sign EFI binaries.")
+    (license license:expat)))
+
+;; go-attestation 的 attest 包是 sbctl 读取 TPM 事件日志与 EK 证书的
+;; 路径；Linux 编译闭包里它 import go-tpm、go-tspi 与
+;; certificate-transparency-go（经 go-tspi verification），go-cmp 与
+;; go-tpm-tools/simulator 只在测试中出现。
+(define-public go-github-com-google-go-attestation
+  (package
+    (name "go-github-com-google-go-attestation")
+    (version "0.5.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/google/go-attestation")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1kh5fv34h7n4mfrb541742fx264sviymg52ba6h896f6wiq5igan"))))
+    (build-system go-build-system)
+    (arguments
+     (list #:import-path "github.com/google/go-attestation"
+           #:skip-build? #t
+           #:tests? #f))
+    (propagated-inputs
+     (list go-github-com-google-certificate-transparency-go
+           go-github-com-google-go-tpm
+           go-github-com-google-go-tspi))
+    (home-page "https://github.com/google/go-attestation")
+    (synopsis "TPM 2.0 attestation and credential activation in Go")
+    (description "go-attestation is a Go library for TPM 2.0 attestation:
+reading event logs and EK certificates, quoting PCRs and activating
+credentials bound to an attestation key.")
+    (license license:asl2.0)))

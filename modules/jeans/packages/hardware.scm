@@ -5,31 +5,56 @@
  (define-module (jeans packages hardware)
    #:use-module ((guix licenses) #:prefix license:)
    #:use-module (gnu packages base)
+   #:use-module ((gnu packages base) #:prefix base-pkg:)
+   #:use-module (gnu packages autotools)
    #:use-module (gnu packages backup)
    #:use-module (gnu packages bash)
    #:use-module (gnu packages bootstrap)
    #:use-module (gnu packages compression)
+   #:use-module (gnu packages crypto)
+   #:use-module (gnu packages cryptsetup)
+   #:use-module (gnu packages curl)
+   #:use-module (gnu packages textutils)
    #:use-module (gnu packages elf)
    #:use-module ((gnu packages freedesktop)
                  #:select ((fprintd . fprintd/upstream)
                            (libfprint . libfprint/upstream)))
+   #:use-module (gnu packages gawk)
    #:use-module (gnu packages gcc)
+   #:use-module (gnu packages glib)
+   #:use-module (gnu packages gnupg)
    #:use-module (gnu packages gnome)
+   #:use-module (gnu packages golang-build)
+   #:use-module (gnu packages golang-crypto)
+   #:use-module (gnu packages golang-web)
+   #:use-module (gnu packages golang-xyz)
    #:use-module (gnu packages gtk)
+   #:use-module (gnu packages hardware)
    #:use-module (gnu packages icu4c)
    #:use-module (gnu packages instrumentation)
+   #:use-module (gnu packages jose)
    #:use-module (gnu packages kerberos)
    #:use-module (gnu packages linux)
+   #:use-module (gnu packages man)
    #:use-module ((gnu packages power)
                  #:select ((tuned . tuned/upstream)))
    #:use-module (gnu packages libunwind)
+   #:use-module (gnu packages nss)
+   #:use-module (gnu packages pkg-config)
+   #:use-module (gnu packages perl)
+   #:use-module (gnu packages popt)
+   #:use-module (gnu packages security-token)
+   #:use-module (gnu packages sqlite)
    #:use-module (gnu packages tls)
    #:use-module (gnu packages web)
    #:use-module (gnu packages xorg)
    #:use-module (guix build utils)
   #:use-module (jeans build-system binary)
+   #:use-module (jeans packages golang)
+   #:use-module (guix build-system go)
    #:use-module (guix build-system gnu)
    #:use-module (guix build-system linux-module)
+   #:use-module (guix build-system meson)
    #:use-module (guix download)
    #:use-module (guix git-download)
    #:use-module (guix gexp)
@@ -504,3 +529,504 @@ XenceLabs, Gaomon, Veikk and others, configured through a graphical interface.")
                      (substitute* consts
                        (("/gnu/store/[^/]+/etc/tuned")
                         "/etc/tuned"))))))))))))
+
+;;; —— Secure Boot 与 TPM 自动解锁 LUKS ——
+;;;
+;;; 方案面（2026-12-13 核查）：
+;;; - 签名链：固件 db  enroll 本地密钥后直接信任签名后的 EFI 二进制
+;;;   （sbctl 管理密钥并签名 Limine 等 EFI 文件；efivar/efibootmgr、
+;;;   efitools 与 sbsigntools 已在 Guix 主仓），或经 shim→MOK 二级链
+;;;   （mokutil 管理机器所有者密钥）。
+;;; - 自动解锁：Clevis 把 LUKS 卷密钥绑到 TPM2 PCR（tpm2 pin）、远程
+;;;   Tang 服务器（tang pin）、TPM1/PKCS11 令牌或 SSS 多 pin 分片。
+;;;   Clevis 的 LUKS 支持在构建时要求 luksmeta 与 libcryptsetup 同时
+;;;   存在，缺一则整套 clevis-luks-* 不安装——故先补 luksmeta。
+;;; - 备选一体式方案：systemd 的 systemd-cryptenroll（TPM2 token）与
+;;;   ukify（UKI 统一内核镜像）在 Guix 主仓均已打包，但不属本通道范围。
+;;;
+;;; 这些工具裸命令名调用彼此（clevis-luks-* 调 jose、tpm2_*、curl、
+;;; cryptsetup、jq、luksmeta），Guix profile 里未必齐全，故各包用
+;;; wrap-program 把运行时工具目录拼进 PATH。
+
+;; luksmeta 把任意元数据存进 LUKS1 头部的预留槽位（LUKS2 走
+;; cryptsetup 的 token API），是 Clevis LUKS 支持的构建前提。
+(define-public luksmeta
+  (package
+    (name "luksmeta")
+    (version "11")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/latchset/luksmeta/releases/download/v" version
+             "/luksmeta-" version ".tar.bz2"))
+       (sha256
+        (base32 "1jx38yplkzvx9i3355cbh59ycm37hbhh3nlv68rxsg34qpz4k5ha"))))
+    (build-system gnu-build-system)
+    (arguments
+     ;; 测试要 LUKS 环回设备与特权，构建沙箱内不可用。
+     (list #:tests? #f))
+    (native-inputs (list pkg-config))
+    (inputs `(("cryptsetup" ,cryptsetup)
+             ("eudev" ,eudev)
+             ("json-c" ,json-c)
+             ("libgcrypt" ,libgcrypt)
+             ("lvm2" ,lvm2)
+             ("util-linux:lib" ,util-linux "lib")))
+    (home-page "https://github.com/latchset/luksmeta")
+    (synopsis "Store metadata in LUKS device headers")
+    (description "luksmeta is a library and command line tool to store
+arbitrary metadata in the header of LUKS encrypted devices.  Clevis uses
+it to record its unlocking metadata in LUKS1 volumes.")
+    (properties `((release-tag-prefix . "^v")))
+    (license license:lgpl2.1+)))
+
+;;; Clevis 的 meson 在配置期用 find_program 探测 tpm2_*、curl、pcscd 与
+;;; pkcs11-tool，缺任一则对应 pin 静默不装；把它们放进 inputs 使探测在
+;;; 构建沙箱内成立。tpm1 pin 要已停更的 trousers 栈，显式关闭。
+;;; 上游测试套件要 /dev/tpmrm0、LUKS 环回设备与 TPM 模拟器，沙箱内
+;;; 不可跑，故 #:tests? #f。
+;;;
+;;; wrap-tools 的 PATH 有四处不能省（文件容器 + null pin 实测，缺任一
+;;; 则 clevis luks bind / list / unlock 失败）：clevis-luks-* 开头
+;;; `. clevis-luks-common-functions`，靠 PATH 找自己 bin 下的函数库；
+;;; cryptsetup 的二进制在 sbin 不在 bin；clevis-luks-common-functions
+;;; 还裸调 sed 与 grep，clevis_luks_get_hash 裸调 awk。
+(define-public clevis
+  (package
+    (name "clevis")
+    (version "25")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/latchset/clevis/releases/download/v" version
+             "/clevis-" version ".tar.xz"))
+       (sha256
+        (base32 "17wjldb4k5bhhiq317q6mi8kz1flc9ldmkshda4k57gcxnypvh0l"))))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:configure-flags #~(list "-Dtpm1=disabled")
+      #:phases
+      #~(begin
+          (use-modules (srfi srfi-1))
+          (modify-phases %standard-phases
+            (add-before 'configure 'patch-hardcoded-cat
+              (lambda _
+                ;; 个别 pin 脚本写死 /bin/cat，构建沙箱与 Guix 系统都没有
+                ;; 这个路径，改走 PATH。
+                (substitute* (find-files "src" "^clevis-")
+                  (("/bin/cat") "cat"))))
+            (add-after 'install 'wrap-tools
+              (lambda* (#:key outputs inputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (path (append
+                              (list (string-append out "/bin"))
+                              (append-map (lambda (input)
+                                            (map (lambda (dir)
+                                                   (string-append
+                                                    (assoc-ref inputs input)
+                                                    "/" dir))
+                                                 '("bin" "sbin")))
+                                          '("coreutils-minimal" "cryptsetup"
+                                            "curl" "gawk" "grep" "jq" "jose"
+                                            "luksmeta" "sed" "tpm2-tools"
+                                            "util-linux")))))
+                  (for-each
+                   (lambda (program)
+                     (let ((file (string-append out "/bin/" program)))
+                       (when (file-exists? file)
+                         (wrap-program file `("PATH" prefix ,path)))))
+                   '("clevis" "clevis-decrypt"
+                     "clevis-luks-bind" "clevis-luks-edit" "clevis-luks-list"
+                     "clevis-luks-pass" "clevis-luks-regen" "clevis-luks-report"
+                     "clevis-luks-unbind" "clevis-luks-unlock"
+                     "clevis-decrypt-tpm2" "clevis-encrypt-tpm2"
+                     "clevis-decrypt-tang" "clevis-encrypt-tang"
+                     "clevis-decrypt-file" "clevis-encrypt-file"
+                     "clevis-decrypt-pkcs11" "clevis-encrypt-pkcs11"
+                     "clevis-decrypt-null" "clevis-encrypt-null")))))))))
+    (native-inputs (list pkg-config))
+    (inputs
+     `(("bash-minimal" ,bash-minimal)
+       ("coreutils-minimal" ,coreutils-minimal)
+       ("cryptsetup" ,cryptsetup)
+       ("curl" ,curl)
+       ("eudev" ,eudev)
+       ("gawk" ,gawk)
+       ("grep" ,grep)
+       ("jansson" ,jansson)
+       ("jq" ,jq)
+       ("jose" ,jose)
+       ("json-c" ,json-c)
+       ("libgcrypt" ,libgcrypt)
+       ("luksmeta" ,luksmeta)
+       ("lvm2" ,lvm2)
+       ("opensc" ,opensc)
+       ("openssl" ,openssl)
+       ("pcsc-lite" ,pcsc-lite)
+       ("sed" ,sed)
+       ("tpm2-tools" ,tpm2-tools)
+       ("util-linux" ,util-linux)
+       ("util-linux:lib" ,util-linux "lib")
+       ("zlib" ,zlib)))
+    (home-page "https://github.com/latchset/clevis")
+    (synopsis "Automated encryption unlocking framework")
+    (description "Clevis is a framework for automated unlocking of
+encrypted volumes.  Its pins bind a LUKS volume key to a TPM 2.0 PCR
+policy, a remote Tang server, a PKCS#11 token, a plain file, or a
+Shamir secret sharing of arbitrary pins, so the volume unlocks during
+early boot without a passphrase prompt.")
+    (properties `((release-tag-prefix . "^v")))
+    (license license:gpl3+)))
+
+;; Tang 是 Clevis tang pin 的服务端：通过 HTTP 按客户端的 PCR 相关
+;; 声明下发密钥份额，客户端身份由 jose 签名背书，服务器本身不存
+;; 卷密钥。v16 起用 llhttp 代替 http-parser。tangd-keygen 等脚本
+;; 裸调 jose 与 coreutils 工具，wrap 进 PATH；守护进程本体经
+;; socket activation 或 inetd 风格的 stdin/stdout 运行，单元文件
+;; 随包安装但 Guix System 无 systemd，实际部署时按其协议以服务
+;; 形式自理（见包注释：tangd 本身即 socket 式服务程序）。
+;; 上游测试要 curl/socat 与 socket 激活环境，沙箱内不跑。
+(define-public tang
+  (package
+    (name "tang")
+    (version "16")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/latchset/tang/releases/download/v" version
+             "/tang-" version ".tar.xz"))
+       (sha256
+        (base32 "0rxvvs01z1j8mqxv7pm8s95bxrxiq3aj0jf4pwg23paz4ra5481c"))))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'wrap-tools
+            (lambda* (#:key outputs inputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (path (list (string-append (assoc-ref inputs "coreutils-minimal")
+                                                "/bin")
+                                 (string-append (assoc-ref inputs "jose")
+                                                "/bin"))))
+                (for-each
+                 (lambda (file)
+                   (when (file-exists? file)
+                     (wrap-program file `("PATH" prefix ,path))))
+                 (list (string-append out "/bin/tang-show-keys")
+                       (string-append out "/libexec/tangd-keygen")
+                       (string-append out "/libexec/tangd-rotate-keys")))))))))
+    (native-inputs (list pkg-config))
+    (inputs (list bash-minimal
+                  coreutils-minimal
+                  jansson
+                  jose
+                  llhttp
+                  openssl
+                  zlib))
+    (home-page "https://github.com/latchset/tang")
+    (synopsis "Network-bound decryption server for Clevis")
+    (description "Tang is a small HTTP server that discloses a small
+amount of cryptographic material to clients whose identity and boot
+state check out.  It is the server side of the Clevis tang pin: the
+server never sees the LUKS volume key itself, only vouches for
+clients by signing their requests.")
+    (properties `((release-tag-prefix . "^v")))
+    (license license:gpl3+)))
+
+;;; tpm2-abrmd 是 tpm2-tss 的资源管理守护进程（独占 TPM，由它转交
+;;; 授权会话）；Clevis 的 tpm2 pin 与 tpm2-tools 亦可经
+;;; TCTI=tabrmd: 走它。上游测试要 TPM 模拟器（swtpm，已在主仓）与
+;;; cmocka，构建沙箱内既无模拟器又无 /dev/tpmrm0，故 #:tests? #f。
+;;;
+;;; 其 configure 的 dbuspolicydir 默认写到 $out/etc/dbus-1，改到 Guix
+;;; 系统约定的 $out/share/dbus-1/system.d；systemd 单元目录保持默认
+;;; 的 $out/lib/systemd/system（对 Guix 无实际作用，仅文件摆放）。
+(define-public tpm2-abrmd
+  (package
+    (name "tpm2-abrmd")
+    (version "3.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/tpm2-software/tpm2-abrmd/releases/download/"
+             version "/tpm2-abrmd-" version ".tar.gz"))
+       (sha256
+        (base32 "18wnp7ikp9c9yy7q2641nr9kxmc22p2mwda3s5nbr58hhx3xz1k4"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:configure-flags
+      #~(list (string-append "--with-dbuspolicydir=" #$output
+                             "/share/dbus-1/system.d"))))
+    (native-inputs `(("glib:bin" ,glib "bin")
+                    ("pkg-config" ,pkg-config)))
+    (inputs (list glib tpm2-tss))
+    (home-page "https://github.com/tpm2-software/tpm2-abrmd")
+    (synopsis "TPM2 access broker daemon")
+    (description "tpm2-abrmd is the access broker (resource manager) for
+the TPM 2.0 Trusted Platform Module implementing the TSS2 system API
+and Enhanced System API.  It exclusively owns the TPM device and
+multiplexes authorization sessions among competing clients.")
+    (license license:bsd-3)))
+
+;; mokutil 通过 shim 的 Mok 变量协议（UEFI 运行时变量
+;; MokList/MokListX/MokNew/MokDel 等）把机器所有者密钥（MOK）注册进
+;; shim 的名单，使自签的二级引导（如 Limine）能在固件只信任微软/
+;; 厂商密钥时仍被认可。上游无 release 资产，git-fetch 钉 0.7.3 标签；
+;; 仓内无 configure，靠标准 bootstrap 阶段跑 autogen。模板文件
+;; data/*.in 引用特定路径，标准安装不涉及。
+(define-public mokutil
+  (package
+    (name "mokutil")
+    (version "0.7.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/lcp/mokutil")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0q2kxiwp3qn6q1wf8c94w51i6kwzc6yh2sjd7n2pvp7hbk5lhhym"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list #:tests? #f
+           #:configure-flags
+           ;; bash-completion.pc 的 completionsdir 指向其自身 store
+           ;; 目录，直装会因只读失败；显式装进本包输出。
+           #~(list (string-append "--with-bash-completion-dir=" #$output
+                                  "/share/bash-completion/completions"))))
+    (native-inputs (list autoconf autoconf-archive automake libtool
+                         pkg-config base-pkg:which))
+    (inputs (list bash-completion efivar keyutils libxcrypt openssl))
+    (home-page "https://github.com/lcp/mokutil")
+    (synopsis "Tool to manage Machine Owner Keys (MOK) for shim")
+    (description "mokutil manipulates the shim Machine Owner Key list
+stored in EFI variables.  It enrolls new keys, revokes old ones and
+imports or exports keys, so self-signed bootloaders can be loaded
+through shim on systems whose firmware only trusts vendor keys.")
+    (license license:gpl3+)))
+
+;; pesign 116 而非最新 117：117 起的 ML-DSA（后量子）支持需要
+;; NSS >= 3.118 的 SEC_OID_ML_DSA_* / CKM_ML_DSA_*，Guix 主仓的
+;; nss 3.112.5 尚不提供，上游也无关闭该代码路径的开关。Guix 更新
+;; nss 后再 bump 到最新版。
+;;
+;; pesign 是 RHEL 系的 EFI 签名工具：基于 NSS 证书库签名（含
+;; attestation 证书的登记与吊销、SBAT 界面），当签名密钥来自
+;; PKCS#11 / HSM 而非裸 PEM 文件、或要按 RHEL 方式管理厂商吊销表
+;; 时与 sbsigntools（裸 key/cert 直接签名）互补。构建不用 autotools，
+;; Makefile 自己管 PREFIX/libdir，所以显式传 $out 前缀并关文档构建
+;; （asciidoc 未打包）。测试要生成 NSS 证书库夹具，沙箱内不跑。
+(define-public pesign
+  (package
+    (name "pesign")
+    (version "116")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/rhboot/pesign/releases/download/"
+             version "/pesign-" version ".tar.bz2"))
+       (sha256
+        (base32 "15l99r18akgbd9fzlxld9drwwd69id5b0aszb6zfaqwqd1siycrm"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:phases #~(modify-phases %standard-phases (delete 'configure))
+      #:make-flags
+      ;; src/Makefile 的 install 规则把 /etc/pki 等路径写死，
+      ;; 用 DESTDIR+$out、prefix=/ 的标准做法整体搬进输出。
+      #~(list (string-append "DESTDIR=" #$output)
+              "prefix=/"
+              "libdir=/lib/"
+              "ENABLE_DOCS=0"
+              ;; 116 年代的代码在新版 GCC 下触发 -Wcalloc-transposed-args
+              ;; 等新警告。上游把 -Werror 写在 compiler flags 中段，
+              ;; 从 CFLAGS 注入压不过它；DIAGFLAGS 展开在后段，在此
+              ;; 追加 -Wno-error 把新警告降级（不动上游源码）。
+              "DIAGFLAGS=-Wno-error"
+              ;; Guix 的 nss 把 .so 装在 lib/nss/ 子目录，pkg-config
+              ;; 的 -L 不覆盖默认库路径，显式补 -L 与 rpath。
+              (string-append "LDFLAGS=-L" #$nss "/lib/nss -Wl,-rpath,"
+                             #$nss "/lib/nss"))))
+    (native-inputs (list mandoc pkg-config))
+    (inputs `(("efivar" ,efivar)
+             ("nspr" ,nspr)
+             ("nss" ,nss)
+             ("popt" ,popt)
+             ("sqlite" ,sqlite)
+             ("util-linux:lib" ,util-linux "lib")))
+    (home-page "https://github.com/rhboot/pesign")
+    (synopsis "EFI binary signing tool based on NSS certificates")
+    (description "pesign signs, verifies and inspects EFI binaries
+using certificates stored in an NSS database, including attestation
+certificates and Secure Boot revocation lists.  It complements bare
+key-file signers when keys live in a PKCS#11 module or HSM.")
+    (license license:gpl2)))
+
+;;; sbctl 是面向 Limine 等 EFI 链的 Secure Boot 密钥管理器：生成
+;;; PK/KEK/db 密钥、三方一体 enroll 进固件变量、按数据库追踪并签名
+;;; ESP 上的 EFI 文件、校验签名链。上游只发源码 tarball；本包从
+;;; 源码构建（小型 Go 程序、编译代价低，符合频道源码包留存准则第
+;;; 3 条）。其 Go 依赖闭包经 `go list -deps ./cmd/sbctl` 实测
+;;; （2026-12-13），缺失的三个模块在 jeans/packages/golang.scm，
+;;; 其余直接用官方包当前版本。
+;;;
+;;; 运行时 sbctl 在 PATH 中找 util-linux 的 lsblk 与 binutils 的
+;;; objcopy（拼 EFI stub 时用），wrap 进 PATH。上游测试要
+;;; efivarfs/TPM 模拟器，沙箱内不可跑。
+(define-public sbctl
+  (package
+    (name "sbctl")
+    (version "0.18")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/foxboron/sbctl/releases/download/"
+             version "/sbctl-" version ".tar.gz"))
+       (sha256
+        (base32 "0kaq7ibsf2p5rqslg3pmyd0anq9v8x2ss09dvz7sw2jv2hdlax6j"))))
+    (build-system go-build-system)
+    (arguments
+     (list #:import-path "github.com/foxboron/sbctl/cmd/sbctl"
+           #:unpack-path "github.com/foxboron/sbctl"
+           #:install-source? #f
+           #:tests? #f
+           #:phases
+           #~(begin
+               (use-modules (guix build utils))
+               (modify-phases %standard-phases
+                 ;; GOPATH union 里依赖是符号链接树，go:embed 不跟随，
+                 ;; piv-go 嵌入的 YubiICO CA PEM 会报 irregular file。
+                 ;; 构建前把符号链接文件实体化（distrobox-se 同法）。
+                 (add-before 'build 'materialize-symlinks
+                   (lambda _
+                     (for-each
+                      (lambda (file)
+                        (when (eq? (stat:type (lstat file)) 'symlink)
+                          (let ((target (readlink file)))
+                            (delete-file file)
+                            (copy-recursively target file))))
+                      (find-files (string-append (getenv "GOPATH") "/src")))))
+                 ;; piv-go 经 cgo 链接 libpcsclite，pkg-config 只给
+                 ;; -L 不给 rpath，补一条 -Wl,-rpath 让 validate-runpath
+                 ;; 通过、运行时也能找到库。
+                 (add-before 'build 'set-cgo-ldflags
+                   (lambda* (#:key inputs #:allow-other-keys)
+                     (let ((rpath (string-append
+                                   "-Wl,-rpath,"
+                                   (assoc-ref inputs "pcsc-lite") "/lib"))
+                           (old (getenv "CGO_LDFLAGS")))
+                       (setenv "CGO_LDFLAGS"
+                               (if old (string-append old " " rpath) rpath)))))
+                 (add-after 'install 'wrap-tools
+                   (lambda* (#:key outputs inputs #:allow-other-keys)
+                     (wrap-program
+                      (string-append (assoc-ref outputs "out") "/bin/sbctl")
+                      `("PATH" prefix
+                        ,(list (string-append (assoc-ref inputs "util-linux")
+                                              "/bin")
+                               (string-append (assoc-ref inputs "binutils")
+                                                "/bin"))))))))))
+    (native-inputs (list pkg-config))
+    (inputs
+     (list binutils
+           pcsc-lite
+           util-linux
+           go-github-com-fatih-color
+           go-github-com-foxboron-go-tpm-keyfiles
+           go-github-com-foxboron-go-uefi
+           go-github-com-go-piv-piv-go-v2
+           go-github-com-goccy-go-yaml
+           go-github-com-google-certificate-transparency-go
+           go-github-com-google-go-attestation
+           go-github-com-google-go-tpm
+           go-github-com-google-go-tspi
+           go-github-com-google-uuid
+           go-github-com-landlock-lsm-go-landlock
+           go-github-com-pkg-errors
+           go-github-com-spf13-afero
+           go-github-com-spf13-cobra
+           go-github-com-spf13-pflag
+           go-golang-org-x-crypto
+           go-golang-org-x-exp
+           go-golang-org-x-sys
+           go-golang-org-x-text
+           go-golang-org-x-xerrors
+           go-kernel-org-pub-linux-libs-security-libcap-psx))
+    (home-page "https://github.com/foxboron/sbctl")
+    (synopsis "Secure Boot key manager for EFI binaries")
+    (description "sbctl is a Secure Boot manager: it creates the
+platform, key-exchange and signature databases, enrolls them into
+firmware variables, signs EFI binaries such as Limine, and verifies
+that every file in the boot chain on the EFI system partition carries
+a valid signature.")
+    (license license:expat)))
+
+;; shim 是 Secure Boot 链里固件之后的第一级：它由固件的微软/厂商
+;; 密钥（或 enroll 进 db 的自有密钥）验证后加载，再用 MOK 名单验证
+;; 第二级引导（本配置下为 Limine），MokManager 允许在开机时交互
+;; enroll 新 MOK。本包从源码构建、未签名：从源码构建的 shim 不可能
+;; 带微软签名（私钥在微软手中），固件信任须靠 enroll 自己的 PK/db
+;; （见 sbctl）；无自有 PK enroll 权限的环境应使用发行版的
+;; shim-signed 预签名二进制，本包不提供冒充。模块 gnu-efi 随
+;; release tarball 一起分发。
+;;
+;; 安装走 install-as-data 落到 share/shim/<version>/x86_64/，不直接
+;; 写 ESP——由用户按 Guix System 部署把文件放到 ESP 的
+;; EFI/<EFIDIR>/ 下。DEFAULT_LOADER 指向 Limine，开机未设 BootOrder
+;; 时 shim 直接加载 Limine。源码 SPDX 头多为 BSD-2-Clause-Patent，
+;; 仓内 COPYRIGHT 为 BSD-3-Clause，此处按 COPYRIGHT 记 bsd-3。
+(define-public shim
+  (package
+    (name "shim")
+    (version "16.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/rhboot/shim/releases/download/"
+             version "/shim-" version ".tar.bz2"))
+       (sha256
+        (base32 "00ynn4v6kkw2gz76yhrhqskjj8s18brw0ha2finc1wnq5399qca6"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (replace 'install
+            (lambda* (#:key outputs #:allow-other-keys)
+              (invoke "make" "install-as-data"
+                      (string-append "prefix=" (assoc-ref outputs "out"))
+                      "EFIDIR=BOOT"
+                      "DEFAULT_LOADER=\\\\limine_x64.efi"))))
+      #:make-flags
+      #~(list (string-append "prefix=" #$output)
+              "EFIDIR=BOOT"
+              "DEFAULT_LOADER=\\\\limine_x64.efi")))
+    (native-inputs (list dos2unix openssl perl))
+    (inputs (list elfutils util-linux))
+    (home-page "https://github.com/rhboot/shim")
+    (synopsis "First-stage EFI bootloader for Secure Boot")
+    (description "shim is a first-stage UEFI bootloader: firmware
+verifies it against the Secure Boot signature database, then it uses
+the Machine Owner Key list to verify and load the second-stage
+bootloader.  Its MokManager lets users enroll new owner keys at boot
+time.  Built from source here, so it is unsigned and must be signed
+with a locally enrolled key before firmware will trust it.")
+    (license license:bsd-3)
+    (supported-systems '("x86_64-linux"))))
