@@ -47,7 +47,7 @@ flowchart TD
 guix build sbctl clevis
 ```
 
-应当输出两行 store 路径；报 `未知软件包` 就先更新频道。下文的命令用 `$(guix build …)` 取构建产物后直接运行，需要特权的步骤前面加了 `sudo`。
+应当输出三行 store 路径；报 `未知软件包` 就先更新频道。`clevis` 有两个输出，另一个 `pkcs11` 输出放的是 PKCS#11（智能卡）pin 的脚本，本文用不到。`guix build` 不接受 `clevis:out` 这样的输出名写法，所以第四步取 `clevis` 的路径时把 `pkcs11` 那一行去掉。下文的命令用 `$(guix build …)` 取构建产物后直接运行，需要特权的步骤前面加了 `sudo`。
 
 ---
 
@@ -93,12 +93,12 @@ sudo guix system reconfigure /path/to/your-config.scm
 
 `signed-limine-bootloader` 沿用原来那个引导器的全部行为，只在安装时多做几件事：
 
-| 步骤 | 说明                                                                                      |
-| ---- | ----------------------------------------------------------------------------------------- |
+| 步骤 | 说明                                                                                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | 预检 | 确认密钥存在、当前世代的内核与 initrd 存在、ESP 是一个独立的挂载点、空间放得下全部世代的 UKI 与签名副本；任何一项不满足就报错，ESP 不被改动 |
-| 写入 | 调用原引导器的安装器写入 UKI、`limine.conf` 和 Limine                                     |
-| 登记 | 把 `limine.conf` 的 BLAKE2B 登记进 Limine 可执行文件                                      |
-| 签名 | 先签 Limine，再签各个 UKI，当前世代排在最前面                                             |
+| 写入 | 调用原引导器的安装器写入 UKI、`limine.conf` 和 Limine                                                                                       |
+| 登记 | 把 `limine.conf` 的 BLAKE2B 登记进 Limine 可执行文件                                                                                        |
+| 签名 | 先签 Limine，再签各个 UKI，当前世代排在最前面                                                                                               |
 
 这一步先在 **Secure Boot 关闭**的状态下做，确认产物无误再进入下一步。验证：
 
@@ -146,8 +146,9 @@ Secure Boot:	✓ Enabled
 ```bash
 DEV=/dev/sdX2                                         # LUKS 分区，用 lsblk -o NAME,FSTYPE,UUID 核对
 SLOT=1                                                # Clevis 通常取第一个空闲槽，以 list 的输出为准
+CLEVIS="$(guix build clevis | grep -v -- '-pkcs11$')/bin/clevis"   # 默认输出 out 里的 clevis
 sudo "$(guix build cryptsetup)/sbin/cryptsetup" isLuks --type luks2 "$DEV" && echo LUKS2
-sudo "$(guix build clevis)/bin/clevis" luks bind -d "$DEV" tpm2 \
+sudo "$CLEVIS" luks bind -d "$DEV" tpm2 \
   '{"hash":"sha256","key":"ecc","pcr_bank":"sha256","pcr_ids":"7"}'
 ```
 
@@ -169,8 +170,8 @@ sudo "$(guix build tpm2-tools)/bin/tpm2_pcrread" sha256:7    # 应当不变
 验证（`-t` 只测试该槽位，不会真的打开设备）：
 
 ```bash
-sudo "$(guix build clevis)/bin/clevis" luks list -d "$DEV"
-sudo "$(guix build clevis)/bin/clevis" luks unlock -d "$DEV" -t "$SLOT"
+sudo "$CLEVIS" luks list -d "$DEV"
+sudo "$CLEVIS" luks unlock -d "$DEV" -t "$SLOT"
 ```
 
 `list` 应列出 `SLOT: tpm2 '{"hash":"sha256",…}'`，槽号就是 `SLOT` 的值；`unlock -t` 应无报错退出。
@@ -248,13 +249,13 @@ ESP 放不下全部世代的 UKI 与签名副本：需要 … MiB，可用 … M
 
 ## 回滚
 
-下面的命令沿用第四步的 `DEV` 和 `SLOT`；换了终端就照第四步重新设置。
+下面的命令沿用第四步的 `DEV`、`SLOT` 和 `CLEVIS`；换了终端就照第四步重新设置。
 
-| 要撤销的         | 做法                                                                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| TPM 自动解锁     | 把映射类型换回 `luks-device-mapping` 后部署；口令槽一直都在。要删除绑定本身：`sudo "$(guix build clevis)/bin/clevis" luks unbind -d "$DEV" -s "$SLOT"` |
-| Secure Boot      | **先在固件里关闭 Secure Boot，再**把引导器换回 `limine-efi-removable-bootloader` 并部署。顺序反了会写入未签名文件，而固件仍在强制校验                  |
-| 彻底放弃自有密钥 | 固件里清除 Secure Boot 密钥回到出厂信任                                                                                                                |
+| 要撤销的         | 做法                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| TPM 自动解锁     | 把映射类型换回 `luks-device-mapping` 后部署；口令槽一直都在。要删除绑定本身：`sudo "$CLEVIS" luks unbind -d "$DEV" -s "$SLOT"`        |
+| Secure Boot      | **先在固件里关闭 Secure Boot，再**把引导器换回 `limine-efi-removable-bootloader` 并部署。顺序反了会写入未签名文件，而固件仍在强制校验 |
+| 彻底放弃自有密钥 | 固件里清除 Secure Boot 密钥回到出厂信任                                                                                               |
 
 ---
 
@@ -274,7 +275,7 @@ ESP 放不下全部世代的 UKI 与签名副本：需要 … MiB，可用 … M
 固件更新会改变 PCR 0 和 PCR 2，动了密钥库（比如吊销列表）时还会改变 PCR 7；改动 Secure Boot 设置同样会改变 PCR 7；清除 TPM（Clear）会销毁 TPM 里封存口令用的对象。这些都会让绑定失效并回落到口令。输入口令进系统后重新生成绑定：
 
 ```bash
-sudo "$(guix build clevis)/bin/clevis" luks regen -d "$DEV" -s "$SLOT"
+sudo "$CLEVIS" luks regen -d "$DEV" -s "$SLOT"
 ```
 
 ### 每次开机都提示口令
