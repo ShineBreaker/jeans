@@ -55,6 +55,10 @@
 
 新建 `modules/jeans/**/<name>.scm` 后，把它加进 `modules/jeans.scm` 的 `%public-modules`（`define` 的第一个参数是模块符号，如 `(jeans packages databases)`）。漏了这步，包不会被 `guix package -L modules -A` 和 `blue gen-docs` 看见。
 
+## 生成的脚本要过绑定审计
+
+`program-file`、gexp 生成的脚本在构建期不检查全局变量是否绑定：写了个不存在的接口，要到运行到那一行才报错，没走到的分支测不出来。写完或改动这类脚本后先构建，再对产物跑 `blue check-bindings`。它只回答「有没有绑定」，不替代运行时验证。
+
 ## 只能由工具改写的文件
 
 - `modules/jeans/packages/rust-crates.scm` —— 只由 `blue import-crate` / `guix import crate --lockfile` 写入。手工编辑、或从其他 channel 复制同文件，都会让 `cargo build --offline` 因版本不匹配失败。`scripts/check-updates/config.json` 的 `skip_files` 也把它列为不检查不更新。

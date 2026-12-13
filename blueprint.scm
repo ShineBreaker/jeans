@@ -21,6 +21,8 @@
 ;;;   blue import-crate <crate>[@版本]
 ;;;                          从 crates.io 导入 Rust crate 源码
 ;;;   blue gen-docs          根据 modules/ 里的包定义重新生成 docs/packages.md
+;;;   blue check-bindings <脚本>
+;;;                          检查构建出来的 Scheme 脚本有没有未绑定的全局引用
 ;;;
 ;;; BLUE 的心智模型：
 ;;;   - 一份蓝图由若干 (blueprint ...) 表达式描述，包含 commands、
@@ -66,6 +68,8 @@
 (define gen-docs-script "./scripts/gen-docs.scm")
 ;; 检查包名是否渗入安装路径的静态扫描脚本
 (define check-paths-script "./scripts/check-package-paths.py")
+;; 检查生成的 Scheme 脚本有没有未绑定全局引用的审计脚本
+(define check-scheme-bindings-script "./scripts/check-scheme-bindings.scm")
 
 
 ;; ─── 辅助函数 ────────────────────────────────────────────────────────────
@@ -293,6 +297,43 @@ share/doc/<package-name>/。
 
 
 ;; ════════════════════════════════════════════════════════════════════════
+;; 命令 6：check-bindings —— 检查生成的 Scheme 脚本有没有未绑定的引用
+;; ════════════════════════════════════════════════════════════════════════
+;;
+;; program-file、gexp 生成的脚本在构建期不检查全局变量是否绑定，未绑定
+;; 的引用要到运行到那一行才报错。这条命令把脚本产物交给
+;; scripts/check-scheme-bindings.scm 做静态审计；与 gen-docs 同理，经
+;; `guix repl` 运行，让脚本在完整的 Guile 环境里编译目标。直接调 guix 而
+;; 不拼 shell 命令：store 路径原样作为一个参数传过去，退出码也不经 shell
+;; 转手。
+
+(define-command (check-bindings-command arguments)
+  ((invoke "check-bindings")
+   (category 'jeans)
+   (load-configuration-policy 'no)
+   (synopsis "检查构建出来的 Scheme 脚本有没有未绑定的全局引用")
+   (help "SCRIPT
+静态检查构建出来的 Scheme 脚本产物（program-file、gexp 生成的安装脚本
+等），报告各分支里未绑定的全局引用。
+
+用法:
+    blue build <package>
+    blue check-bindings /gnu/store/…-some-script
+
+传入的必须是构建产物，所以要先构建。退出码非 0 表示有未绑定引用。"))
+  (cond
+   ((not (= (length arguments) 1))
+    (log:warning! "用法: blue check-bindings <script>")
+    #f)
+   ((not (file-exists? check-scheme-bindings-script))
+    (log:warning! "找不到辅助脚本 ~a" check-scheme-bindings-script)
+    #f)
+   (else
+    (zero? (popen "guix" (list "repl" check-scheme-bindings-script
+                               (car arguments)))))))
+
+
+;; ════════════════════════════════════════════════════════════════════════
 ;; 组装蓝图：把上面定义的命令注册进去
 ;; ════════════════════════════════════════════════════════════════════════
 
@@ -303,4 +344,5 @@ share/doc/<package-name>/。
    upgrade-command
    import-crate-command
    gen-docs-command
-   check-paths-command)))
+   check-paths-command
+   check-bindings-command)))
