@@ -1,6 +1,5 @@
-# jeans 通道打包约定 — Go 打包
+# Go 打包
 
-<!-- 2026-11-12 由 references/jeans-conventions.md 按主题拆分；内容为整段原样搬迁 -->
 
 ## Go 打包（每个依赖一个完整包，禁止 vendor 捷径）
 
@@ -9,7 +8,7 @@ go-build-system 是传统 **GOPATH 模式**（`GO111MODULE=off`），**没有 ve
 包**，再作为 inputs 传入（上游 golang-xyz.scm 即此范式）。用户明确要求对照上游
 最佳实践，distrobox-se 已按此重构（2026-11-12）。
 
-依赖包集中在 `modules/jeans/packages/golang.scm`（已加 %public-modules），镜像
+依赖包集中放在一个文件（按仓库规范注册导出），镜像
 上游 golang-xyz.scm 的组织。需要与官方包不同的版本时，写**版本变体**，严格 follow
 上游先例（`go-github-com-zitadel-oidc-v3-3.45` golang-web.scm:24282、
 `go-github-com-cyphar-filepath-securejoin-0.4.1`）：

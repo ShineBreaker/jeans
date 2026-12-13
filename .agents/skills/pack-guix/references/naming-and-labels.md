@@ -1,6 +1,5 @@
-# jeans 通道打包约定 — 命名与 input label
+# 命名与 input label
 
-<!-- 2026-11-12 由 references/jeans-conventions.md 按主题拆分；内容为整段原样搬迁 -->
 
 ## 命名规范（按许可证/源码状态，而非构建系统）
 
@@ -8,13 +7,11 @@
 
 | 软件状态                                 | 本通道直接分发           | 命名                                 |
 | ---------------------------------------- | ------------------------ | ------------------------------------ |
-| MIT/GPL/Apache/MPL 等开源软件            | 预编译产物，未从源码构建 | 加 `-bin`（`opencode-bin` 等）       |
-| 同一软件已有源码包                       | 预编译变体               | 用 `-bin` 区分                       |
-| 闭源软件                                 | 只有预编译产物           | 不加 `-bin`（`zcode` 等）            |
-| 源码可见但 FSL 或其他非自由/限制性许可证 | 预编译产物               | 加 `-bin`，使用 nonguix 的 `nonfree` |
+| MIT/GPL/Apache/MPL 等开源软件            | 预编译产物，未从源码构建 | 加 `-bin` |
+| 同一软件已有源码包                       | 预编译变体               | 用 `-bin` 区分 |
+| 闭源软件                                 | 只有预编译产物           | 不加 `-bin` |
+| 源码可见但 FSL 或其他非自由/限制性许可证 | 预编译产物               | 加 `-bin`；许可证标记按当前 channel 的 nonfree 判定 |
 | 从源码构建                               | 源码包                   | 不因构建结果含二进制而添加 `-bin`    |
-
-示例：`opencode-bin`、`orca-ide-bin`、`zen-browser-bin`、`osu-lazer-bin`（开源预编译）；`zcode`、`github-copilot`（闭源）。
 
 ### 包名是本通道的记号，不渗入安装路径
 
@@ -36,32 +33,29 @@
 
 **唯一例外**：`share/doc/<package-name>/` 是 Guix 自己的文档元数据命名空间（与 `gnu/packages` 的 `share/doc/emacs-29.4` 同构），用包名。它不是给程序读的。
 
-**机制上的坑在 build-system 默认值**，不在手写字符串。`binary-build-system` 的默认 install-plan 是 `lib/<package-name>/`，而 `#:package-name` 由 build-system 自动取 `(package-name this-package)`——漏传 `#:install-plan` 与 `#:app-dir` 的 `-bin` 包会**自动**装进 `lib/foo-bin/`，不需要任何人写错字。所以 `-bin` 包用 `binary-build-system` 时必须显式给 `#:install-plan` 或 `#:app-dir`。`electron-build-system` 强制 `#:app-dir`，同样写上游名（`lib/opencode-desktop`，不是 `lib/opencode-desktop-bin`）。`blue check-paths` 已覆盖这两条。
+**机制上的坑在 build-system 默认值**，不在手写字符串。`binary-build-system` 的默认 install-plan 是 `lib/<package-name>/`，而 `#:package-name` 由 build-system 自动取 `(package-name this-package)`——漏传 `#:install-plan` 与 `#:app-dir` 的 `-bin` 包会**自动**装进 `lib/foo-bin/`，不需要任何人写错字。所以 `-bin` 包用 `binary-build-system` 时必须显式给 `#:install-plan` 或 `#:app-dir`。`electron-build-system` 强制 `#:app-dir`，同样写上游名（`lib/<app>`，不是 `lib/<app>-bin`）。仓库若有静态路径检查脚本，新增通道记号时同步补记号集合。
 
 为什么必须这样：上游定位资源的方式全是「按自己的名字找」——`/proc/self/exe` 同目录、`share/<appname>`、argv[0] basename 分支、`.desktop` 的 desktop-id 与 `StartupWMClass`。目录名一换，构建期完全正常（文件都在），运行期静默失效：资源找不到、配置写进新目录（旧配置丢失）、启动器出现重复项或图标不匹配。这类故障不报错，只表现为「功能有点怪」。另外，包改名（上游改名，或某天去掉 `-bin`）会连带改掉用户数据目录，等于强制用户丢配置。
 
 审查：
 
 ```bash
-blue check-paths                              # 静态扫描，违规时退出码 1
 find /gnu/store/<hash>-<pkg> -name '*-bin*'   # 安装后，应只命中 share/doc/
 ```
 
-**实证**：thinkrail-bin 曾把 Electrobun bundle 装到 `lib/thinkrail-bin/`、桌面文件写成 `thinkrail-bin.desktop`；magpie-bin 曾装到 `libexec/magpie-bin/magpie`；lem-next-bin 曾装到 `libexec/lem-next/`。三者构建与运行都正常（wrapper 都传绝对路径），但违反本规则，2026-11-07 全仓审计时修正。
+**实证**：某 `-bin` 包曾把 bundle 装到 `lib/<pkg>-bin/`、桌面文件写成 `<pkg>-bin.desktop`；另一包曾装到 `libexec/<pkg>-bin/<prog>`。构建与运行都正常（wrapper 都传绝对路径），但违反本规则，审计时修正。
 
-`blue check-paths` 的通道记号后缀集合写在 `scripts/check-package-paths.py` 的 `CHANNEL_SUFFIXES`；新增记号（`-nightly` 之类）时要同步，否则检查看不到。
+### `-se`：跟踪通道维护者的 fork
 
-### `-se`：跟踪我们自己的 fork
+源码指向通道维护者的仓库、且该 repo 是**上游软件的 fork**（不是原创项目），包名加 `-se`。它回答一个问题：装进 profile 之后，这个包和上游原版是不是同一条线。
 
-源码指向 `ShineBreaker/<repo>`、且该 repo 是**上游软件的 fork**（不是我们原创的项目），包名加 `-se`。它回答一个问题：装进 profile 之后，这个包和上游原版是不是同一条线。
-
-| 情形 | 处置 | 实例 |
-| --- | --- | --- |
-| fork 上游软件，源码指向我们的仓库 | 加 `-se` | `distrobox-se`（上游 89luca89/distrobox）、`waydroid-helper-se`（上游 waydroid-helper/waydroid-helper） |
-| 我们原创的项目 | 不加，用原名 | `nosdshell`、`nosd-blur`、`nosd-helpers`、`nosd-theme`、`agenote` |
-| 原创项目内部的 fork 组件 | 不加，跟随项目命名 | `quickshell-nosd`（隶属 nosdshell 项目） |
-| 追上游 master 或 release tag | 不加，那是版本线的事 | `lem-next`（追 master） |
-| 追第三方分支或别人的 fork | 不加，用描述性名字 | `helix-steel`（mattwparas/helix 的 steel-event-system 分支） |
+| 情形 | 处置 |
+| --- | --- |
+| fork 上游软件，源码指向通道维护者的仓库 | 加 `-se` |
+| 通道维护者原创的项目 | 不加，用原名 |
+| 原创项目内部的 fork 组件 | 不加，跟随项目命名 |
+| 追上游 master 或 release tag | 不加，那是版本线的事 |
+| 追第三方分支或别人的 fork | 不加，用描述性名字 |
 
 判定依据是 origin 里 `git-reference` 的 url，不是注释怎么说——注释会过期，url 不会。`-se` 与 `-bin` 正交：`-se` 说明版本线来自哪里，`-bin` 说明分发形态，两者可以同时出现。
 
@@ -70,7 +64,7 @@ find /gnu/store/<hash>-<pkg> -name '*-bin*'   # 安装后，应只命中 share/d
 
 ## input label 规范（必须遵守以通过 `guix lint`）
 
-`guix lint` 的 `check-input-labels` 检查要求 input 的 label（标签）与包的**实际 `name` 字段**完全一致——带子输出时还要附加 `:output`。本通道因此统一采用**旧式 quasiquote alist** 写法，而非现代的 `(list ...)`：
+`guix lint` 的 `check-input-labels` 检查要求 input 的 label（标签）与包的**实际 `name` 字段**完全一致——带子输出时还要附加 `:output`。因此统一采用**旧式 quasiquote alist** 写法，而非现代的 `(list ...)`：
 
 ```scheme
 ;; ✅ 正确：quasiquote alist，label 与 package name 一致

@@ -1,8 +1,8 @@
-;;; SPDX-FileCopyrightText: 2026 BrokenShine <xchai404@gmail.com>
+;;; SPDX-FileCopyrightText: <year> <copyright-holder> <email>
 ;;;
 ;;; SPDX-License-Identifier: MIT
 
-(define-module (jeans packages category)
+(define-module (<channel> packages category)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix packages)
   #:use-module (guix download)

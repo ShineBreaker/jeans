@@ -63,7 +63,7 @@ Conclusion: resources that need to be inside the application's store path **must
 
 ### 3.1 Why `trivial-build-system` (not `gnu-build-system`)
 
-The langpack is just files to be copied and merged; no configure/build/install phases. `trivial-build-system` gives you a single `#:builder` gexp where you run exactly the commands you need. Same pattern is used for `librewolf-nongnu` and other "wrapper" packages in jeans.
+The langpack is just files to be copied and merged; no configure/build/install phases. `trivial-build-system` gives you a single `#:builder` gexp where you run exactly the commands you need. The same approach is used for wrapper packages that patch an inherited package's output.
 
 ### 3.2 Why `copy-recursively` is acceptable here
 
@@ -240,9 +240,9 @@ Means you tried to union a directory into a location that already has a file (or
 
 ### 6.5 `no SUBSTITUTE available` after adding the package
 
-Substitutes are built by CI for every guix package. Your langpack wrapper is **new and private to jeans** — there will be no substitute until you publish the build to a substitute server. Local build is required on first deployment. Cost is dominated by the inherited libreoffice's inputs (libreoffice itself is a substitute, but its propagated inputs like `libreoffice-icu`, `libreoffice-script-provider-bsh` etc. may need local build on first install).
+Substitutes are built by CI for every guix package. Your langpack wrapper is **new and private to your channel** — there will be no substitute until you publish the build to a substitute server. Local build is required on first deployment. Cost is dominated by the inherited libreoffice's inputs (libreoffice itself is a substitute, but its propagated inputs like `libreoffice-icu`, `libreoffice-script-provider-bsh` etc. may need local build on first install).
 
-Mitigation: do `blue home --dry-run` first to confirm drv generates correctly without trying to download anything that doesn't exist.
+Mitigation: build with `--dry-run` first to confirm the derivation generates correctly without trying to download anything that doesn't exist.
 
 ### 6.6 `propagated-inputs` to the wrapped package
 
@@ -250,50 +250,11 @@ Mitigation: do `blue home --dry-run` first to confirm drv generates correctly wi
 
 ## 7. Verification recipe
 
-After building, run these in order to confirm the langpack is actually loaded:
-
-```bash
-# 1. Build succeeds
-guix build -L modules libreoffice-langpack-zh-cn
-
-# 2. Verify the output contains the langpack files
-STORE=$(guix build -L modules libreoffice-langpack-zh-cn)
-ls "$STORE/lib/libreoffice/share/registry/Langpack-zh-CN.xcd"     # should exist
-ls "$STORE/lib/libreoffice/share/registry/res/fcfg_langpack_zh-CN.xcd"  # should exist
-ls "$STORE/lib/libreoffice/program/resource/zh_CN/LC_MESSAGES/" | head  # 33 .mo files
-
-# 3. Deploy via home (or system) reconfigure
-blue home    # or `blue rebuild` if it's a system package
-
-# 4. Run libreoffice with explicit language env to test
-LANG=zh_CN.UTF-8 soffice --version   # version prints in English but locale is loaded
-soffice --help                         # if language works, the UI test is next
-
-# 5. UI test (manual)
-#    Open Tools → Options → Language Settings → Languages → User Interface
-#    There should be a "Simplified Chinese" entry in the dropdown.
-#    Switch to it and restart soffice — menus should now be in Chinese.
-
-# 6. Confirm registry files are wired correctly
-soffice --headless --convert-to pdf /tmp/test.docx 2>&1 | head
-```
+After building: (1) `guix build` the wrapper; (2) check the output contains the expected registry/resource files (`ls` the store paths); (3) redeploy via home/system reconfigure; (4) run the app with the target locale env (`LANG=<locale> <app> --version`/`--help`, then UI language switch + restart); (5) exercise a headless conversion/write path to confirm registry wiring.
 
 ## 8. Upgrade checklist
 
-When upstream libreoffice bumps its version, the langpack wrapper must be updated:
-
-1. `blue pull && blue update` to get the new channels (libreoffice version bump is auto-pulled).
-2. Check the new libreoffice version: `guix time-machine --channels=source/channel.lock -- package -A libreoffice`.
-3. Update `<langpack>.scm`:
-   - `(version "X.Y.Z")` → new version
-   - URL `<fullver-without-dots>/deb/x86_64/LibreOffice_<fullver-without-dots>_...` → new
-   - `<shortver>` in deb file names (e.g. `libobasis25.3-zh-cn_*`) → new
-   - `<shortver>` in `opt/libreoffice<shortver>/` extraction paths in builder → new
-   - `base32` hash → recompute with `guix download <url>`
-4. `blue build libreoffice-langpack-zh-cn` to confirm.
-5. `blue home` to deploy.
-
-If you used `(version (package-version libreoffice))` instead of hardcoded, only the URL, hash, and `<shortver>` constants need touching.
+When upstream bumps its version: update channels first; then in `<langpack>.scm` update `(version ...)` (or derive it via `(package-version <app>)`), the URL, the `<shortver>` constants in deb names and extraction paths, and recompute `base32` with `guix download`; build to confirm and redeploy.
 
 ## 9. Extending this pattern to other apps
 
@@ -307,7 +268,7 @@ The same pattern works for any app whose bootstrap hardcodes resource paths rela
 | GIMP | gimpressionist / script-fu data | `lib/gimp/<ver>/...` |
 | Inkscape | extensions/, palettes/, templates/ | `share/inkscape/extensions/` |
 
-For Firefox-family apps, modifying `omni.ja` is more invasive than union — see `references/` in `librewolf-nongnu` (browser.scm in jeans) for the dereference → chmod → python-script → recompress pattern.
+For Firefox-family apps, modifying `omni.ja` is more invasive than union — see the `trivial-build-system` wrapper pattern in `misc.md` (dereference → chmod → script → recompress).
 
 ## 10. When NOT to use this pattern (decision tree)
 
@@ -334,11 +295,3 @@ Need to add resources to a Guix package.
     └─ YES → Plain pack-guix pattern.
             (e.g. Android Studio plugins, standalone JVM apps)
 ```
-## 2.1 Wrapping an existing Guix package to add resources (langpack / theme / extension)
-
-A distinct pattern from §2: you're not packaging a new upstream; you're **(inherit <existing-package>)** + replacing source/build with `trivial-build-system` + `copy-recursively` + `union-build` to merge external resources (langpack .deb, theme archive, extension zip) into the existing package's store layout.
-
-Why a separate pattern: many GUI apps (LibreOffice / Firefox / Chromium / Thunderbird) hard-code resource paths in their bootstrap files (`fundamentalrc`, `omni.ja`, `chrome.manifest`) using `${ORIGIN}/..` or argv[0]-relative paths. **Profile-derivation's `union-build` cannot reach inside `<existing-pkg>/lib/<app>/` from a sibling package** — the only way to add resources is to wrap the existing package itself.
-
-Full recipe (background, .deb internals, package template, verification, upgrade checklist) lives in `references/langpack-resource-merge-pattern.md`. Do **not** attempt the "add langpack as a separate `propagated-input`" approach — confirmed empirically that LibreOffice 25.x doesn't see resources added via `XDG_DATA_DIRS` for paths inside `lib/<app>/`.
-

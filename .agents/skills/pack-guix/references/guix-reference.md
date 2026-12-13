@@ -97,12 +97,12 @@ guix hash -rx $(guix build --source package-name)
    #:cargo-test-flags
    '("--release" "--"
      "--skip=failing_test")))
-(inputs (cargo-inputs 'package-name #:module '(jeans packages rust-crates)))
+(inputs (cargo-inputs 'package-name #:module '(<channel> packages rust-crates)))
 ```
 
 要点：
 
-- 使用 `cargo-inputs` 并指定 `#:module '(jeans packages rust-crates)` 从 jeans 通道解析依赖
+- 使用 `cargo-inputs` 并指定 `#:module '(<channel> packages rust-crates)` 从当前 channel 解析依赖
 - 依赖定义在 `rust-crates.scm` 文件中
 
 ### gnu-build-system
@@ -184,10 +184,10 @@ guix hash -rx $(guix build --source package-name)
 
 ### cargo-inputs
 
-Rust 包使用 jeans 通道的依赖：
+Rust 包使用当前 channel 的依赖：
 
 ```scheme
-(inputs (cargo-inputs 'package-name #:module '(jeans packages rust-crates)))
+(inputs (cargo-inputs 'package-name #:module '(<channel> packages rust-crates)))
 ```
 
 ## 阶段与修改
@@ -257,202 +257,19 @@ Rust 包使用 jeans 通道的依赖：
       (chmod (string-append bin "/binary") #o755))))
 ```
 
-## 常见工作流
 
-### 打包 Rust 应用
-
-```bash
-# 1. 准备环境
-guix shell rust rust:cargo cargo-audit cargo-license
-
-# 2. 生成 lockfile 并检查依赖
-cd /path/to/source
-cargo generate-lockfile
-cargo audit          # 检查安全问题
-cargo license        # 验证许可证
-
-# 3. 导入包模板
-guix import crate package-name > modules/jeans/packages/target.scm
-
-# 4. 导入依赖（-f = --lockfile, -i = 插入到文件）
-guix import -i modules/jeans/packages/rust-crates.scm \
-      crate -f /path/to/Cargo.lock package-name
-
-# 5. 编辑包定义
-# - 设置正确的版本
-# - 添加 home-page、synopsis、description
-# - 按需配置 arguments
-
-# 6. 构建
-guix build -L modules package-name
-
-# 7. 测试
-guix shell -L modules package-name -- package-name --version
-```
-
-### 打包 Python 应用
+## 常用命令
 
 ```bash
-# 1. 从 PyPI 导入
-guix import pypi package-name > modules/jeans/packages/python-target.scm
-
-# 2. 编辑并构建
-guix build -L modules python-package-name
-```
-
-### 去除捆绑依赖
-
-当包捆绑了库时：
-
-```scheme
-(source
- (origin
-   ...
-   (snippet
-    #~(begin
-        (use-modules (guix build utils))
-        ;; 删除捆绑的库
-        (delete-file-recursively "vendor/libffi")
-        (delete-file-recursively "vendor/openssl")
-        ;; 修补以使用系统库
-        (substitute* "build.rs"
-          (("vendor/") ""))))))
-```
-
-## 最佳实践
-
-### 安全与许可证
-
-```bash
-cargo audit              # Rust 安全漏洞
-cargo license            # 验证可接受的许可证
-```
-
-在包定义中：
-
-```scheme
-(license license:expat)                        ; MIT
-(license license:asl2.0)                       ; Apache 2.0
-(license (list license:expat license:asl2.0))  ; 双重许可
-```
-
-### 跨平台编译
-
-```scheme
-#:phases
-#~(modify-phases %standard-phases
-    #$@(if (%current-target-system)
-           ;; 跨编译
-           #~((add-before 'build 'set-cross-env
-                (lambda _
-                  (setenv "TARGET" #$(%current-target-system)))))
-           ;; 原生构建
-           #~()))
-```
-
-### 文件命名与组织
-
-包文件按类别组织，使用 kebab-case：
-
-- **按领域**：`browser.scm`、`desktop.scm`、`fonts.scm`、`games.scm`、`tools.scm`
-- **按语言**（绑定/库）：`python-xyz.scm`
-- **特殊文件**：`rust-crates.scm`（自动管理）
-
-优先将包添加到已有类别文件中；仅在没有已有类别匹配时才创建新文件。
-
-### 模块组织
-
-**包文件头：**
-
-```scheme
-;;; SPDX-FileCopyrightText: 2026 BrokenShine <xchai404@gmail.com>
-;;;
-;;; SPDX-License-Identifier: GPL-3.0-only
-
-(define-module (jeans packages category)
-  #:use-module ((guix licenses) #:prefix license:)
-  #:use-module (guix packages)
-  #:use-module (guix download)
-  #:use-module (guix build-system cargo)
-  #:use-module (gnu packages rust))
-```
-
-**导入组织：**
-
-1. License 模块（带 prefix）
-2. Guix 核心模块
-3. 构建系统模块
-4. 包模块（按字母顺序）
-
-### 测试与验证
-
-**所有新包和修改过的包必须通过以下完整验证流程：**
-
-```bash
-# 1. 构建包
-guix build -L modules package-name
-
-# 2. Lint 检查（必须！）
-#    检查 synopsis/description 格式、许可证一致性、home-page 可达性等
-guix lint -L modules package-name
-
-# 3. 在隔离环境中试用
-guix shell -L modules package-name -- package-name --help
-
-# 4. 验证依赖
-guix graph package-name | dot -Tpng > graph.png
-```
-
-**Lint 是强制性步骤**，不是可选的。每个包在首次打包或修改后都必须通过 `guix lint` 检查，修复所有报告的问题后再提交。
-
-## 快速参考
-
-### 常用命令
-
-```bash
-# 导入包模板
-guix import crate PACKAGE > modules/jeans/packages/file.scm
-guix import pypi PACKAGE > modules/jeans/packages/file.scm
-
-# 构建包
+guix import crate PACKAGE > packages/file.scm
 guix build -L modules PACKAGE
-
-# 带包进入 shell（验证入口，不持久安装）
-guix shell -L modules PACKAGE
-
-# Lint 检查（打包后必须运行）
 guix lint -L modules PACKAGE
-
-# 显示包信息
 guix show PACKAGE
-
-# 检查依赖
 guix graph PACKAGE
-
-# 获取源码 hash
 guix hash FILE
 guix hash -rx DIRECTORY
 ```
 
-### jeans 文件位置
+## 获取帮助
 
-- **包定义**：`modules/jeans/packages/*.scm`
-- **Rust crates**：`modules/jeans/packages/rust-crates.scm`
-- **服务定义**：`modules/jeans/services/*.scm`
-- **补丁**：`modules/jeans/patches/`
-- **许可证文件**：`licenses/`
-
-### 获取帮助
-
-```bash
-# 手册
-info guix
-
-# 包文档
-guix show PACKAGE
-
-# 在线资源
-# - Guix 手册: https://guix.gnu.org/manual/
-# - Guix Cookbook: https://guix.gnu.org/cookbook/
-# - 邮件列表: help-guix@gnu.org
-```
+手册 `info guix`；在线：Guix 手册 https://guix.gnu.org/manual/ 、Cookbook https://guix.gnu.org/cookbook/ 、邮件列表 help-guix@gnu.org。

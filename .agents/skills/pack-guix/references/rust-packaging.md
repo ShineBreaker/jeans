@@ -1,13 +1,12 @@
-# jeans 通道打包约定 — Rust 打包
+# Rust 打包（双文件模式）
 
-<!-- 2026-11-12 由 references/jeans-conventions.md 按主题拆分；内容为整段原样搬迁 -->
 
 ## Rust 打包（双文件模式）
 
 Rust 包使用双文件结构：
 
-1. **`modules/jeans/packages/rust-crates.scm`** —— `crate-source` 定义 + `define-cargo-inputs` 映射。**由 `guix import crate --lockfile` 或 `blue import-crate` 管理，禁止手动编辑。** 这些定义是私有 origin，不是 package，不能交给 `guix refresh -t crate`；Python updater 和 CI refresh 都跳过此文件。
-2. **包文件**（如 `desktop.scm`、`tools.scm`）—— `package` 定义，通过 `(cargo-inputs '<name> #:module '(jeans packages rust-crates))` 引用依赖。
+1. **`<channel>/packages/rust-crates.scm`** —— `crate-source` 定义 + `define-cargo-inputs` 映射。**由 `guix import crate --lockfile` 或 仓库的导入命令 管理，禁止手动编辑。** 这些定义是私有 origin，不是 package，不能交给 `guix refresh -t crate`；Python updater 和 CI refresh 都跳过此文件。
+2. **包文件**（如 `desktop.scm`、`tools.scm`）—— `package` 定义，通过 `(cargo-inputs '<name> #:module '(<channel> packages rust-crates))` 引用依赖。
 
 关键参数：
 
@@ -21,12 +20,12 @@ Rust 包使用双文件结构：
  `(#:install-source? #f
    #:cargo-test-flags '("--release" "--"
      "--skip=failing_test")))
-(inputs (cargo-inputs '<name> #:module '(jeans packages rust-crates)))
+(inputs (cargo-inputs '<name> #:module '(<channel> packages rust-crates)))
 ```
 
 ### 更新现有 cargo 包的依赖（升级 crate 版本）
 
-cargo 包升级时，`guix refresh` 只能改写包文件里的 `version`/`hash`，**不会**碰 `rust-crates.scm`。新版本的传递依赖必须重新 import 并合并。完整流程（记录于 git-credential-keepassxc 0.14.2→0.14.3 的升级事故）：
+cargo 包升级时，`guix refresh` 只能改写包文件里的 `version`/`hash`，**不会**碰 `rust-crates.scm`。新版本的传递依赖必须重新 import 并合并。完整流程（有真实升级事故为据）：
 
 1. **先查 MSRV，否则白干。** 新版 `Cargo.lock` 里某个依赖的 `rust-version` 可能高于 Guix 已打包的 rust（`guix show rust | grep version`）。例：sysinfo 0.39.1 要求 rustc 1.95，而 Guix 当时最新只有 1.93。**这种升级必须整体跳过**——合并脚本能重写定义，但变不出更新的 rustc。查 MSRV：下载新 crate 源码，`grep -r rust-version Cargo.lock` 或看构建报错 `requires Rust 1.X`。
 
@@ -45,10 +44,10 @@ cargo 包升级时，`guix refresh` 只能改写包文件里的 `version`/`hash`
 
 `import.scm` 是扁平的 `(define rust-... (crate-source ...))` 列表，**它的全部 define 就是新的 input 列表**（已用 0.14.2 的 266 个 input 全部能在现有 define 中找到验证过）。
 
-3. **用 `scripts/check-updates/merge_crate_inputs.py` 合并**（不要手写脚本，历史事故都来自这里）：
+3. **用 仓库的 crate 合并脚本 合并**（不要手写脚本，历史事故都来自这里）：
    ```bash
-   python3 scripts/check-updates/merge_crate_inputs.py \
-     <pkg> modules/jeans/packages/rust-crates.scm "$WORK/import.scm" --dry-run
+   python3 <merge-script> \
+     <pkg> <channel>/packages/rust-crates.scm "$WORK/import.scm" --dry-run
    # dry-run 报告 OK 后去掉 --dry-run 正式执行
    ```
 
@@ -58,12 +57,12 @@ cargo 包升级时，`guix refresh` 只能改写包文件里的 `version`/`hash`
 2026-12-06 实证，issue #113）：上游把 git 依赖的 commit 推进后（steel
 118fb9f → b4c8eb6），仅 merge rust-crates.scm 不够——包文件里 patch 阶段的
 `assoc-ref inputs "rust-steel-core-<旧commit>-checkout"` 也要同步改到新
-commit 的 label，且 input list 要包含该 checkout。merge_crate_inputs.py 已
+commit 的 label，且 input list 要包含该 checkout。合并脚本 已
 会解析 `guix import` 的 `(origin (method git-fetch) ...)` 形式定义（旧版只认
 crate-source 一行式，git 定义被整体漏掉，input list 里 steel 全部失踪，构建
 死于 `failed to select a version for the requirement sha2 = "^0.11"`——错误
 指向 sha2，根因是整批依赖漂移）。回归测试在
-tests/test_merge_crate_git.py。
+合并脚本的回归测试。
 
 排查 cargo 依赖漂移时不要被现象带偏：`failed to select a version` 报出的
 crate 名（sha2 等）只是第一个失配点，不是根因；cargo-build-system 输出的
@@ -76,10 +75,10 @@ Windows .a/.lib）是**非致命噪音**（上游 cargo-build-system.scm 注释
 - 正则 `rust-[a-z0-9.+-]+` 必须含 `-`（crate 名如 `objc2-open-directory`）和 `+`（版本如 `1.0.3+wasi-0.2.9`）。旧的 `rust-[\w.+]+` 在连字符处截断，静默漏掉一半定义 → 文件被清空。
 - input 列表的 `(list ...)` 必须保留**内层**右括号（`scm[list_close-1:]`，不是 `scm[list_close:]`），否则 `(key => (list ...))` 项的外层括号丢失 → 整个 `define-cargo-inputs` 块语法错误。
 
-4. **验证只信 guix，不信 wrapper 退出码。** `blue build`/shell 的 `$?` 反映的是 wrapper 是否成功调用 guix，**不是**构建是否成功。必须读 guix 输出里的字样：
+4. **验证只信 guix，不信 wrapper 退出码。** 仓库构建命令/shell 的 `$?` 反映的是 wrapper 是否成功调用 guix，**不是**构建是否成功。必须读 guix 输出里的字样：
    ```bash
    guix build -L modules <pkg> --dry-run    # 先确认模块能加载（语法/括号）
-   blue build <pkg>                          # 再真实构建，grep 输出里的 "失败"/"error"
+   guix build -L modules <pkg>                          # 再真实构建，grep 输出里的 "失败"/"error"
    ```
 
 guile 能 `use-modules` 加载不代表语法正确（可能命中 `.go` cache）；`guix build --dry-run` 报 `unexpected end of input` 才是真相。
@@ -88,7 +87,7 @@ guile 能 `use-modules` 加载不代表语法正确（可能命中 `.go` cache�
 
 `guix import crate --lockfile` 支持解析 Cargo.lock 里的 git 依赖：为每个 git crate 生成 git-fetch origin（变量/版本带 commit 后缀，如 `rust-steel-core-0.8.3.118fb9f`，hash 为整个仓库 checkout 的 NAR），若上游 commit 是一个**单 crate 仓库**则 vendor 机制直接可用（上游 rust-crates.scm 的 `rust-ecies-ed25519-ng-0.5.3.554ca29` 即此形态）。importer 对 workspace 会在 define 上方注释 `TODO REVIEW: Define standalone package if this is a workspace`——这是给维护者的信号，不是能直接构建的产物。
 
-**workspace 型 git 依赖不能直接 vendor**：`crate-src?` 对目录走 `cargo-package?`（要求 Cargo.toml 含 `[package]` 段），virtual workspace（只有 `[workspace]`）被拒；且 cargo-build-system 生成的 `.cargo/config` 只有 `[source.crates-io] replace-with` 规则，`cargo build --offline` 遇到 `git =` 依赖声明无法 checkout（报 `can't checkout from '...': you are in the offline mode`）。解决方案（helix-steel 实例，`editor.scm:272`）：把 git checkout 作为普通 input 传入（label 需加 `-checkout` 后缀，guix 给 git-fetch origin 的 label 规则），patch 阶段把**所有** `git = "...<url>"` 声明改写为 `path = "<checkout>/<crate目录>"`——path 依赖离线可解析，且 checkout 内部各 crate 的相互 path 依赖保持自洽，只需改写入口声明。注意入口声明可能不止根 Cargo.toml 一处（helix-steel 分支里 `steel-doc` 直接写在 `helix-term/Cargo.toml`，不走 `workspace = true`），改写前 `grep -rn "git = " --include=Cargo.toml` 全量排查。
+**workspace 型 git 依赖不能直接 vendor**：`crate-src?` 对目录走 `cargo-package?`（要求 Cargo.toml 含 `[package]` 段），virtual workspace（只有 `[workspace]`）被拒；且 cargo-build-system 生成的 `.cargo/config` 只有 `[source.crates-io] replace-with` 规则，`cargo build --offline` 遇到 `git =` 依赖声明无法 checkout（报 `can't checkout from '...': you are in the offline mode`）。解决方案（workspace 型 git 依赖实证）：把 git checkout 作为普通 input 传入（label 需加 `-checkout` 后缀，guix 给 git-fetch origin 的 label 规则），patch 阶段把**所有** `git = "...<url>"` 声明改写为 `path = "<checkout>/<crate目录>"`——path 依赖离线可解析，且 checkout 内部各 crate 的相互 path 依赖保持自洽，只需改写入口声明。注意入口声明可能不止根 Cargo.toml 一处（helix-steel 分支里 `steel-doc` 直接写在 `helix-term/Cargo.toml`，不走 `workspace = true`），改写前 `grep -rn "git = " --include=Cargo.toml` 全量排查。
 
 配置块（`define-cargo-inputs` 的条目）里同 commit 的多个 git 变体可只保留一个（其余是同一 checkout 的重复 input）；define 保留不动以便将来 import 重跑 diff 最小。
 
@@ -96,12 +95,12 @@ guile 能 `use-modules` 加载不代表语法正确（可能命中 `.go` cache�
 
 ### 新建 cargo 包：merge 脚本会创建新键
 
-`merge_crate_inputs.py` 原先只能替换**已存在**的 `<pkg>` input 列表，新包会报
+`合并脚本` 原先只能替换**已存在**的 `<pkg>` input 列表，新包会报
 `ERROR: input list for <pkg> not found`。脚本已扩展「新包分支」：键不存在时，
 从 `define-cargo-inputs` 块里第一个条目推导缩进网格（key 21 列、`(list` 47 列、
 item 48 列），在块尾插入新的 `(pkg => (list ...))` 条目（ai-usagebar 560 inputs、
 satty 211 inputs 实证）。流程不变：`guix import crate --lockfile=<Cargo.lock> <pkg>
-> import.scm` → `merge_crate_inputs.py <pkg> rust-crates.scm import.scm --dry-run`
+> import.scm` → `合并脚本 <pkg> rust-crates.scm import.scm --dry-run`
 → 去 dry-run 正式执行。import.scm 的 define 数 = Cargo.lock crate 数减去
 **从源码构建的 path 成员/根包**（satty：213 − 根 satty − path 成员 satty_cli = 211；
 herdr：297 − 根 − ghostty-vt − path-patch portable-pty = 294）。
@@ -160,14 +159,14 @@ packages[0] 即自身，不受影响。
 ### 系统库混入 cargo inputs；sqlite 要用 sqlite-next
 
 系统库与 crate 依赖混装：把系统包 `cons`/`append` 进 `inputs`，crate 依赖仍走
-`(cargo-inputs '<pkg> #:module '(jeans packages rust-crates))`（helix-steel
-`editor.scm:718`、ai-usagebar、satty 实证）：
+`(cargo-inputs '<pkg> #:module '(<channel> packages rust-crates))`（helix-steel
+、ai-usagebar、satty 实证）：
 
 ```scheme
-(inputs (cons sqlite-next (cargo-inputs 'ai-usagebar #:module '(jeans packages rust-crates))))
+(inputs (cons sqlite-next (cargo-inputs 'ai-usagebar #:module '(<channel> packages rust-crates))))
 ;; 多个系统库：
 (inputs (append (list gtk libadwaita pango gdk-pixbuf glib cairo graphene fontconfig libepoxy libglvnd)
-                (cargo-inputs 'satty #:module '(jeans packages rust-crates))))
+                (cargo-inputs 'satty #:module '(<channel> packages rust-crates))))
 ```
 
 **rusqlite 非 bundled 时链接系统 `-lsqlite3`，且 Guix 的 `sqlite` 变量太旧**：

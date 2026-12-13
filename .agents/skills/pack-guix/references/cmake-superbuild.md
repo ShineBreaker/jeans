@@ -1,6 +1,5 @@
-# jeans 通道打包约定 — CMake superbuild / vendored 依赖栈
+# CMake superbuild / vendored 依赖栈
 
-<!-- 2026-11-12 由 references/jeans-conventions.md 按主题拆分；内容为整段原样搬迁 -->
 
 ## CMake superbuild  vendored 依赖栈（aria2-next）
 

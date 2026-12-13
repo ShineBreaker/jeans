@@ -1,6 +1,5 @@
-# jeans 通道打包约定 — 预编译二进制（AppImage/Electron/Tauri/patchelf/dlopen）
+# 预编译二进制（AppImage/Electron/Tauri/patchelf/dlopen）
 
-<!-- 2026-11-12 由 references/jeans-conventions.md 按主题拆分；内容为整段原样搬迁 -->
 
 ## 预编译二进制包
 
@@ -8,7 +7,7 @@
 
 ### AppImage 包
 
-**默认用 `7z x` 静态解压，永远不要执行 AppImage 自身的 `--appimage-extract`。** 原因：自解压需要执行构建树里的 AppImage runtime，而 jeans 的自动更新 CI（GitHub runner）不允许执行构建树中的任何可执行文件——AppImage 自解压、autotools `./configure` 乃至 chmod 755 的 shell 脚本全部 `execvp: Permission denied` （issue #32）。`7z` 只解析容器格式（ELF runtime + squashfs 段），全程只运行 store 里的程序，本地与 CI 行为一致。`p7zip` 加入 `native-inputs`。
+**默认用 `7z x` 静态解压，永远不要执行 AppImage 自身的 `--appimage-extract`。** 原因：自解压需要执行构建树里的 AppImage runtime，而 CI runner 不允许执行构建树中的任何可执行文件——AppImage 自解压、autotools `./configure` 乃至 chmod 755 的 shell 脚本全部 `execvp: Permission denied` （issue #32）。`7z` 只解析容器格式（ELF runtime + squashfs 段），全程只运行 store 里的程序，本地与 CI 行为一致。`p7zip` 加入 `native-inputs`。
 
 `7z x` 把内容直接解到构建目录顶层（`usr/`、`*.desktop`、图标等），**没有** `squashfs-root/` 前缀——那是自解压模式才有的产物。`#:install-plan` 按顶层路径写：
 
@@ -31,7 +30,7 @@ python 解释器入口，装进 store 后 CLI 与 GUI 都无法启动）。判�
 加追加的 squashfs，`-o` 的偏移要现算：`grep -abo hsqs` 找魔数，再用超级块字段校验
 （`s_major=4`、`s_minor=0`、`block_size` 是 4 KiB–1 MiB 的 2 的幂）——runtime 段里
 也会偶然出现这四个字节（同实证：944 KB 的 runtime 里有 1 处假命中，真超级块在
-963 字节之后）。参照实现：`modules/jeans/packages/agent.scm` 的 `hermes-agent-bin`。
+963 字节之后）。
 
 **install-plan 陷阱**：AppImage 根部的 `.desktop` 和图标文件几乎都是指向 `usr/share/...` 的**相对符号链接**，按链接路径安装会得到悬空链接（waywallen-bin 实证）。需要这些文件时引用 `usr/` 内的真实文件，而非根部链接。
 
@@ -41,8 +40,7 @@ python 解释器入口，装进 store 后 CLI 与 GUI 都无法启动）。判�
 
 参照包：
 
-- `modules/jeans/packages/games.scm` 的 `osu-lazer-appimage-package` —— osu!lazer 系 fork 的通用打包模板（`osu-lazer-bin` / `g0v0-bin` / `deltalazer-bin` 共用），7z 解包 + patchelf + wrap-program + 图标重命名防 profile 串台，已被自动更新 CI 构建验证多次。**模板生成包的 guix refresh 盲区**：`package-field-location` 把 version 字段定位到模板内的 `(version version)`，refresh 会下载新资产、宣布 `updating from X to Y`，然后**静默不落盘**（g0v0-bin 2026-11-12 实证）。改用模板时同步在 `handlers/appimage_template.py` 的 `SPECS` 里登记 repo/tag 前缀/资产名，由日更轮的专用处理器改写调用点实参；CI 的 `check_refresh_writes.py` 步骤会在「放行但没写盘」时开 issue。
-- `modules/jeans/packages/desktop.scm` 的 `waywallen-bin` —— 复杂参照，Qt6 bundle 保留 AppRun 布局、QT_PLUGIN_PATH 补插件、插件发现桥接。
+- 通用 AppImage 模板（7z 解包 + patchelf + wrap-program + 图标重命名防 profile 串台）可被多个 fork 共用。**模板生成包的 guix refresh 盲区**：`package-field-location` 把 version 字段定位到模板内的 `(version version)`，refresh 会下载新资产、宣布 `updating from X to Y`，然后**静默不落盘**（实证）。改用模板时同步在仓库兜底处理器的登记表里登记 repo/tag 前缀/资产名，由专用处理器改写调用点实参；仓库的写盘对差检查会在「放行但没写盘」时报警。
 
 ### tar.gz / .deb 等归档包
 
@@ -68,7 +66,7 @@ jpackage 打出的 .deb 是 app-image：`bin/<launcher>`（十几 KB 的 C launc
 
 判断标准：二进制在运行时用 `/proc/self/exe` 或自身文件名定位资源、甚至解包自己。任何改变 ELF 布局或文件名的处理都会破坏这条假设：
 
-- **bun --compile 产物**：`patchelf` 写 interpreter/RPATH 会平移 ELF 内的 `.bun` 段，自解包随之损坏；Guix ld-linux wrapper 则让 `/proc/self/exe` 指向 wrapper 自身，触发循环解包（打包探索记录，仓库暂无此类包实例；nix-ld 侧基础设施已就位）。可行方案：**原样安装、不 patch**，依赖系统级 nix-ld 提供带回退搜索路径的 `/lib/ld-linux`（`jeans/services/nix-ld.scm` 的 `nix-ld-service-type`），运行库通过 `NIX_LD_LIBRARY_PATH` 提供。
+- **bun --compile 产物**：`patchelf` 写 interpreter/RPATH 会平移 ELF 内的 `.bun` 段，自解包随之损坏；Guix ld-linux wrapper 则让 `/proc/self/exe` 指向 wrapper 自身，触发循环解包。可行方案：**原样安装、不 patch**，依赖系统级 nix-ld 提供带回退搜索路径的 `/lib/ld-linux`（仓库的 nix-ld 服务），运行库通过 `NIX_LD_LIBRARY_PATH` 提供。
 - **wrap-program 会把真实二进制改名为 `.<name>-real`**：neomacs 在该命名下死循环。解法：真实 ELF 以本名安装到 `libexec/<pkg>/`，`bin/` 下手写 thin shell wrapper 启动它；exe 同目录数据（`neomacs.pdump`）和上游按 exe 路径探测的 `../share/<name>` 随之回正，仍不够时用上游提供的环境变量（如 `NEOMACS_RUNTIME_ROOT`）显式指路。完整分析见 `emacs-xyz.scm` 的 `neomacs-bin` 包前注释。
 - **反例（能容忍 `.real` 命名）**：Tauri 的 resource/sidecar 解析以真实 exe 路径为基准，`wrap-program` 不影响（rayburst-bin，见下方 Tauri 小节）。动手前先读上游定位自身资源的代码，不要按包类型猜。
 - **反例（Go 的 `os.Executable()` 自重执行）**：Go agent 常用 `os.Executable()` 拿到自身路径再拉子进程（detached server、pinentry、ssh-askpass 助手）。`wrap-program` 改名成 `bin/.<name>-real` 后，`/proc/self/exe` 解析到的就是这个真实路径，且它仍在输出内，三次重执行都照旧成立——这类包直接用 `#:wrap-plan`，不必手写 launcher 把真二进制钉回 `libexec/`（crush-bin 2026-12-11 实证）。
@@ -143,7 +141,7 @@ WebKitGTK 应用（Tauri、wry、任何 libwebkit2gtk-4.1 前端）在 Guix 下�
 
 1. **看单元在做什么**：常驻进程、socket 激活，还是一次性注册。
 2. **找有没有替代拉起路径**：宿主自己 spawn、设置应用按需启动，或上游已经写了"没有 systemctl 就手动启动"的分支。msime 的上游就明说 `if shutil.which("systemctl") is None: print("... 可用 msime-linux-provider-session online|voice 手动启动")`——有这条就说明作者预期了非 systemd 系统。
-3. **有用户价值且没有其他拉起点** → 在 `modules/jeans/home/services/` 写 home shepherd 服务（参照 `home-nosdshell-service-type` 与 `hardware.scm` 的 otd-daemon）；**纯参考或没人消费** → 不装。
+3. **有用户价值且没有其他拉起点** → 在仓库的 home 服务目录写 home shepherd 服务；**纯参考或没人消费** → 不装。
 
 安装侧：不要整棵 `("usr/" ...)` 或 `("usr/share/" ...)` 安装，逐目录列 `install-plan`（applications / doc / fcitx5 / ibus / icons / …），systemd 与 autostart 就不会跟进来。整包安装的上游（AppImage、`usr/` 全装）排除不掉时，至少在包前注释写明"这些 unit 无人消费，Guix 用 home service 代替"，别让下一个人以为它们在工作。
 
@@ -206,7 +204,7 @@ Guix 的 curl/git/python 编译期**不带默认 CA 路径**，全靠 `SSL_CERT_
 
 注意三点：预编译必须在 **`#$output`** 上做（构建沙箱里的 `/gnu/store` 只含 inputs，所以只要 1.5 s；同时 bundle 里的 `// 源路径` 注释指向该路径，换目录后 bundle 会不同）；Electron 的 fs shim 会把 `*.asar` 下的任何路径当成员，读写归档本身要先 `process.noAsar = true`；真正运行的是 `Paseo.bin`（不是 `bin/paseo` wrapper），`LD_LIBRARY_PATH` 只需 `lib/paseo`（自带 `libffmpeg.so`），`HOME`/`XDG_*` 要指到构建目录。
 
-实现：`modules/jeans/packages/paseo/precompile.mjs` + `paseo-bin` 的 `precompile-builtin-plugins` phase。
+实现：包内预编译脚本 + 对应 phase（按上游的插件编译入口接入）。
 
 ### Electron 子进程的 env 过滤 ⇒ RUNPATH 必须自足（nss /lib/nss 布局）
 
@@ -243,7 +241,7 @@ Chromium 150（Electron 43.8.4）对 **generic family**（sans-serif/monospace�
 - fontconfig 层无问题：`fc-match` 正确返回 TTC 内的比例 face；`FONTCONFIG_FILE=fontconfig-minimal` 也**不阻断**用户配置（fontconfig 硬编码追加加载 `~/.config/fontconfig/fonts.conf`，与主配置无关）。
 - remedy 原型验证有效：fontTools 从 TTC 拆出目标 face 为单 TTF + conf `rejectfont *.ttc` + alias 指向拆出文件 → generic sans-serif 正确渲染 Sarasa Gothic SC 比例字形（m/i=3.7）。Iosevka Nerd Font **Propo** 不行——它是比例字形但等宽 advance。
 
-**这不是 jeans 包装缺陷**（wrapper 的 fontconfig 设置正确），修复归属用户 fontconfig 配置层（拆 TTC 单 face，或 alias 改指单 TTF 比例字体）。排查同类「Electron 包拉丁变等宽/怪字体」按此链条走：CDP `getPlatformFontsForNode` 读实际 face → `fc-match` 对照 fontconfig 层 → TTC/单 TTF 判定。
+**这不是包装缺陷**（wrapper 的 fontconfig 设置正确），修复归属用户 fontconfig 配置层（拆 TTC 单 face，或 alias 改指单 TTF 比例字体）。排查同类「Electron 包拉丁变等宽/怪字体」按此链条走：CDP `getPlatformFontsForNode` 读实际 face → `fc-match` 对照 fontconfig 层 → TTC/单 TTF 判定。
 
 ### Debian .deb 的 ABI 漂移适配（mysql-workbench classic-bin 模式）
 

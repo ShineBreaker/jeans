@@ -13,7 +13,7 @@ description: "Use when checking a channel package's latest upstream version, a r
 
 ## 两层
 
-**refresh 主力**：GitHub release 包（靠 `upstream-name` 匹配资产文件名前缀）与 git-fetch 有 tag 包，由 `guix refresh` 改写 version + base32。properties 怎么写见 `../pack-guix/references/conventions-refresh.md`——不在此复述。
+**refresh 主力**：GitHub release 包（靠 `upstream-name` 匹配资产文件名前缀）与 git-fetch 有 tag 包，由 `guix refresh` 改写 version + base32。properties 怎么写见 `../pack-guix/references/refresh-properties.md`——不在此复述。
 
 **Python 兜底**：非 GitHub 源（zcode 的 z.ai CDN、amber-pm 的 gitee、font-misans 的 ETag）、refresh 报 `no updater` 的边缘 case（reasonix-studio-bin、cua-driver-bin）、以及 stale 监控。逐包处理器与通用逻辑见 `references/updater-internals.md`；`config.json` 每个键的语义写在它自己的 `notes` 字段里。
 
@@ -110,7 +110,7 @@ CI 现在对**全通道每个包**跑 `guix refresh`——默认全收，只有 
 GUIX_GITHUB_TOKEN="$(gh auth token)" guix refresh -L "$PWD/modules" -L /tmp/nonguix <package>
 # "已是最新" / "would be upgraded" → properties 生效
 # "no updater"                → 先查 upstream-name 是否等于资产文件名前缀，
-#                                再查 conventions-refresh.md 的静默盲区清单
+#                                再查 refresh-properties.md 的静默盲区清单
 ```
 
 `GUIX_GITHUB_TOKEN` 是 guix refresh 读 GitHub API 的专属变量名，不是 `GITHUB_TOKEN`。
@@ -186,11 +186,11 @@ dir 都复现此分歧。现象=「guix 用户侧的 nar 序列化与 daemon/CLI
 
 ## Channel references
 
-- 打包侧 conventions（命名、properties、input label、git-fetch 无 tag 结构）：`../pack-guix/SKILL.md` 与 `../pack-guix/references/conventions-*.md`（按主题拆分）
+- 打包侧 conventions（命名、properties、input label、git-fetch 无 tag 结构）：`../pack-guix/SKILL.md` 与 `../pack-guix/references/`（按主题分文件）
 - updater 内部（SPECIAL_UPDATERS 分发、通用逻辑、版本号与哈希算法）：`references/updater-internals.md`
-- CI 失败判定 / issue 协议 / masked failures：`references/ci-failure-triage.md`、`references/auto-update-ci-failures.md`
+- CI 失败判定 / issue 协议 / masked failures：`references/ci-failure-triage.md`（早期 CI 故障记录已归档至 `docs/history/auto-update-ci-failures.md`）
 - 运维陷阱（rate limit、`blue upgrade` 旁路、手动 hash、refresh dry-run、症状索引）：`references/updater-operations.md`
 - cron 运维（边界、working-tree 陷阱、GPG 死结、fixer prompt 模板）：`references/cron-operations.md`、`references/cron-issue-fixer-prompt-template.md`
-- git-fetch 沙箱修复全程：`references/git-fetch-sandbox-fix-journey.md`；ghostel↔ghostty zig 连锁：`references/ghostel-ghostty-zig-version-chain.md`
+- git-fetch 沙箱修复全程与 ghostel↔ghostty zig 连锁已归档至 `docs/history/`（不在 skill 内）
 - CI 步骤与其中的环境陷阱（`/etc/gitconfig`、userns sysctl、Guix 安装快照、GPG、Codeberg 镜像）：`.github/workflows/auto-update.yml` 各 step 的注释本身就是真相源
 - 配置键语义：`scripts/check-updates/config.json` 的 `notes`

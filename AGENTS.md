@@ -20,8 +20,17 @@
 ## 按分支读，不要预先全读
 
 - **写或改任何 `.scm`**（包定义、服务定义、build-system）→ `CODING_STANDARDS.md`：文件头、`description` 边界、许可证导入、build-system 选型、模块导出门禁、只能由工具改写的文件。
-- **新增、修改或评审一个包定义**，或动取源、解包、wrapper、lint、运行时验证 → `.agents/skills/pack-guix/SKILL.md` 走它的 runbook；通道特有的坑按主题查 `references/conventions-*.md`。命名（`-bin` 决策）、input label 规范、properties 写法都在那里，本文不重复。
+- **新增、修改或评审一个包定义**，或动取源、解包、wrapper、lint、运行时验证 → `.agents/skills/pack-guix/SKILL.md` 走它的 runbook；通用坑按主题查 pack-guix 的 `references/`；本仓库特有的命令与受管文件见 `docs/channel-ops.md`。命名（`-bin` 决策）、input label 规范、properties 写法都在那里，本文不重复。
 - **版本、hash、自动更新、CI**——"这个包为什么不动""它现在该是哪个版本""updater 报错"、或要改 `scripts/check-updates/` 与 `.github/workflows/auto-update.yml` → `.agents/skills/auto-update/SKILL.md`。
+
+## Skill 维护准则
+
+本仓库的 skill 必须**脱离本仓库独立可用**，并遵循渐进式披露：
+
+- **普适性**：skill 内不写本仓库专有事实——任务运行器命令（`blue ...`）、仓库路径（`modules/jeans...`、`scripts/check-updates/...`）、CI 文件名、本仓脚本/配置键名、具体包名实证。本仓特有内容放 `docs/channel-ops.md`（仓库层）或 `CODING_STANDARDS.md`（写法护栏），skill 用泛指（「仓库规范」「`<channel>`」）引用。
+- **渐进式披露**：`SKILL.md` 只放通用流程与按需路由，≤200 行；`references/` 一个主题一个文件，单文件 ≤300 行，超限按主题拆分并在 `SKILL.md` 的 References 段登记路由。SKILL.md 正文不堆主题细节，细节进 references。
+- **历史个案**：事故复盘、一次性审查实证归档到 `docs/history/`，不进 skill；可复用的结论提炼进对应主题文件，流水账细节不保留。
+- **新增条目门槛**：主题文件只增可执行结论；带包名/日期/issue 号的单条实证先判断是普适规则还是个案——个案进 `docs/history/`，普适规则去掉专名后写入对应主题文件。
 
 ## 命令
 
