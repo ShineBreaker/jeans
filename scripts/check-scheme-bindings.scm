@@ -11,8 +11,9 @@
 ;;; program-file、gexp 生成的脚本在构建期不检查全局变量是否绑定：未绑定
 ;;; 的引用要到运行到那一行才报错，没走到的分支测不出来。这里把脚本的每个
 ;;; 顶层表达式编译到 tree-il——只执行顶层的 use-modules 来建立导入环境，
-;;; 其余一律不求值——全局引用都会落成 toplevel-ref / module-ref 节点，
-;;; 再逐个对照「导入模块的导出 + core + 脚本内 define」。
+;;; 其余一律不求值——全局的引用与赋值都会落成 toplevel-ref / toplevel-set /
+;;; module-ref / module-set 节点，再逐个对照「导入模块的导出 + core + 脚本内
+;;; define」。
 ;;;
 ;;; core 名单按运行本脚本的这个 Guile 判断。产物脚本的 shebang 指向 store
 ;;; 里的另一个 Guile 时，再让那个版本核对一遍。
@@ -25,7 +26,8 @@
 ;;; 退出码：0 干净，1 有未绑定引用，2 用法不对。
 ;;;
 ;;; 覆盖边界：只回答「有没有绑定」。拼错成另一个已经存在的绑定、实参个数
-;;; 不对、导入模块自身的惰性求值问题，都查不出来。
+;;; 不对、导入模块自身的惰性求值问题、经 eval 或 module-ref 动态取的名字，
+;;; 都查不出来。
 
 (use-modules (language tree-il)       ; tree-il-fold 与各类节点
              (system base compile)    ; compile
@@ -61,19 +63,26 @@
     (('eval-when _ . body) (for-each import-top-level! body))
     (_ #f)))
 
-;; 全局引用在 tree-il 里只有三种形态：本模块的 define 与引用，以及显式的
-;; (@ 模块 名字) 引用
+;; 全局的引用与赋值在 tree-il 里只有四种形态：本模块的 define、引用与赋值，
+;; 以及显式的 (@ 模块 名字) 引用与赋值
 (define (collect form)
   (tree-il-fold
    (lambda (node acc)
      (cond ((toplevel-define? node)
             (cons (list 'define (toplevel-define-name node)) acc))
            ((module-ref? node)
-            (cons (list 'module-ref (module-ref-mod node)
+            (cons (list 'module (module-ref-mod node)
                         (module-ref-name node) (module-ref-public? node))
+                  acc))
+           ((module-set? node)
+            (cons (list 'module (module-set-mod node)
+                        (module-set-name node) (module-set-public? node))
                   acc))
            ((toplevel-ref? node)
             (cons (list 'toplevel (toplevel-ref-name node)) acc))
+           ;; set! 一个从未定义的全局，运行时和引用一样报未绑定
+           ((toplevel-set? node)
+            (cons (list 'toplevel (toplevel-set-name node)) acc))
            (else acc)))
    (lambda (node acc) acc)
    '()
@@ -161,11 +170,11 @@
         (remove (lambda (name)
                   (or (member name defined) (visible-here? name)))
                 globals))
-       ;; 显式的 (@ 模块 名字) 引用，编译期并不检查那个模块存不存在
+       ;; 显式的 (@ 模块 名字) 引用与赋值，编译期并不检查那个模块存不存在
        (unresolved
         (filter-map (lambda (node)
                       (match node
-                        (('module-ref module name _)
+                        (('module module name _)
                          (and (not (catch #t
                                       (lambda ()
                                         (module-variable (resolve-module module)
@@ -174,7 +183,7 @@
                               (cons module name)))
                         (_ #f)))
                     (delete-duplicates
-                     (filter (lambda (node) (eq? (car node) 'module-ref))
+                     (filter (lambda (node) (eq? (car node) 'module))
                              nodes))))
        (core (filter in-guile? (remove (lambda (name) (member name defined))
                                        globals))))
@@ -184,8 +193,9 @@
           (cond ((null? unresolved)
                  (if (null? unbound) "" (format #f "：~a" unbound)))
                 (else
-                 (format #f "：~a；引用了不存在模块里的名字 ~a"
-                         unbound unresolved))))
+                 (format #f "~a；引用或赋值了不存在模块里的名字 ~a"
+                         (if (null? unbound) "" (format #f "：~a" unbound))
+                         unresolved))))
   (exit (if (and (null? unbound)
                  (null? unresolved)
                  (check-with-script-guile core))
