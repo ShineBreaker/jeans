@@ -416,7 +416,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.52")
+    (version "4.0.54")
     (source
      (origin
        (method url-fetch)
@@ -424,7 +424,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "0cziyc39cjikqw320icym4fa8f1dxan3bspqn91jlji2kg06fbkb"))))
+        (base32 "1bb1f3rrcz16618rhm16bflxmj3yabq1am2n3qlpsi7ddwnyn7qz"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -578,8 +578,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "a1ca2c6475555d602c5d75f314442fe30aa442ce")
-        (revision "11"))
+  (let ((commit "abf5e232308c8cd51963605711ac6d0a4a084d4b")
+        (revision "12"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -591,7 +591,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0nxfa1k07lx220jbi86f03n9hyjnljf2jspnaii6cbx4hirvx70x"))))
+          (base32 "1w1fkmmxjcj23ap6jlw0gy2s2j8s4jpad8a7wbi7m0d4hn5jklh2"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -800,7 +800,7 @@ configurable knowledge-base root (@env{KB_ROOT}, default
 (define-public prettier-bin
   (package
     (name "prettier-bin")
-    (version "3.10.2")
+    (version "3.10.3")
     (source
       (origin
         (method url-fetch)
@@ -809,7 +809,7 @@ configurable knowledge-base root (@env{KB_ROOT}, default
               version
               ".tgz"))
         (sha256
-          (base32 "1fsk35manks02l7n96sly40i8slc857hjjkw450iy2rlr6z00pqv"))))
+          (base32 "0z26jzbib2dw4i1864lc3kqp0i1n0hm4qs3kpw2z1v4835bbg8zz"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -904,7 +904,7 @@ prebuilt Linux binary.")
 (define-public biome-bin
   (package
     (name "biome-bin")
-    (version "2.6.10")
+    (version "2.6.11")
     (source
      (origin
        (method url-fetch)
@@ -912,7 +912,7 @@ prebuilt Linux binary.")
              "https://github.com/biomejs/biome/releases/download/"
              "@biomejs/biome@" version "/biome-linux-x64"))
        (sha256
-        (base32 "1imz44a1pkqfwvlvf75q59p75kbppjszh81jrlwmjw7iap2cr0cs"))))
+        (base32 "0wri1ndp357jjj5zkaf6ly5iwcph7019j119xyz5pnr54z03wk69"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1470,7 +1470,7 @@ prebuilt release binary.")
 (define-public gh
   (package
     (name "gh")
-    (version "2.106.1")
+    (version "2.107.0")
     (source
      (origin
        (method url-fetch)
@@ -1479,7 +1479,7 @@ prebuilt release binary.")
        (uri (string-append "https://github.com/cli/cli/releases/download/v"
                            version "/gh_" version "_linux_amd64.tar.gz"))
        (sha256
-        (base32 "0v96alcr93q1j9ka53dkh6kb0n19b7flisi9nz7jv23c02kv3fhv"))))
+        (base32 "0w5jpfbdgpgjj274g5pmxg0ax44lkgjs93vghg5qrkr3sghpxx9z"))))
     (build-system copy-build-system)
     (arguments
      '(#:install-plan

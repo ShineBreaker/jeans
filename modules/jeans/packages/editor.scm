@@ -65,7 +65,7 @@
 (define-public lem-next-bin
   (package
     (name "lem-next-bin")
-    (version "20261210-1331")
+    (version "20261212-1359")
     (source
      (origin
        (method url-fetch)
@@ -73,7 +73,7 @@
              "https://github.com/lem-project/lem/releases/download/"
              "nightly-latest/Lem-x86_64.AppImage"))
        (sha256
-        (base32 "0xyhi4s8gr8f44pj87wh9rlkhzv5800mxb7h189ylg234wvfzd4x"))))
+        (base32 "133m7zzsqpiz43bpwxx8dbmh6wy8cy935d40z3xgkhgj5pra2g4n"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -684,7 +684,7 @@ package provides the prebuilt binary release.")
 (define-public wu-bin
   (package
     (name "wu-bin")
-    (version "1.7.0")
+    (version "1.8.0")
     (source
      (origin
        (method url-fetch)
@@ -692,7 +692,7 @@ package provides the prebuilt binary release.")
              "https://github.com/dstrml/wu/releases/download/v"
              version "/wu-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "102fk48zw56gn67j3cy4lgx4i3jf38xqnswg2v8q8psiyswfbr08"))))
+        (base32 "0if9gvq8jh24kg328dqlivww2548f7bhi79c6v8vf3zfwm5hpkcd"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -856,7 +856,7 @@ interpreter embedded as its scripting and event engine.")
 (define-public openidea-bin
   (package
     (name "openidea-bin")
-    (version "0.1.59")
+    (version "0.1.60")
     (source
      (origin
        (method url-fetch)
@@ -864,7 +864,7 @@ interpreter embedded as its scripting and event engine.")
              "https://github.com/l0ng-ai/openidea/releases/download/v"
              version "/OpenIDEA_" version "_amd64.deb"))
        (sha256
-        (base32 "03yq47p533jf5hgg2wkrnms431g9j0vvnbz6r1i3xcrg8vpwsy6s"))))
+        (base32 "1886kzy983k1fbafg1iynvggm9w31jm7icv6dahivbyi5qnfmfbr"))))
     (build-system binary-build-system)
     (arguments
      (list
