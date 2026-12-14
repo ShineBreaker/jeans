@@ -3933,6 +3933,12 @@ which would write this store path into your shell profile.")
        (sha256
         (base32 "0kss2ksqnk9ff7gn0vwybzvqfplg6c0ppydxa3fjhidllkcl3r1r"))))
     (build-system electron-build-system)
+    ;; 2.3 GiB 的 llama.cpp GPU 后端单独成 output：默认安装只拿 out
+    ;; （vulkan 41 MiB + cpu 62 MiB，本机 Intel Arc 自动选 vulkan），
+    ;; CUDA/HIP 由用户按需 `guix install hermes-agent-bin:cuda` 取。
+    ;; out 不引用这两个 output（文件是移动而非软链），装 out 不会把它们
+    ;; 拖进闭包。
+    (outputs '("out" "cuda" "hip"))
     (arguments
      (list
       #:program "hermes-desktop"
@@ -3956,6 +3962,7 @@ which would write this store path into your shell profile.")
                     "bin/hermes-desktop"))
       #:modules '((guix build utils)
                   (ice-9 binary-ports)
+                  (ice-9 ftw)
                   (ice-9 popen)
                   (ice-9 rdelim)
                   (ice-9 textual-ports)
@@ -4005,6 +4012,34 @@ which would write this store path into your shell profile.")
                   (invoke "unsquashfs" "-o" (number->string offset)
                           "-d" "extracted" "-no-progress" appimage)
                   (delete-file appimage)))))
+          ;; llama.cpp GPU 后端拆到独立 output。放在 patchelf 之后：这些
+          ;; .so 与其他 payload ELF 一样需要 interpreter/RPATH，先 patch
+          ;; 再移出，out 里不留任何指向 cuda/hip 的引用。目录布局保持
+          ;; resources/agent-payload/tools/<name>；用户把它软链进
+          ;; ~/.hermes/tools/（PM 的可写 store）即可被应用发现，或直接用
+          ;; 应用内 PM 下载安装。
+          (add-after 'patchelf 'split-gpu-backends
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let ((tools (string-append
+                            (assoc-ref outputs "out")
+                            "/lib/hermes-agent/resources/agent-payload/tools")))
+                (for-each
+                 (lambda (prefix output)
+                   (let ((matches (scandir tools
+                                           (lambda (name)
+                                             (string-prefix? prefix name)))))
+                     (unless (pair? matches)
+                       (error "hermes: 找不到 GPU 后端目录" prefix))
+                     (for-each
+                      (lambda (name)
+                        (let ((dst (string-append (assoc-ref outputs output)
+                                                  "/resources/agent-payload/tools/"
+                                                  name)))
+                          (mkdir-p (dirname dst))
+                          (rename-file (string-append tools "/" name) dst)))
+                      matches)))
+                 '("llamacpp-cuda-" "llamacpp-hip-")
+                 '("cuda" "hip")))))
           ;; stamp 改成 external（理由见包前注释），并清掉 bundle 里被
           ;; esbuild 内联成常量的同一份声明。
           (add-after 'install 'externalise-update-ownership
