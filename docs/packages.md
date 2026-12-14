@@ -33,7 +33,7 @@
 | `magpie-bin`                   | Menu-bar hub that routes AI coding agents to any model         |
 | `minimax-code-bin`             | Open-source coding agent for your terminal, powered by MiniMax |
 | `omo-bin`                      | AI coding agent CLI with memory system and extensions          |
-| `opencode-desktop-bin`         | AI coding agent desktop application                            |
+| `opencode-rune-bin`            | Native desktop client for OpenCode (Rune)                      |
 | `orca-ide-bin`                 | IDE for running fleets of AI coding agents                     |
 | `paseo-bin`                    | Self-hosted desktop client for orchestrating coding agents     |
 | `pi-bin`                       | Minimal, extensible agent harness for the terminal             |

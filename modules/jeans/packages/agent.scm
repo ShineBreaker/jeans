@@ -1404,92 +1404,107 @@ OpenAI-compatible endpoint.  This package installs the upstream
 prebuilt distribution and launches it with the store Node.js runtime.")
     (license license:expat)))
 
-(define-public opencode-desktop-bin
+;;; OpenCode (Rune)：anomalyco/opencode-rune 的预编译桌面端（MIT）。
+;;;
+;;; 与它替代的 Electron 版 opencode-desktop 完全不同：Rune 是 Rust 原生外壳
+;;; （winit/wry）+ 自有浏览器引擎，首次启动从 anoma.ly 下载 Chromium 内核
+;;; 到 ~/.local/share/rune-opencode：
+;;;   - usr/bin/opencode-rune          原生外壳（GUI 入口，195 MB）
+;;;   - usr/share/opencode-rune/opencode-cli
+;;;                                    sidecar（297 MB 单文件，NEEDED 只有
+;;;                                    libc），内嵌 agent core
+;;;   - usr/share/opencode-rune/opencode-cli.version
+;;;   - usr/share/opencode-rune/apparmor-profile（Guix 无 AppArmor，原样留档）
+;;;
+;;; 布局是硬约束：外壳按 current_exe 的父目录推
+;;; <prefix>/share/opencode-rune/opencode-cli，所以必须保持
+;;; bin/opencode-rune + share/opencode-rune/ 的前缀形状；换成 libexec 或
+;;; 符号链接入口会让它找不到 sidecar。
+;;;
+;;; 主程序 NEEDED 只有 libc：wayland / libxkbcommon / GTK / X11 全是 dlopen，
+;;; glibc 的 dlopen 不查 RUNPATH，必须由 wrapper 注入 LD_LIBRARY_PATH。winit
+;;; 还要 xkbcommon 的键表：XKB_CONFIG_ROOT 指向 xkeyboard-config 的
+;;; share/X11/xkb（Guix 没有 /usr/share/X11/xkb，缺了启动即
+;;; panic: XKBNotFound）。
+;;;
+;;; 自更新：deb 构建里 updater 是 Disabled（实测 "updater: none in this
+;;; build"），版本交给本通道。wrap-program 把真实二进制改名为同目录的
+;;; .opencode-rune-real，前缀推导仍然成立（实测窗口正常打开）。
+(define-public opencode-rune-bin
   (package
-    (name "opencode-desktop-bin")
-    (version "2.5.1")
+    (name "opencode-rune-bin")
+    (version "0.0.0-dev-610")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
-             "https://github.com/anomalyco/opencode/releases/download/"
-             "v" version "/opencode-desktop-linux-amd64.deb"))
+             "https://github.com/anomalyco/opencode-rune/releases/download/v"
+             version "/OpenCode-Rune-" version "-linux-x64.deb"))
        (sha256
-        (base32 "1wnk4iin7sw2sclqw8vpcl537z5h8b97j5y4vskjiii5vaw7n2ww"))))
-    (build-system electron-build-system)
+        (base32 "0hjrmlxji6r9lnnjj1x2558gq1zq11hvx5hi163lcn0jdwrjcq0x"))))
+    (build-system binary-build-system)
     (arguments
      (list
-      #:program "opencode-desktop"
-      #:app-dir "lib/opencode-desktop"
-      #:application-directory "opencode-desktop"
       #:unpack-method 'deb-xz
       #:install-plan
-      #~'(("opt/OpenCode" "lib/opencode-desktop"))
-      ;; install-bin symlink, generated desktop entry and per-size icon
-      ;; rename are beyond install-plan/desktop-files: kept as small
-      ;; escape-hatch phases on top of the electron defaults.
-      #:modules '((guix build utils)
-                  (ice-9 ftw)
-                  (ice-9 regex)
-                  (srfi srfi-26))
-      #:imported-modules '((guix build utils))
+      #~'(("usr/bin/opencode-rune" "bin/opencode-rune")
+          ("usr/share/opencode-rune/" "share/opencode-rune/")
+          ("usr/share/applications/opencode-rune.desktop"
+           "share/applications/opencode-rune.desktop")
+          ("usr/share/icons/hicolor/" "share/icons/hicolor/")
+          ("usr/share/doc/opencode-rune/" "share/doc/opencode-rune/"))
+      #:patchelf-plan
+      #~'(("bin/opencode-rune")
+          ("share/opencode-rune/opencode-cli"))
+      #:desktop-files
+      #~'(("share/applications/opencode-rune.desktop"
+           "bin/opencode-rune"))
+      ;; 复写 wrap：主程序 dlopen wayland/xkbcommon/GTK，只认 LD_LIBRARY_PATH；
+      ;; xkbcommon 的键表用 XKB_CONFIG_ROOT 精确指到 xkeyboard-config。
       #:phases
-      #~(modify-phases (@ (jeans build electron) %standard-phases)
-          (add-after 'patchelf 'install-bin
-            (lambda _
-              (let* ((out #$output)
-                     (bin (string-append out "/bin"))
-                     (exe (string-append
-                           out "/lib/opencode-desktop/ai.opencode")))
-                (mkdir-p bin)
-                (symlink exe (string-append bin "/opencode-desktop")))))
-          (add-after 'install-bin 'install-desktop
-            (lambda _
-              (let* ((out #$output)
-                     (apps (string-append out "/share/applications")))
-                (mkdir-p apps)
-                (make-desktop-entry-file
-                 (string-append apps "/opencode-desktop.desktop")
-                 #:name "OpenCode"
-                 #:type "Application"
-                 #:comment #$(package-synopsis this-package)
-                 #:exec (string-append #$output "/bin/opencode-desktop %U")
-                 #:icon "opencode-desktop"
-                 #:categories '("Development")
-                 #:mime-type '("x-scheme-handler/opencode")
-                 #:startup-w-m-class "OpenCode"))))
-          (add-after 'install-desktop 'install-icons
-            (lambda _
-              (let* ((out #$output)
-                     (icon-src "usr/share/icons/hicolor")
-                     (icon-dst (string-append out "/share/icons/hicolor")))
-                (when (file-exists? icon-src)
-                  (copy-recursively icon-src icon-dst)
-                  (for-each
-                   (lambda (old)
-                     (let ((new (string-append
-                                 (string-append out "/share/icons/hicolor/"
-                                                (match:substring
-                                                 (string-match "/([0-9]+x[0-9]+)/apps/"
-                                                               old) 1)
-                                                "/apps/opencode-desktop.png"))))
-                       (when (file-exists? old)
-                         (copy-file old new))))
-                   (find-files icon-dst "ai\\.opencode\\.png$")))))))))
+      #~(modify-phases %standard-phases
+          (replace 'wrap
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (define (input-lib dir)
+                (let ((lib (string-append dir "/lib")))
+                  (and (file-exists? lib) lib)))
+              (define runtime-labels
+                '("alsa-lib" "at-spi2-core" "cups" "dbus" "eudev" "expat"
+                  "fontconfig-minimal" "gcc:lib" "glib" "glibc" "gtk+"
+                  "libsecret" "libx11" "libxcb" "libxcomposite" "libxdamage"
+                  "libxext" "libxfixes" "libxkbcommon" "libxrandr" "mesa"
+                  "nspr" "nss" "wayland"))
+              (let* ((out (assoc-ref outputs "out"))
+                     (libs (delete-duplicates
+                            (filter-map
+                             (lambda (label)
+                               (let ((dir (assoc-ref inputs label)))
+                                 (and dir (input-lib dir))))
+                             runtime-labels)
+                            string=?)))
+                (wrap-program
+                    (string-append out "/bin/opencode-rune")
+                  `("LD_LIBRARY_PATH" ":" prefix ,libs)
+                  `("XKB_CONFIG_ROOT" ":" = (,(string-append
+                                               #$(this-package-input
+                                                  "xkeyboard-config")
+                                               "/share/X11/xkb"))))))))
+      #:modules '((guix build utils)
+                  (srfi srfi-1))))
     (native-inputs (list binutils tar xz))
     (inputs `(("alsa-lib" ,alsa-lib)
               ("at-spi2-core" ,at-spi2-core)
               ("bash-minimal" ,bash-minimal)
-              ("nss-certs" ,nss-certs)
               ("cups" ,cups)
               ("dbus" ,dbus)
               ("eudev" ,eudev)
               ("expat" ,expat)
               ("fontconfig-minimal" ,fontconfig)
               ("gcc:lib" ,gcc "lib")
-              ("glibc" ,glibc)
               ("glib" ,glib)
+              ("glibc" ,glibc)
               ("gtk+" ,gtk+)
+              ("libsecret" ,libsecret)
               ("libx11" ,libx11)
               ("libxcb" ,libxcb)
               ("libxcomposite" ,libxcomposite)
@@ -1499,14 +1514,20 @@ prebuilt distribution and launches it with the store Node.js runtime.")
               ("libxkbcommon" ,libxkbcommon)
               ("libxrandr" ,libxrandr)
               ("mesa" ,mesa)
-              ("nss" ,nss)))
-    (properties `((upstream-name . "opencode-desktop")))
-    (home-page "https://opencode.ai")
-    (synopsis "AI coding agent desktop application")
+              ("nspr" ,nspr)
+              ("nss" ,nss)
+              ("wayland" ,wayland)
+              ("xkeyboard-config" ,xkeyboard-config)))
+    (properties `((upstream-name . "opencode-rune")
+                  (accept-pre-releases? . #t)))
+    (home-page "https://github.com/anomalyco/opencode-rune")
+    (synopsis "Native desktop client for OpenCode (Rune)")
     (description
-     "OpenCode is a terminal-based AI coding agent with a desktop GUI built
-with Electron.  It supports multiple LLM providers and offers an interactive
-coding experience with context awareness.")
+     "OpenCode (Rune) is the native desktop client of the OpenCode coding
+agent.  It runs the agent in a Rust shell with its own browser engine and
+shares sessions, configuration and credentials with the OpenCode command
+line.  This package installs the vendor's prebuilt x86_64 Linux release;
+the browser engine is downloaded on first launch.")
     (license license:expat)
     (supported-systems '("x86_64-linux"))))
 

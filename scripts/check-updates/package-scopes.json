@@ -791,8 +791,8 @@
       "scope": "prebuilt"
     },
     {
-      "build_system": "jeans-electron",
-      "name": "opencode-desktop-bin",
+      "build_system": "jeans-binary",
+      "name": "opencode-rune-bin",
       "scope": "prebuilt"
     },
     {
