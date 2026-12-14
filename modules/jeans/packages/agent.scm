@@ -2393,7 +2393,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.6462")
+    (version "0.1.6464")
     (source
      (origin
        (method url-fetch)
@@ -2401,7 +2401,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "0310rrv67pwkk5r7dw7sg34pxhvdxg32vfj9inwiakqdf6lk39lw"))))
+        (base32 "1lab30hjrdddhzf264w6wyd37xyl0s25xxwgdnc0f5ks2b2c10zj"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2805,7 +2805,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.0.50")
+    (version "1.0.51")
     (source
      (origin
        (method url-fetch)
@@ -2813,7 +2813,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "0p5s7svkj30cd19ifkbjjxlbjyvz6zl9samwjhgsv86ckgp6qbwa"))))
+        (base32 "05vzhhqa2gq22skdqxqcf384lc63ysr2abr9cb8ldkpi3b53g890"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2917,7 +2917,7 @@ required for the hosted features.")
 (define-public deepseek-harness-desktop-bin
   (package
     (name "deepseek-harness-desktop-bin")
-    (version "0.37.2")
+    (version "0.37.3")
     (source
      (origin
        (method url-fetch)
@@ -2929,7 +2929,7 @@ required for the hosted features.")
              ;; bordeaux / ci 兜底再 Disarchive，全部 404 后才报失败。
              version ".deb"))
        (sha256
-        (base32 "08jv1xqigrd4sv7j7szhqfrnkx6z23vilgfibhqr6a6wz6hi16si"))))
+        (base32 "055h79vglrl8q5h9714cb9m2s88mm1m6ns9h52wmi1568h1kymf7"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -3944,7 +3944,7 @@ which would write this store path into your shell profile.")
 (define-public hermes-agent-bin
   (package
     (name "hermes-agent-bin")
-    (version "1.0.3")
+    (version "1.0.4")
     (source
      (origin
        (method url-fetch)
@@ -3952,7 +3952,7 @@ which would write this store path into your shell profile.")
              "https://hermes-assets.nousresearch.com/releases/tag/rc.3-v1.0.0/"
              "HermesBundled-" version "-linux-x86_64.AppImage"))
        (sha256
-        (base32 "1h7f2pz2wnvylmsf4szj11ms75fa4kjyzas6nmjbr36p3c4ahfys"))))
+        (base32 "06m6c7dni9kg9l7hr3ps3i6n49zcg2fasz8ifm9id40vznha6zcr"))))
     (build-system electron-build-system)
     ;; 2.3 GiB 的 llama.cpp GPU 后端单独成 output：默认安装只拿 out
     ;; （vulkan 41 MiB + cpu 62 MiB，本机 Intel Arc 自动选 vulkan），

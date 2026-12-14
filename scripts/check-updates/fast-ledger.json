@@ -179,6 +179,60 @@
       "package": "ardia-bin",
       "old_version": "0.2.50",
       "new_version": "0.2.51"
+    },
+    {
+      "date": "2026-12-14",
+      "package": "iterm2-color-schemes",
+      "old_version": "20261207-150629-efd3818",
+      "new_version": "20261214-150734-5783bad"
+    },
+    {
+      "date": "2026-12-14",
+      "package": "magpie-bin",
+      "old_version": "0.1.6462",
+      "new_version": "0.1.6464"
+    },
+    {
+      "date": "2026-12-14",
+      "package": "crommacode",
+      "old_version": "1.0.50",
+      "new_version": "1.0.51"
+    },
+    {
+      "date": "2026-12-14",
+      "package": "deepseek-harness-desktop-bin",
+      "old_version": "0.37.2",
+      "new_version": "0.37.3"
+    },
+    {
+      "date": "2026-12-14",
+      "package": "hermes-agent-bin",
+      "old_version": "1.0.3",
+      "new_version": "1.0.4"
+    },
+    {
+      "date": "2026-12-14",
+      "package": "cc-switch-bin",
+      "old_version": "4.0.54",
+      "new_version": "4.0.55"
+    },
+    {
+      "date": "2026-12-14",
+      "package": "amber-pm",
+      "old_version": "1.3.2-12.abf5e23",
+      "new_version": "1.3.2-13.0a8cc0d"
+    },
+    {
+      "date": "2026-12-14",
+      "package": "ai-usagebar-bin",
+      "old_version": "1.58.0",
+      "new_version": "1.59.0"
+    },
+    {
+      "date": "2026-12-14",
+      "package": "dbx-bin",
+      "old_version": "0.6.80",
+      "new_version": "0.6.81"
     }
   ]
 }
