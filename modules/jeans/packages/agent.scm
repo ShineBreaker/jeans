@@ -2076,8 +2076,16 @@ configure.  This package provides the prebuilt desktop release.")
               ("libxfixes" ,libxfixes)
               ("libxkbcommon" ,libxkbcommon)
               ("libxrandr" ,libxrandr)
+              ;; 与 deepseek-harness-desktop 共用同一组 input、同一顺序：两包
+              ;; 同为 Electron 44.7.0，上游主程序与 libffmpeg.so 逐字节相同，
+              ;; origin-rpath? 之后 RPATH 字符串一致，gc --optimise 才能把
+              ;; 229 MB 的主程序硬链接成一份。
+              ("libappindicator" ,libappindicator)
               ("mesa" ,mesa)
-              ("nss" ,nss)))
+              ("nss" ,nss)
+              ("openssl" ,openssl)
+              ("vulkan-loader" ,vulkan-loader)
+              ("wayland" ,wayland)))
     (home-page "https://zcode.z.ai/")
     (synopsis "Desktop application for agent-assisted development")
     (description
@@ -2946,6 +2954,10 @@ required for the hosted features.")
               ("glib:bin" ,glib "bin")
               ("gnome-keyring" ,gnome-keyring)
               ("gtk+" ,gtk+)
+              ;; 与 zcode 共用同一组 input、同一顺序（见 zcode 的定义）：两包
+              ;; 同为 Electron 44.7.0，上游主程序与 libffmpeg.so 逐字节相同，
+              ;; origin-rpath? 后 RPATH 一致才能让 gc --optimise 去重。
+              ("libsecret" ,libsecret)
               ("libx11" ,libx11)
               ("libxcb" ,libxcb)
               ("libxcomposite" ,libxcomposite)

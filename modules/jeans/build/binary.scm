@@ -48,6 +48,18 @@
 ;;;   store 长路径 page-shift 会把 .dynamic 压进只读段，ld 启动即段错误）。
 ;;; - #:preserve-rpath?（默认 #f）：#t 时新 RPATH =
 ;;;   $ORIGIN:旧RPATH:计算值（prepend 保 $ORIGIN 且保留旧值）。
+;;; - #:origin-rpath?（默认 #f）：#t 时不再把 out/lib/<app> 的绝对 store
+;;;   路径写进 RPATH，代之以裸 $ORIGIN（= 每个 ELF 自己所在目录，ld.so
+;;;   按对象解析）。同一 input 集合的包因此得到完全相同的 RPATH 字符串，
+;;;   同版本同 fuse 的 Electron 核心文件（主程序、libffmpeg.so 等）经
+;;;   patchelf 后字节相同，guix gc --optimise 得以硬链接去重（zcode 与
+;;;   deepseek-harness-desktop 的 229 MB 主程序实证）。代价：位于子目录的
+;;;   ELF 失去 lib 根的搜索路径，上游自带的 $ORIGIN 相对段仍经
+;;;   kept-rpath-entries 保留；打包后须用 ld.so --list 复查 NEEDED。
+;;; - #:rpath-exclude-inputs：label 列表，auto-lib-dirs 跳过这些 input 的
+;;;   /lib。构建期工具（native-inputs 的 binutils/python/xz 等）不该进
+;;;   运行期 RPATH，且会破坏同族包的 RPATH 一致性。electron 层默认把
+;;;   native-inputs 的 label 全量加入。
 ;;; - #:patchelf-exclude：输出内相对路径前缀列表（文件或目录均可），
 ;;;   命中的 ELF 整体跳过 patchelf，保留上游 RPATH/interpreter 原状。
 ;;;   用于自包含 bundle（如 sharp-libvips 的 $ORIGIN RPATH 本就自足），
@@ -311,12 +323,14 @@ lib/<SHORT>/，跳过 gnu-build 每阶段落盘的环境快照 environment-varia
 
 (define (compose-rpath preserve-rpath? old rpath)
   "组装最终 RPATH：preserve-rpath? 时前置裸 $ORIGIN，再拼保留的旧段与计算段，
-整体去重。旧值经 kept-rpath-entries 过滤，不再原样带进构建机路径。"
+整体去重（含计算段内部的重复：origin-rpath? 下计算段本身就以 $ORIGIN 开头，
+不拆开去重会得到 $ORIGIN:$ORIGIN:…）。旧值经 kept-rpath-entries 过滤，不再
+原样带进构建机路径。"
   (string-join
    (delete-duplicates
     (append (if preserve-rpath? (list "$ORIGIN") '())
             (kept-rpath-entries old)
-            (list rpath))
+            (split-colon rpath))
     string=?)
    ":"))
 
@@ -473,6 +487,8 @@ strace 无任何 openat）。正常二进制 .dynamic 本就在 RW 段，此处 
                    (patchelf-plan '())
                    (patchelf-exclude '())
                    (preserve-rpath? #f)
+                   (origin-rpath? #f)
+                   (rpath-exclude-inputs '())
                    (lib-dir #f)
                    (package-name #f)
                    #:allow-other-keys)
@@ -500,20 +516,22 @@ strace 无任何 openat）。正常二进制 .dynamic 本就在 RW 段，此处 
                       '()
                       (let ((label (car entry))
                             (dir (cdr entry)))
-                        (filter-map
-                         (lambda (sub)
-                           (let ((lib (string-append dir sub)))
-                             (and (file-exists? lib) lib)))
-                         ;; nss 的库在 <nss>/lib/nss/ 而非顶层 /lib
-                         ;; （electron 层 wrapper 的 LD_LIBRARY_PATH
-                         ;; 同款特判）。utilityProcess.fork 等子进程
-                         ;; 以过滤后的 env 重新 exec 主二进制，
-                         ;; LD_LIBRARY_PATH 丢失、只认 RUNPATH：缺这一环
-                         ;; 即 libnss3.so cannot open、子进程退出 127
-                         ;; （qoder-cn 远程控制实证）。
-                         (if (string=? label "nss")
-                             '("/lib" "/lib/nss")
-                             '("/lib"))))))
+                        (if (member label rpath-exclude-inputs)
+                            '()
+                            (filter-map
+                             (lambda (sub)
+                               (let ((lib (string-append dir sub)))
+                                 (and (file-exists? lib) lib)))
+                             ;; nss 的库在 <nss>/lib/nss/ 而非顶层 /lib
+                             ;; （electron 层 wrapper 的 LD_LIBRARY_PATH
+                             ;; 同款特判）。utilityProcess.fork 等子进程
+                             ;; 以过滤后的 env 重新 exec 主二进制，
+                             ;; LD_LIBRARY_PATH 丢失、只认 RUNPATH：缺这一环
+                             ;; 即 libnss3.so cannot open、子进程退出 127
+                             ;; （qoder-cn 远程控制实证）。
+                             (if (string=? label "nss")
+                                 '("/lib" "/lib/nss")
+                                 '("/lib")))))))
                 inputs)
                string=?))
              (targets
@@ -564,13 +582,17 @@ strace 无任何 openat）。正常二进制 .dynamic 本就在 RW 段，此处 
             ;; lib 目录的 SPEC 会静默丢掉其余 inputs 的顶层 /lib
             ;;（open-wallpaper-engine-bin 0.3.1 实证：bridge SPEC 顶掉
             ;; 了 lz4/ffmpeg-7 全家）。
+            ;; origin-rpath? 时 lib-dir 换成裸 $ORIGIN：每个 ELF 的 $ORIGIN
+            ;; 就是它自己的目录，主程序/同目录 .so 照常解析，而 RPATH 字符串
+            ;; 不再随 out 的 store 哈希与目录层级变化（见模块注释）。
             (let ((rpath (string-join
                           (delete-duplicates
-                           (append (if (and lib-dir
-                                         (file-exists? lib-dir)
-                                         (file-is-directory? lib-dir))
-                                       (list lib-dir)
-                                       '())
+                           (append (cond (origin-rpath? '("$ORIGIN"))
+                                         ((and lib-dir
+                                               (file-exists? lib-dir)
+                                               (file-is-directory? lib-dir))
+                                          (list lib-dir))
+                                         (else '()))
                                    (map (lambda (spec)
                                           (resolve-rpath-input inputs spec))
                                         specs)
@@ -717,6 +739,8 @@ strace 无任何 openat）。正常二进制 .dynamic 本就在 RW 段，此处 
                        (patchelf? #t)
                        (patchelf-plan '())
                        (preserve-rpath? #f)
+                       (origin-rpath? #f)
+                       (rpath-exclude-inputs '())
                        (wrap? #t)
                        (wrap-plan '())
                        (telemetry-opt-out? #t)
@@ -739,6 +763,7 @@ PACKAGE-NAME 为 host 传来的 derivation 全名。"
          (rest (strip-keys args '(#:source #:system #:outputs #:inputs #:phases
                                      #:package-name #:app-dir #:unpack-method #:install-plan
                                      #:patchelf? #:patchelf-plan #:preserve-rpath?
+                                     #:origin-rpath? #:rpath-exclude-inputs
                                      #:lib-dir #:wrap? #:wrap-plan
                                      #:telemetry-opt-out? #:auto-update-opt-out?
                                      #:desktop-files))))
@@ -754,6 +779,8 @@ PACKAGE-NAME 为 host 传来的 derivation 全名。"
            #:patchelf? patchelf?
            #:patchelf-plan patchelf-plan
            #:preserve-rpath? preserve-rpath?
+           #:origin-rpath? origin-rpath?
+           #:rpath-exclude-inputs rpath-exclude-inputs
            #:lib-dir (string-append out "/lib/" dir)
            #:package-name dir
            ;; 原值透传给 phases（electron 的 wrap-electron 等读 "lib/<app>" 形式）。

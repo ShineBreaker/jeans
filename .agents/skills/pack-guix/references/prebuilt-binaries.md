@@ -60,6 +60,15 @@ jpackage 打出的 .deb 是 app-image：`bin/<launcher>`（十几 KB 的 C launc
 
 **`.node` 与 `.so` 的 RPATH 规则**（2026-11-07 两次修）：`library-file?` 曾把 `.node` 误判成非库（`string-suffix?` 参数写反，恒为 #f），所有 Electron 包的 native addon 从来没拿到 Guix RPATH——qoder-cn 的 keytar 因此 `dlopen` 不到主程序没链的 `libsecret-1.so.0`。修复后 `.node` 与 `.so` 一视同仁走 library 分支；旧 RPATH 经 `kept-rpath-entries` 过滤：**保留 `$ORIGIN` 相对段与 `/gnu/store` 绝对段，丢弃构建机路径（`/home/runner`、`/usr/lib`）与空段并去重**。因此 `#:preserve-rpath? #t` 不再承担「保住 $ORIGIN」的职责，它现在只是额外前置一个裸 `$ORIGIN`；自包含子树仍可用 `#:patchelf-exclude`，但理由只剩 patchelf 变形风险（如 cindy-cn-bin 的 `libvips-cpp.so` 有 DT_INIT 失步），不再是为了保住 `$ORIGIN`。
 
+**同族包文件去重：`#:origin-rpath?` + `#:rpath-exclude-inputs`**（2026-12-14）：默认 RPATH 首项是 `out/lib/<app>` 的**绝对 store 路径**，它随包与目录层级变化；即使两个上游二进制逐字节相同，patchelf 后也因 RPATH 不同而哈希不同，`guix gc --optimize` 无从硬链接。electron 构建系统现在默认开两者：
+
+- `#:origin-rpath? #t`：RPATH 首项改写成裸 `$ORIGIN`（ld.so 按每个对象自身目录解析）。主程序与同目录 `.so` 照常解析；子目录里的 ELF 失去 lib 根的搜索路径，由上游自带的 `$ORIGIN` 相对段补位。
+- `#:rpath-exclude-inputs`：electron 层自动收集 `native-inputs` 的全部 label（外加 `patchelf`）并跳过它们的 `/lib`——构建期工具（binutils/python/xz/tar）不该进运行期 RPATH，否则同族包的 RPATH 字符串必然不一致。
+
+去重条件比「同一上游二进制」更严：**Electron 版本、fuse wire、inputs 集合与顺序三项全同**，RPATH 才会逐字节相同。fuse 不同（如仅关 RunAsNode）也会改动主程序字节，去重不成立。实测：两个同为 Electron 44.7.0、主程序与 `libffmpeg.so` 上游逐字节相同、inputs 也对齐的包，改造后主程序（219 MiB）与全部同版本 Electron 核心 `.so`／`.pak` 自动共享同一 inode（不需要手工跑 `guix gc`，daemon 入库即去重）。
+
+改造后的强制回归检查：对**每个**带 PT_INTERP 的 ELF 跑 `env -i <glibc>/lib/ld-linux-x86-64.so.2 --list <elf> | grep 'not found'`，必须为空（本次 11 个 Electron 包共 164 个 ELF 全清洁）；去掉 lib 根绝对路径后，dlopen 型依赖无法由该检查覆盖，仍需各包能启动到 Electron 初始化阶段。
+
 完整模板见 `references/package-template.scm`。
 
 ### 自定位二进制：patchelf 和 wrapper 都不可用

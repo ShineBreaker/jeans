@@ -34,6 +34,16 @@
 ;;; 消费者）。基座 builder 须经 #:allow-other-keys（或显式声明）容忍这些
 ;;; 关键字。
 ;;;
+;;; 本层另外默认两件 RPATH 策略（可经同名关键字覆盖）：
+;;;   #:origin-rpath? 默认 #t —— 基座 RPATH 的 lib 根从 out/lib/<app> 的
+;;;   绝对 store 路径改成裸 $ORIGIN。Electron 主程序与随包 .so 本来就在
+;;;   资源根同目录，$ORIGIN 等价；好处是 RPATH 不再随 out 的 store 哈希
+;;;   与目录层级变化，同版本同 fuse 的 Electron 核心文件经 patchelf 后
+;;;   字节相同，guix gc --optimise 得以硬链接去重。
+;;;   #:rpath-exclude-inputs 自动收 native-inputs 的全部 label —— 构建期
+;;;   工具（binutils/python/xz/tar…）不该进运行期 RPATH，且它们的出现会
+;;;   让同族包的 RPATH 字符串不一致、破坏上述去重。
+;;;
 ;;; safeStorage 兜底（ensure-secret-service）不走关键字：phase 自己在 inputs
 ;;; 里定位 gdbus / gnome-keyring-daemon / gcr-prompter，三者齐备才注入。值随
 ;;; builder 参数透传的键在基座 builder 里必须逐个显式转发（见 binary.scm 的
@@ -41,6 +51,7 @@
 
 (define-module (jeans build-system electron)
   #:use-module (guix build-system)
+  #:use-module (guix packages)
   #:use-module ((jeans build-system binary) #:prefix binary:)
   #:use-module (srfi srfi-1)
   #:export (electron-build-system
@@ -112,6 +123,8 @@ input \"" label "\" (required by the default electron wrap); add ~
                 (wayland? 'inject-flags)
                 (program #f)
                 (app-dir #f)
+                (origin-rpath? #t)
+                (rpath-exclude-inputs '())
                 #:allow-other-keys
                 #:rest arguments)
   "校验 Electron 参数、填默认值，经基座 lower 成 bag 后 bag inherit 追加 Electron 参数
@@ -119,6 +132,19 @@ input \"" label "\" (required by the default electron wrap); add ~
   (let* ((user-phases (plist-ref #:phases arguments))
          (user-modules (plist-ref #:modules arguments))
          (user-imported (plist-ref #:imported-modules arguments))
+         ;; 构建期工具不进运行期 RPATH：native-inputs 的 label 全量排除，
+         ;; 再加上用户显式排除项（去重保序）。label 形态视声明方式而定：
+         ;; 裸包列表用 package-name，显式 (label package) 用 car。
+         (native-labels
+          (filter-map (lambda (entry)
+                        (cond ((pair? entry) (car entry))
+                              ((package? entry) (package-name entry))
+                              (else #f)))
+                      (or native-inputs '())))
+         (rpath-exclude-inputs
+          (delete-duplicates
+           (append rpath-exclude-inputs native-labels '("patchelf"))
+           string=?))
          ;; Guile 的 #:rest 保留全部实参（含已被 #:key 具名的），此处把本层
          ;; 已显式转发的键剥离，只剩基座私有的透传键（如 #:tests?），原样交基座 lower。
          (rest (plist-drop '(#:source #:inputs #:native-inputs #:outputs
@@ -126,6 +152,7 @@ input \"" label "\" (required by the default electron wrap); add ~
                               #:disable-updater? #:application-directory
                               #:wayland?
                               #:program #:app-dir
+                              #:origin-rpath? #:rpath-exclude-inputs
                               #:phases #:modules #:imported-modules)
                              arguments)))
     (validate-electron-arguments program app-dir application-directory
@@ -149,6 +176,12 @@ input \"" label "\" (required by the default electron wrap); add ~
                                     #:wayland? wayland?
                                     #:disable-updater? disable-updater?
                                     #:application-directory application-directory
+                                    #:origin-rpath? origin-rpath?
+                                    ;; bag arguments 会作为代码嵌入 builder，
+                                    ;; 裸列表会被当成函数调用（实证："binutils"
+                                    ;; 不可 apply），必须显式 quote。
+                                    #:rpath-exclude-inputs
+                                    (list 'quote rpath-exclude-inputs)
                                     #:phases (or user-phases
                                                  '(@ (jeans build electron)
                                                      %standard-phases))

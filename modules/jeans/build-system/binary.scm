@@ -17,6 +17,12 @@
 ;;; - #:patchelf?（默认 #t）：#f 则不打任何 ELF（静态 / 自定位二进制用）。
 ;;; - #:patchelf-plan：((PATH [SPEC ...]) ...)，见 build-side。
 ;;; - #:preserve-rpath?（默认 #f）。
+;;; - #:origin-rpath?（默认 #f）：#t 时 RPATH 里的 lib 根写成裸 $ORIGIN
+;;;   而不是 out/lib/<app> 的绝对 store 路径，供同族包之间做文件去重
+;;;   （electron 层默认开）。
+;;; - #:rpath-exclude-inputs（默认 '()）：label 列表，这些 input 的 /lib
+;;;   不进 RPATH（electron 层自动收 native-inputs 的全部 label，构建期
+;;;   工具不该出现在运行期搜索路径）。
 ;;; - #:wrap?（默认 #t）/#:wrap-plan：直通 wrap-program。
 ;;; - #:telemetry-opt-out?（默认 #t）：把通用遥测关闭 export 注入 $out/bin 下每个
 ;;;   shell wrapper（build 侧 (jeans build telemetry)）；#f 整包跳过。
@@ -116,6 +122,8 @@
                              (patchelf-plan ''())
                              (patchelf-exclude ''())
                              (preserve-rpath? #f)
+                             (origin-rpath? #f)
+                             (rpath-exclude-inputs ''())
                              (wrap? #t)
                              (wrap-plan ''())
                              (telemetry-opt-out? #t)
@@ -170,6 +178,11 @@
                                                        (sexp->gexp patchelf-exclude)
                                                        patchelf-exclude)
                               #:preserve-rpath? #$preserve-rpath?
+                              #:origin-rpath? #$origin-rpath?
+                              #:rpath-exclude-inputs
+                              #$(if (pair? rpath-exclude-inputs)
+                                    (sexp->gexp rpath-exclude-inputs)
+                                    rpath-exclude-inputs)
                               #:wrap? #$wrap?
                               #:wrap-plan #$(if (pair? wrap-plan)
                                                 (sexp->gexp wrap-plan)

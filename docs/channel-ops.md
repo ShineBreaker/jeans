@@ -72,6 +72,30 @@ channel（`guix pull`），不要改包定义绕过。FSL 等限制性许可证�
 （font-misans 模式）。`install-file` 会保留 store item 含哈希的完整 basename；
 目标文件名必须精确时改用 `copy-file`。
 
+## Electron 包的 RPATH 与跨包去重
+
+`electron-build-system` 默认开两个基座参数（见 `(jeans build binary)` 注释）：
+`#:origin-rpath? #t` 把 RPATH 的 lib 根写成裸 `$ORIGIN`（不再写
+`out/lib/<app>` 的绝对 store 路径），`#:rpath-exclude-inputs` 自动收
+`native-inputs` 全部 label（外加 `patchelf`），不让构建期工具的 `/lib`
+进入运行期 RPATH。目的是让**同族包**的 ELF 字节可比较：
+
+- 去重要求 Electron 版本、fuse wire、inputs 集合与顺序三项全同，缺一即
+  不可能逐字节相同（fuse 只差 RunAsNode 一个位也会变主程序）。
+- 上游二进制相同的两个包，对齐 inputs 后主程序与同版本核心 `.so`/`.pak`
+  会得到同一 inode：daemon 入库时自动去重，不必手工 `guix gc`。
+- 代价是子目录里的 ELF 失去 lib 根搜索路径。改 RPATH 后必须对每个带
+  PT_INTERP 的 ELF 重跑依赖检查；CI 的构建闸门已含这一步
+  （`scripts/check-updates/tests/test_updated_packages.py` 的
+  `check_elf_dependencies`），手工核对时清空环境再跑一遍：
+
+  ```sh
+  env -i /gnu/store/*-glibc-*/lib/ld-linux-x86-64.so.2 --list <elf> | grep 'not found'
+  ```
+
+  带 wrapper 的 `LD_LIBRARY_PATH` 跑这个检查会漏掉 env 被过滤的子进程
+  场景（Chromium utilityProcess 只认 RUNPATH）。
+
 ## 源码包留存四准则（详见 AGENTS.md）
 
 本机无专用构建机、CI 只验证不发布 substitutes，源码编译成本由用户笔记本承担。

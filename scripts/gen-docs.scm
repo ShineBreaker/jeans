@@ -51,9 +51,7 @@
     (jeans packages python-xyz)
     (jeans packages terminals)
     (jeans packages theme)
-    (jeans packages tools)
-    (jeans packages wuffs)
-    (jeans packages zig)))
+    (jeans packages tools)))
 
 ;; ─── 输出文档的固定头部 ─────────────────────────────────────────────────
 ;;;
