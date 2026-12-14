@@ -7,6 +7,7 @@
 """
 
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -154,6 +155,13 @@ def check_files() -> None:
         assert read_excludes(str(config)) == {}
 
 
+def channel_package_names(root: Path) -> set[str]:
+    """从生成的包清单里取出通道现有的包名。"""
+    index = root / "docs" / "packages.md"
+    text = index.read_text(encoding="utf-8")
+    return set(re.findall(r"^\|\s*`([^`]+)`\s*\|", text, re.MULTILINE))
+
+
 def check_real_config() -> None:
     """仓库里的 config.json 必须能被解析，且 refresh_exclude 每条都有理由。"""
     root = Path(__file__).resolve().parents[3]
@@ -162,12 +170,23 @@ def check_real_config() -> None:
     assert excludes, "config.json 缺少 refresh_exclude"
     for name, reason in excludes.items():
         assert reason.strip(), f"{name} 的排除理由为空"
-    # 已知必须排除的包（冻结或 refresh 会写坏版本）
+    # 包清单来自 blue gen-docs 生成的 docs/packages.md：不依赖 guix，且
+    # 包被删除时与包定义同 commit 更新（pre-commit 钩子强制）。
+    existing = channel_package_names(root)
+    assert existing, "docs/packages.md 没有解析出任何包名"
+    # 反向不变量：黑名单里只应有仍然存在的包。包被删除后条目要一起删掉，
+    # 否则 refresh 永远跳过它，看起来一切正常。
+    stale = sorted(set(excludes) - existing)
+    assert not stale, f"refresh_exclude 里有已不存在的包：{stale}"
+    # 已知必须排除的包（冻结或 refresh 会写坏版本）。包被删除后不再要求，
+    # 这样删包不会把 CI 卡红（cargo-hua 于 2026-12-11 删除）。
     for name in ("cargo-hua", "ghostty", "gamescope", "scrcpy", "librewolf-nongnu"):
-        assert name in excludes, f"{name} 应当留在 refresh_exclude 里"
+        if name in existing:
+            assert name in excludes, f"{name} 应当留在 refresh_exclude 里"
     # 由守卫兜住、不需要排除的包
     for name in ("eta-host-bin", "eta-desktop-bin", "zen-browser-bin"):
-        assert name not in excludes, f"{name} 应由守卫处理，不该进黑名单"
+        if name in existing:
+            assert name not in excludes, f"{name} 应由守卫处理，不该进黑名单"
 
 
 
