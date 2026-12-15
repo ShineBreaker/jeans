@@ -640,8 +640,8 @@ fonts, IR jars, and other assets at runtime.  The game requires OpenGL
 ;; osu!lazer 本体。release tag 无 v 前缀，资产名 osu.AppImage。
 (define-public osu-lazer-bin
   (osu-lazer-appimage-package
-   "osu-lazer-bin" "2026.1117.0-lazer"
-   "0b8xxahc4igjx1mx6vqrjdnixb8kimfay02mg0b6y0qwb1dwpfsf"
+   "osu-lazer-bin" "2026.1215.0-lazer"
+   "13d7wvwmj7zkg3slkzkiix94a2d5a6b0rpczgkz9g45ng3jbqy13"
    #:repo "https://github.com/ppy/osu"
    #:tag-prefix ""
    #:asset "osu.AppImage"
@@ -747,8 +747,8 @@ Ez2Lazer's framework-dependent apphost.")
 
 (define-public ez2lazer-bin
   (osu-lazer-appimage-package
-   "ez2lazer-bin" "2026.1211.1-ez2lazer"
-   "1lz7pckwf315gc51jfgr8d08dqfihgcvcn6hb1bpifzlscqxk4gf"
+   "ez2lazer-bin" "2026.1216.0-ez2lazer"
+   "0a3lwqakagarnxw128z72qbfqlxajw70yhnv6arwppcl61l8765d"
    #:repo "https://github.com/SK-la/Ez2Lazer"
    #:tag-prefix ""
    #:asset "ez2lazer.AppImage"

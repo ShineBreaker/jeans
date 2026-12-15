@@ -166,7 +166,7 @@
 (define-public aria2-next-bin
   (package
     (name "aria2-next-bin")
-    (version "3.1.4")
+    (version "3.1.5")
     (source
      (origin
        (method url-fetch)
@@ -175,7 +175,7 @@
              "v" version "/aria2-next-" version "-linux-x86_64"))
        (file-name "aria2-next")
        (sha256
-        (base32 "02i79lv668538vbi24p2va1yhyy0lf3pdsjajmz04giqzd2fmly2"))))
+        (base32 "06gickga5aaqli2i3g2vc0a41sf9isw59978a2010zj61dxck3b2"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -416,7 +416,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.55")
+    (version "4.0.56")
     (source
      (origin
        (method url-fetch)
@@ -424,7 +424,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "19c14j1jmcjyxi71vcxdwr8ixmsskck94k077gwz93nlfabxl1mg"))))
+        (base32 "1zxlm920q2jncljzhszy05v9hg0ym00qslz6lsa2gnh87mag10hd"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -578,8 +578,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "0a8cc0d3d999dc5efbf7d002d8ba5cba61003074")
-        (revision "13"))
+  (let ((commit "0c04f4f4e1fcdf44f9ebeee75b5681650f130800")
+        (revision "14"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -591,7 +591,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0y1j4w5s267r1j7n5ldmaq9q9bz7c1kxrl4z6ml3r6r9lmaqihid"))))
+          (base32 "1ax5f0p5ppyb7gj699k8211l96y0cks52khwkqpkra9na76kwwyl"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -855,7 +855,7 @@ JSON, YAML, Markdown and GraphQL.")
 (define-public officecli-bin
   (package
     (name "officecli-bin")
-    (version "1.0.164")
+    (version "1.0.165")
     (source
      (origin
        (method url-fetch)
@@ -864,7 +864,7 @@ JSON, YAML, Markdown and GraphQL.")
              version
              "/officecli-linux-x64"))
        (sha256
-        (base32 "1kgx76hb2qczpwk3grwpwqizb0qpl342xrv9507w48xrw3xwlm2l"))))
+        (base32 "15lk9q97saz3qhfb553v8qmihw92f6m21xwh6yy8qf122f0zi1nd"))))
     (build-system binary-build-system)
     (arguments
      (list

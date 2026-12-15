@@ -283,7 +283,7 @@ prebuilt upstream binary release.")
 (define-public waywallen-bin
   (package
     (name "waywallen-bin")
-    (version "0.6.3")
+    (version "0.7.0")
     (source
      (origin
        (method url-fetch)
@@ -292,7 +292,7 @@ prebuilt upstream binary release.")
              version
              "/waywallen-" version "-x86_64.AppImage"))
        (sha256
-        (base32 "0f52q809n52mb0v54mjzr9qa50wj0sdaq8flwwl7nkkldangz30l"))))
+        (base32 "1m2ilfbmwbskpkiqq60pkypz87ggzpdzywrcxg3dhyniz7s290ad"))))
     (build-system binary-build-system)
     (arguments
      (list

@@ -233,6 +233,126 @@
       "package": "dbx-bin",
       "old_version": "0.6.80",
       "new_version": "0.6.81"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "waywallen-bin",
+      "old_version": "0.6.3",
+      "new_version": "0.7.0"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "aria2-next-bin",
+      "old_version": "3.1.4",
+      "new_version": "3.1.5"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "cc-switch-bin",
+      "old_version": "4.0.55",
+      "new_version": "4.0.56"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "amber-pm",
+      "old_version": "1.3.2-13.0a8cc0d",
+      "new_version": "1.3.2-14.0c04f4f"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "officecli-bin",
+      "old_version": "1.0.164",
+      "new_version": "1.0.165"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "cindy-cn-bin",
+      "old_version": "0.1.180",
+      "new_version": "0.1.184"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "claude-code",
+      "old_version": "2.1.346",
+      "new_version": "2.1.348"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "github-copilot",
+      "old_version": "1.7.0",
+      "new_version": "1.8.0"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "paseo-bin",
+      "old_version": "0.21.3",
+      "new_version": "0.21.5"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "zcode-proxy-bin",
+      "old_version": "4.9.1",
+      "new_version": "4.9.2"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "omo-bin",
+      "old_version": "5.1.111",
+      "new_version": "5.1.120"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "cua-driver-bin",
+      "old_version": "0.73.7",
+      "new_version": "0.76.3"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "magpie-bin",
+      "old_version": "0.1.6464",
+      "new_version": "0.1.6590"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "crommacode",
+      "old_version": "1.0.51",
+      "new_version": "1.0.52"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "eta-desktop-bin",
+      "old_version": "0.2.0-rc.13",
+      "new_version": "0.2.0-rc.15"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "antigravity",
+      "old_version": "2.40.0-5902526466359296",
+      "new_version": "2.41.1-6030960702128128"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "antigravity-cli",
+      "old_version": "1.5.30-6546581994995712",
+      "new_version": "1.5.31-6688508300099584"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "hermes-agent-bin",
+      "old_version": "1.0.4",
+      "new_version": "1.0.4"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "osu-lazer-bin",
+      "old_version": "2026.1117.0-lazer",
+      "new_version": "2026.1215.0-lazer"
+    },
+    {
+      "date": "2026-12-15",
+      "package": "ez2lazer-bin",
+      "old_version": "2026.1211.1-ez2lazer",
+      "new_version": "2026.1216.0-ez2lazer"
     }
   ]
 }
