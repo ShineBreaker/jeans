@@ -120,13 +120,16 @@ SPECS = {
     ('"/usr/bin/omarchy"', 'gxResolveBin("omarchy")', 2),
     ('"/usr/bin/omarchy-menu"', 'gxResolveBin("omarchy-menu")', 1),
     ('"/usr/bin/omarchy-shell"', 'gxResolveBin("omarchy-shell")', 1),
-    # native binding 的取字节位置：path$N.join(<配置>.binaryDir,<平台>+"-"+
-    # <架构>,<二进制名>)。三个别名全是压缩产物、逐版洗牌（0.1.168 起
-    # binaryDir 的宿主与平台键互换），故只锁 .binaryDir 与 "-" 拼接结构。
-    (re.compile(r'(path\$[A-Za-z0-9_$]+\.join\([A-Za-z_$][\w$]*\.binaryDir,'
+    # native binding 的取字节位置：0.1.180 起上游把路径计算提成
+    # nativeBinarySourceCandidates()，函数内 const <别名>=path$N.join(
+    # <binaryDir>,<平台>+"-"+<架构>,<二进制名>)。参数与局部别名逐版洗牌，
+    # 故只锁函数名与 "-" 拼接结构。
+    (re.compile(r'(function nativeBinarySourceCandidates\([^)]*\)\{const '
+                r'[A-Za-z_$][\w$]*=)'
+                r'(path\$[A-Za-z0-9_$]+\.join\([A-Za-z_$][\w$]*,'
                 r'[A-Za-z_$][\w$]*\+"-"\+[A-Za-z_$][\w$]*,'
                 r'[A-Za-z_$][\w$]*\))'),
-     r'(gxNativeHostBinary()||\1)', 1),
+     r'\1(gxNativeHostBinary()||\2)', 1),
     ('"/usr/bin/ps"', 'gxResolveBin("ps")', 1),
     # ---- POSIX shell / ps：Guix 只有 /bin/sh，没有 /bin/bash、/bin/zsh、
     # /bin/ps。这些都是 spawn/execFile 的目标，不是可选候选表，落空即 ENOENT。

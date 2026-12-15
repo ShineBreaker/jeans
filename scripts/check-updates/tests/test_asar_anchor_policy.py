@@ -165,6 +165,28 @@ def check_check_mode_never_writes():
     print("PASS --check：漂移只报不写盘，已打补丁跳过")
 
 
+def check_native_host_anchor_rewrites():
+    """0.1.180 起 native binding 路径在独立函数内：优先 gxNativeHostBinary。"""
+    global failures
+    with tempfile.TemporaryDirectory() as td:
+        src = (
+            'function nativeBinarySourceCandidates(l,R,Ot,Kt){'
+            'const Zt=path$3.join(l,R+"-"+Ot,Kt);'
+            'return R==="win32"&&Ot==="arm64"?[Zt,path$3.join(l,"win32-x64",Kt)]:[Zt]}'
+        )
+        asar_path = Path(td) / "app.asar"
+        write_asar(asar_path, [(".vite/build/bootstrap.js", src.encode())])
+        asar = AGP.Asar(asar_path)
+        anchor = next(item for item in AGP.SPECS["cindy"]["edits"]
+                      if isinstance(item[0], re.Pattern)
+                      and "nativeBinarySourceCandidates" in item[0].pattern)
+        updates = AGP.patch_chunks(asar, "cindy", [".vite/build/"], [anchor])
+        out = updates[".vite/build/bootstrap.js"].decode()
+        assert 'const Zt=(gxNativeHostBinary()||path$3.join(l,R+"-"+Ot,Kt))' in out, \
+            f"native host 锚点没有改写：{out[:500]}"
+    print("PASS native binding 锚点：优先 gxNativeHostBinary")
+
+
 def check_packages_cover_specs():
     """PACKAGES 必须满覆盖 SPECS：漏登记的包在日更预检里是静默跳过。"""
     global failures
@@ -212,6 +234,7 @@ def check_repack_roundtrip():
 
 for f in (check_drift_patches_and_warns, check_zero_hit_fails,
           check_regex_miss_reports_all, check_check_mode_never_writes,
+          check_native_host_anchor_rewrites,
           check_packages_cover_specs, check_repack_roundtrip):
     try:
         f()
