@@ -1688,6 +1688,15 @@ command-line front-end (@command{pea}).")
 ;;; libawt_wlawt.so NEEDED libwayland-client/libwayland-cursor/
 ;;; libxkbcommon，Guix 的 jbr25 已在 RUNPATH 里带上，不用再进 inputs。
 ;;;
+;;; 新窗口首帧：JBR 25.0.4 的 WLComponentPeer.notifyConfigured 只把
+;;; clientDecidesDimension 或 popup 的 configure 当作首帧，niri 平铺窗口时
+;;; configure 是非零尺寸；若该尺寸与预显示尺寸不同且窗口仍处于 resizePending
+;;; （对话框等先 setSize/pack 再显示就是如此），既不接受新尺寸也不发首次 paint，
+;;; 内容区全空白，直到鼠标扫过才补画（上游 main 已用 firstConfigure 修复，
+;;; 见 JBR-10731）。wrapper 编译一个小启动类，在窗口每次显示后 repaint 一次，
+;;; 补上缺失的初始绘制；等 jbr25 跟进修好后可删掉。javac 取自
+;;; jbr25 的 jdk 输出，只进 native-inputs。
+;;;
 ;;; 不再装上游 bin/logisim-evolution 与 lib/runtime：前者是自定位的 jpackage
 ;;; C launcher，只服务于自带 runtime；app 本体只有 lib/app 下的 all.jar。
 ;;;
@@ -1743,16 +1752,57 @@ command-line front-end (@command{pea}).")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'install-launcher
-            (lambda _
-              (let ((bin (string-append #$output "/bin"))
-                    (jar (string-append
-                          #$output "/lib/logisim-evolution/lib/app/logisim-evolution-"
-                          #$version "-all.jar"))
-                    (bash #$(file-append (this-package-input "bash-minimal")
-                                         "/bin/bash"))
-                    (java #$(file-append (this-package-input "jbr") "/bin/java"))
-                    (fonts #$(this-package-input "fontconfig-minimal")))
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((bin (string-append #$output "/bin"))
+                     (jar (string-append
+                           #$output "/lib/logisim-evolution/lib/app/logisim-evolution-"
+                           #$version "-all.jar"))
+                     (launcher (string-append
+                                #$output "/lib/logisim-evolution/launcher"))
+                     (launcher-java (string-append
+                                     (getcwd) "/LogisimLauncher.java"))
+                     (javac (search-input-file inputs "/bin/javac"))
+                     (bash #$(file-append (this-package-input "bash-minimal")
+                                          "/bin/bash"))
+                     (java #$(file-append (this-package-input "jbr") "/bin/java"))
+                     (fonts #$(this-package-input "fontconfig-minimal")))
                 (mkdir-p bin)
+                (mkdir-p launcher)
+                ;; JBR 25.0.4 漏发部分新窗口的首帧 paint（JBR-10731），
+                ;; 窗口打开或重新显示后主动 repaint 一次补上。
+                (call-with-output-file launcher-java
+                  (lambda (port)
+                    (display
+                     (string-append
+                      "import java.awt.*;\n"
+                      "import java.awt.event.*;\n"
+                      "import javax.swing.SwingUtilities;\n\n"
+                      "public class LogisimLauncher {\n"
+                      "    private static void repaintLater(Window window) {\n"
+                      "        SwingUtilities.invokeLater(window::repaint);\n"
+                      "    }\n\n"
+                      "    public static void main(String[] args) {\n"
+                      "        Toolkit.getDefaultToolkit()"
+                      ".addAWTEventListener(event -> {\n"
+                      "            if (event instanceof WindowEvent && "
+                      "event.getID() == WindowEvent.WINDOW_OPENED) {\n"
+                      "                repaintLater("
+                      "((WindowEvent) event).getWindow());\n"
+                      "            } else if (event instanceof ComponentEvent\n"
+                      "                    && event.getID() == "
+                      "ComponentEvent.COMPONENT_SHOWN\n"
+                      "                    && event.getSource() "
+                      "instanceof Window) {\n"
+                      "                repaintLater("
+                      "(Window) event.getSource());\n"
+                      "            }\n"
+                      "        }, AWTEvent.WINDOW_EVENT_MASK "
+                      "| AWTEvent.COMPONENT_EVENT_MASK);\n"
+                      "        com.cburch.logisim.Main.main(args);\n"
+                      "    }\n"
+                      "}\n")
+                     port)))
+                (invoke javac "-g:none" "-cp" jar "-d" launcher launcher-java)
                 (call-with-output-file (string-append bin "/logisim-evolution")
                   (lambda (port)
                     (format port
@@ -1787,15 +1837,16 @@ command-line front-end (@command{pea}).")
                              "fi~%"
                              "exec ~a -Djpackage.app-version=~a "
                              "--enable-native-access=ALL-UNNAMED "
-                             "-cp ~a com.cburch.logisim.Main \"$@\"~%")
+                             "-cp ~a:~a LogisimLauncher \"$@\"~%")
                             bash
                             (string-append "\"${FONTCONFIG_FILE:-"
                                            fonts "/etc/fonts/fonts.conf}\"")
-                            java #$version jar)))
+                            java #$version jar launcher)))
                 (chmod (string-append bin "/logisim-evolution") #o555)))))))
     (inputs `(("bash-minimal" ,bash-minimal)
               ("fontconfig-minimal" ,fontconfig)
               ("jbr" ,jbr25)))
+    (native-inputs `(("jbr:jdk" ,jbr25 "jdk")))
     ;; 资产名 logisim-evolution_5.1.0_amd64.deb：文件名前缀（version 之前）
     ;; 就是 upstream-name。
     (properties `((upstream-name . "logisim-evolution")))
