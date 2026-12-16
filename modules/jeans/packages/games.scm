@@ -799,7 +799,7 @@ EzResources pack supplies the Ez Pro skin and HUD textures."
 (define inso-icon
   (origin
     (method url-fetch)
-    (uri (string-append "https://raw.githubusercontent.com/isakvik/inso/v0.3.8"
+    (uri (string-append "https://raw.githubusercontent.com/isakvik/inso/v0.3.9"
                         "/icons/inso.ico"))
     (file-name "inso.ico")
     (sha256
@@ -808,7 +808,7 @@ EzResources pack supplies the Ez Pro skin and HUD textures."
 (define-public inso-bin
   (package
     (name "inso-bin")
-    (version "0.3.8")
+    (version "0.3.9")
     (source
      (origin
       (method url-fetch)
@@ -822,7 +822,7 @@ EzResources pack supplies the Ez Pro skin and HUD textures."
             "https://github.com/isakvik/inso/releases/download/v" version
             "/inso-" version "-linux-x64.zip"))
       (sha256
-       (base32 "0111vlq268x0p6xxz3x2n387wyxbwz752fk2rh6z5kyrmai4nk8d"))))
+       (base32 "01nbb4bqznpgkb503bv4lm0mp939q4nifpjqdcyk4g18nvawmlfl"))))
     (build-system copy-build-system)
     (arguments
      (list

@@ -85,10 +85,35 @@ def check_synthetic_tail() -> None:
     assert url == "https://example.com/download/v2.0.0/sample-2.0.0-linux-x86_64", url
 
 
+def check_commented_uri() -> None:
+    """URI 表达式里的注释字符串不得拼进 URL（inso-bin 0.3.9 实证）。
+
+    inso-bin 的 URI 注释含 "v" / "V0.3.7" / "no updater" 等字符串，旧实现
+    把它们当 string-append 参数，拼出 vV0.3.7no updaterhttps://...，算 hash
+    时被拒。同时覆盖 #|...|# 块注释与字符串内分号不被剥。"""
+    packages = load_packages(ROOT / "modules/jeans/packages/games.scm")
+    pkg = packages["inso-bin"]
+    assert ";;" in pkg["uri_expr"] or "#|" in pkg["uri_expr"], pkg["uri_expr"]
+    for version in ("0.3.8", "0.3.9"):
+        url = construct_download_url_from_uri(pkg["uri_expr"], version)
+        assert url == (
+            "https://github.com/isakvik/inso/releases/download/"
+            f"v{version}/inso-{version}-linux-x64.zip"
+        ), url
+
+    expr = (
+        '(string-append "https://example.com/" ; "comment" version\n'
+        '  #| "block" version |# version "/a;b-" version)'
+    )
+    url = construct_download_url_from_uri(expr, "1.2")
+    assert url == "https://example.com/1.2/a;b-1.2", url
+
+
 def main() -> None:
     check_real_package()
     check_git_package()
     check_synthetic_tail()
+    check_commented_uri()
     print("uri expression extraction regression checks passed")
 
 

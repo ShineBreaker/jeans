@@ -31,13 +31,15 @@ from common.changes import update_package_in_file
 from common.github import GITHUB_TOKEN
 from common.hashing import get_base32_from_guix_download
 from common.retry import RetryableError, with_retry
+from common.versions import construct_download_url_from_uri
 
 REPO = "dsh-tauri/deepseek-harness-pkg"
 # 上游发布的资产名：不带版本号。
 ASSET_NAME = "deepseek-harness-pkg-linux.zip"
 TAG_RE = re.compile(r"^dsh-(.+)-(\d+)$")
-# 包定义 URI 里写死的 run id 段。
-URI_RUNID_RE = re.compile(r"(-\d+/deepseek-harness-pkg-linux\.zip)")
+# 从旧 URL 末尾取 run id（-<digits>/<资产名>）；包定义里的 URI 可能把
+# run id 与资产名拆在相邻字符串字面量里，不能直接对 uri_expr 原文匹配连续串。
+URL_RUNID_RE = re.compile(r"-(\d+)/" + re.escape(ASSET_NAME) + r"$")
 STAGE_ORDER = {"alpha": 0, "beta": 1, "rc": 2}
 
 
@@ -90,6 +92,21 @@ def _latest_release() -> Tuple[str, str, str]:
 def update_deepseek_harness_bin(package: Dict[str, Any], _config: Dict[str, Any],
                                 scm_file: Path) -> Optional[Dict[str, Any]]:
     """deepseek-harness-bin：GitHub release + run id 重写。"""
+    # 旧 URL 中的 run id 段。URI 表达式里 run id 与资产名可以是分开的
+    # 字符串字面量（当前包定义即 "-48976353676/" + "deepseek-...zip"），
+    # 所以先拼出下载 URL 再取，替换时也只用 "-<runid>/" 这一小段。
+    old_url = construct_download_url_from_uri(
+        package.get("uri_expr") or "", package.get("version") or ""
+    )
+    old_runid_match = URL_RUNID_RE.search(old_url or "")
+    if not old_runid_match:
+        raise RetryableError(
+            "包定义 URI 里找不到 -<run id>/deepseek-harness-pkg-linux.zip 段；"
+            "请确认 uri 仍是 (string-append ... \"download/dsh-\" version "
+            "\"-NNNN/...\")"
+        )
+    old_runid = old_runid_match.group(1)
+
     tag, version, runid = _latest_release()
     print(f"     GitHub 最新 release: {tag}")
     if not _is_newer(package["version"], version):
@@ -108,13 +125,12 @@ def update_deepseek_harness_bin(package: Dict[str, Any], _config: Dict[str, Any]
     change = update_package_in_file(scm_file, package, version, new_base32)
     if not change:
         return None
-    old_runid = URI_RUNID_RE.search(package.get("uri_expr") or "")
-    if not old_runid:
-        raise RetryableError(
-            "包定义 URI 里找不到 -<run id>/deepseek-harness-pkg-linux.zip 字面量；"
-            "请确认 uri 仍是 (string-append ... \"download/dsh-\" version \"-NNNN/...\")"
-        )
-    new_seg = f"-{runid}/{ASSET_NAME}"
-    if old_runid.group(1) != new_seg:
-        change["extra_replacements"] = [(old_runid.group(1), new_seg)]
+    if old_runid != runid:
+        old_frag = f"-{old_runid}/"
+        new_frag = f"-{runid}/"
+        if old_frag not in (package.get("content") or ""):
+            raise RetryableError(
+                f"包定义文本里找不到 run id 片段 {old_frag}，无法改写 URI"
+            )
+        change["extra_replacements"] = [(old_frag, new_frag)]
     return change

@@ -3042,16 +3042,16 @@ distribution itself is downloaded on first launch.")
 (define-public deepseek-harness-bin
   (package
     (name "deepseek-harness-bin")
-    (version "0.3.0-rc.1")
+    (version "0.3.0-rc.2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/dsh-tauri/deepseek-harness-pkg/releases/"
-             "download/dsh-" version "-48976353676/"
+             "download/dsh-" version "-49422904863/"
              "deepseek-harness-pkg-linux.zip"))
        (sha256
-        (base32 "056sbq8qcapywhifkzrnwihlwhpr6zfmlk772lvw3dxv0yczyrrg"))))
+        (base32 "1vs93fdas8qaxgqbiyssa57g27cjqkn69yjdi9b34s7zp98f99r7"))))
     (build-system binary-build-system)
     (arguments
      (list

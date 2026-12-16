@@ -84,15 +84,70 @@ def compare_versions(current_version: str, new_version: str) -> bool:
     return current != new
 
 
+def strip_scheme_comments(text: str) -> str:
+    """去掉 Scheme 注释（; 行注释与 #|...|# 块注释），保留字符串字面量。
+
+    注释里的 "..." 字面量不是表达式的一部分；不先剥掉会被
+    construct_download_url_from_uri 当成 string-append 的参数拼进 URL
+    （inso-bin 的 URI 注释含 "v"/"V0.3.7"/"no updater"，2026-12-15 实证）。
+    """
+    out = []
+    i, n = 0, len(text)
+    block_depth = 0
+    in_string = False
+    while i < n:
+        ch = text[i]
+        if block_depth:
+            if text.startswith("#|", i):
+                block_depth += 1
+                i += 2
+            elif text.startswith("|#", i):
+                block_depth -= 1
+                i += 2
+            else:
+                if ch == "\n":
+                    out.append(ch)
+                i += 1
+            continue
+        if in_string:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if ch == '"':
+                in_string = False
+            i += 1
+            continue
+        if ch == '"':
+            in_string = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == ";":
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if text.startswith("#|", i):
+            block_depth = 1
+            out.append(" ")
+            i += 2
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def construct_download_url_from_uri(uri_expr: str, version: str) -> Optional[str]:
     """从 uri 表达式构造完整的下载 URL
 
     解析类似 (string-append "https://..." version "/file.tar.gz") 的表达式
     将 version 变量替换为实际版本号
     """
-    # 提取所有字符串字面量和 version 变量
-    # 匹配 "string" 或 version 关键字
-    tokens = re.findall(r'"([^"]+)"|(?:^|\s)(version)(?:\s|$|\))', uri_expr)
+    # 提取所有字符串字面量和 version 变量；先剥注释，避免注释里的
+    # 字符串/version 词被当成表达式参数（inso-bin 实证）。
+    cleaned = strip_scheme_comments(uri_expr)
+    tokens = re.findall(r'"([^"]+)"|(?:^|\s)(version)(?:\s|$|\))', cleaned)
 
     url_parts = []
     for token in tokens:

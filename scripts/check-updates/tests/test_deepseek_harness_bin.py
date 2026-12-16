@@ -104,9 +104,12 @@ dsh.update_package_in_file = _fake_update
 package = {
     "name": "deepseek-harness-bin",
     "version": "0.3.0-rc.1",
+    "content": ('(define-public deepseek-harness-bin '
+                '"-48976353676/"\n "deepseek-harness-pkg-linux.zip")'),
     "uri_expr": ('(string-append "https://github.com/dsh-tauri/'
                  'deepseek-harness-pkg/releases/download/dsh-" version '
-                 '"-48976353676/deepseek-harness-pkg-linux.zip")'),
+                 '"-48976353676/"\n '
+                 '"deepseek-harness-pkg-linux.zip")'),
 }
 change = dsh.update_deepseek_harness_bin(package, {}, Path("agent.scm"))
 assert change and change["new_version"] == "0.4.0", change
@@ -115,8 +118,7 @@ assert calls["url"] == (
     "download/dsh-0.4.0-777/deepseek-harness-pkg-linux.zip"
 ), calls["url"]
 assert change["extra_replacements"] == [
-    ("-48976353676/deepseek-harness-pkg-linux.zip",
-     "-777/deepseek-harness-pkg-linux.zip")
+    ("-48976353676/", "-777/")
 ], change.get("extra_replacements")
 
 # 5. 版本没变 → 不更新（不下载资产）
@@ -124,5 +126,19 @@ calls.clear()
 assert dsh.update_deepseek_harness_bin(
     dict(package, version="0.4.0"), {}, Path("agent.scm")) is None
 assert "url" not in calls, "版本未更新时不应下载资产"
+
+# 6. 真实包定义（agent.scm）的 URI 跨行拆字面量也能取到旧 run id
+from common.scm import parse_package_definitions
+from common.versions import construct_download_url_from_uri
+
+agent_scm = Path(__file__).resolve().parents[3] / "modules/jeans/packages/agent.scm"
+real_pkg = next(
+    p for p in parse_package_definitions(agent_scm.read_text(encoding="utf-8"), agent_scm)
+    if p["name"] == "deepseek-harness-bin"
+)
+real_url = construct_download_url_from_uri(real_pkg["uri_expr"], real_pkg["version"])
+assert real_url and dsh.URL_RUNID_RE.search(real_url), (
+    real_pkg["uri_expr"], real_url)
+assert real_pkg["content"].count(f'-{dsh.URL_RUNID_RE.search(real_url).group(1)}/'), 1
 
 print("test_deepseek_harness_bin: ok")
