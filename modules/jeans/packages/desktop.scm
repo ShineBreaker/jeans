@@ -760,7 +760,7 @@ package provides the prebuilt upstream Linux release.")
 (define-public flea-bin
   (package
     (name "flea-bin")
-    (version "0.4.3")
+    (version "0.5.0")
     (source
      (origin
        (method url-fetch)
@@ -768,7 +768,7 @@ package provides the prebuilt upstream Linux release.")
              "https://github.com/thisisgm/flea/releases/download/v" version
              "/flea-v" version "-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "0jpd6jrm0754r7kldnn75p0wha93adwhyzwzaj32s4mlvk6plhlq"))))
+        (base32 "0hnsiccja81wm5d7nhzrra48yv2dnjichljrrwcgmxzv4mx0lprs"))))
     (build-system binary-build-system)
     (arguments
      (let ((python-version

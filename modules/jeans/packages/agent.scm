@@ -414,7 +414,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.184")
+    (version "0.1.188")
     (source
      (origin
        (method url-fetch)
@@ -422,7 +422,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "1dy9zxg00j0kbbp0bggcmmgx66g2hcim4vm77qg795pn3yafxwy2"))))
+        (base32 "1yi0q1lqcbmfj90jlh19f12pn7hjydsblf7lhadb2p329zs3jmf5"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -561,7 +561,7 @@ control, and a companion system.")
 (define-public codex-bin
   (package
     (name "codex-bin")
-    (version "0.177.4")
+    (version "0.178.0")
     (source
      (origin
        (method url-fetch)
@@ -570,7 +570,7 @@ control, and a companion system.")
              version
              "/codex-package-x86_64-unknown-linux-musl.tar.gz"))
        (sha256
-        (base32 "1sa86aqvv9k1m8wzc4s62s9whbk6n5w16al49yqx8bjkf4fca8sp"))))
+        (base32 "0kd8fy9s60mp93qjfj0w612mvdcas9sz8wyj4a9nqj5s33b2cdj9"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1433,7 +1433,7 @@ prebuilt distribution and launches it with the store Node.js runtime.")
 (define-public opencode-rune-bin
   (package
     (name "opencode-rune-bin")
-    (version "0.0.0-dev-610")
+    (version "0.0.0-dev-611")
     (source
      (origin
        (method url-fetch)
@@ -1441,7 +1441,7 @@ prebuilt distribution and launches it with the store Node.js runtime.")
              "https://github.com/anomalyco/opencode-rune/releases/download/v"
              version "/OpenCode-Rune-" version "-linux-x64.deb"))
        (sha256
-        (base32 "0hjrmlxji6r9lnnjj1x2558gq1zq11hvx5hi163lcn0jdwrjcq0x"))))
+        (base32 "1r9imidzddjnms974nf2g5na4sqdf1ng3ld8y1x1dyp5hcslrc46"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2214,7 +2214,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.120")
+    (version "5.1.130")
     (source
      (origin
        (method url-fetch)
@@ -2222,7 +2222,7 @@ release and needs the @code{nix-ld} system service to run.")
              "https://github.com/code-yeongyu/oh-my-openagent/releases/download/"
              "v" version "/omo-linux-x64"))
        (sha256
-        (base32 "01axyz2vsz2kvmgvz2skxbs0q52y56x2xz7g005lifz2klmv4imm"))))
+        (base32 "1r89rrxvb5wdzvh00dx31sji8ildcqwa93a7ji202ar68n129hjz"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2393,7 +2393,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.6590")
+    (version "0.1.6632")
     (source
      (origin
        (method url-fetch)
@@ -2401,7 +2401,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "1gahxps3waldci1admjjag956bd9p8mwq7f19474q2fp1d8cxzgl"))))
+        (base32 "0dgpn0l9ym0k3bpnv6ssbng4pbym44vzf5mxxx2i9xl7csy2sm9z"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2805,7 +2805,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.0.52")
+    (version "1.0.53")
     (source
      (origin
        (method url-fetch)
@@ -2813,7 +2813,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "06y9176b54vi1g9k1ykmy8a7bn1bsywf404p66s1id2jr0hxzp2q"))))
+        (base32 "0vqa8v84igb8rp3dzaq12x1jyi2rg24jbjghhm6ayyabm8wqgzx3"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2917,7 +2917,7 @@ required for the hosted features.")
 (define-public deepseek-harness-desktop-bin
   (package
     (name "deepseek-harness-desktop-bin")
-    (version "0.37.3")
+    (version "0.38.1")
     (source
      (origin
        (method url-fetch)
@@ -2929,7 +2929,7 @@ required for the hosted features.")
              ;; bordeaux / ci 兜底再 Disarchive，全部 404 后才报失败。
              version ".deb"))
        (sha256
-        (base32 "055h79vglrl8q5h9714cb9m2s88mm1m6ns9h52wmi1568h1kymf7"))))
+        (base32 "03mzf17lyy9c3id8ijhg2zz2ccxq3210fcb50cg008dfkqhndy40"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -3275,7 +3275,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.2.0-rc.15")
+    (version "0.2.0-rc.17")
     (source
      (origin
        (method url-fetch)
@@ -3283,7 +3283,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "0fa5cy1nj02fcbv3iqni19hl0zbxqpva0p57xq4x7zb327l8cf9g"))))
+        (base32 "0pgacwm1xlp943p0lwwqs9b8g8zik828md5cwxxq43j429iydqn9"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3463,7 +3463,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.310")
+    (version "1.4.311")
     (source
      (origin
        (method url-fetch)
@@ -3471,7 +3471,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "07q7jjcls0y365xxlfrrzp86a48dr81fvm35v2bkd0yhjv6hifqm"))))
+        (base32 "0m5v4n1rkqisk6h2lips2wgavqpbjkp1is8vh2dyh9bd56nl3rvp"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
@@ -3814,7 +3814,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
 (define-public antigravity-cli
   (package
     (name "antigravity-cli")
-    (version "1.5.31-6688508300099584")
+    (version "1.5.32-6473668667244544")
     (source
      (origin
        (method url-fetch)
@@ -3822,7 +3822,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
              "https://storage.googleapis.com/antigravity-public/"
              "antigravity-cli/" version "/linux-x64/cli_linux_x64.tar.gz"))
        (sha256
-        (base32 "0xnh728ix6g525bx2cjbpsjga6cmmnv9vsyfpw4d1ig9bzpvga2s"))))
+        (base32 "0nssngzlc95d8c1hayg8jb4aqp71fliw02ilszak3pg0958bwzp2"))))
     (build-system binary-build-system)
     (arguments
      (list
