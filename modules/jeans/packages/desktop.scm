@@ -283,7 +283,7 @@ prebuilt upstream binary release.")
 (define-public waywallen-bin
   (package
     (name "waywallen-bin")
-    (version "0.7.0")
+    (version "0.7.1")
     (source
      (origin
        (method url-fetch)
@@ -292,7 +292,7 @@ prebuilt upstream binary release.")
              version
              "/waywallen-" version "-x86_64.AppImage"))
        (sha256
-        (base32 "1m2ilfbmwbskpkiqq60pkypz87ggzpdzywrcxg3dhyniz7s290ad"))))
+        (base32 "06gsjk7hl69f0kapg8fj7r775dnl6x84304ilzq8fwl20ggg50ks"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -760,7 +760,7 @@ package provides the prebuilt upstream Linux release.")
 (define-public flea-bin
   (package
     (name "flea-bin")
-    (version "0.5.0")
+    (version "0.5.1")
     (source
      (origin
        (method url-fetch)
@@ -768,7 +768,7 @@ package provides the prebuilt upstream Linux release.")
              "https://github.com/thisisgm/flea/releases/download/v" version
              "/flea-v" version "-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "0hnsiccja81wm5d7nhzrra48yv2dnjichljrrwcgmxzv4mx0lprs"))))
+        (base32 "0wrmykwmj44rsvyanbnas9qwlkvf1mlcp5yyiahxwh2257w0rx4g"))))
     (build-system binary-build-system)
     (arguments
      (let ((python-version

@@ -437,6 +437,102 @@
       "package": "hermes-agent-bin",
       "old_version": "1.0.4",
       "new_version": "1.0.4"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "waywallen-bin",
+      "old_version": "0.7.0",
+      "new_version": "0.7.1"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "flea-bin",
+      "old_version": "0.5.0",
+      "new_version": "0.5.1"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "waydroid-helper-se",
+      "old_version": "0.2.9-6.17a8cf2",
+      "new_version": "0.2.9-7.8a7c00a"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "dbx-bin",
+      "old_version": "0.6.82",
+      "new_version": "0.6.83"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "amber-pm",
+      "old_version": "1.3.2-14.0c04f4f",
+      "new_version": "1.3.2-15.5522792"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "gh",
+      "old_version": "2.107.0",
+      "new_version": "2.108.0"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "zed-bin",
+      "old_version": "1.32.0",
+      "new_version": "1.33.0"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "claude-code",
+      "old_version": "2.1.348",
+      "new_version": "2.1.351"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "omo-bin",
+      "old_version": "5.1.130",
+      "new_version": "5.1.139"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "cua-driver-bin",
+      "old_version": "0.76.3",
+      "new_version": "0.76.7"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "magpie-bin",
+      "old_version": "0.1.6632",
+      "new_version": "0.1.6649"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "deepseek-harness-bin",
+      "old_version": "0.3.0-rc.2",
+      "new_version": "0.3.0-rc.3"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "eta-desktop-bin",
+      "old_version": "0.2.0-rc.17",
+      "new_version": "0.2.0-rc.20"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "orca-ide-bin",
+      "old_version": "1.4.311",
+      "new_version": "1.4.312"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "antigravity",
+      "old_version": "2.41.1-6030960702128128",
+      "new_version": "2.41.2-6477684595884032"
+    },
+    {
+      "date": "2026-12-17",
+      "package": "hermes-agent-bin",
+      "old_version": "1.0.4",
+      "new_version": "1.0.6"
     }
   ]
 }

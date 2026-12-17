@@ -578,8 +578,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "0c04f4f4e1fcdf44f9ebeee75b5681650f130800")
-        (revision "14"))
+  (let ((commit "55227925a1fdf4be1be6cbd535248d848781549f")
+        (revision "15"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -591,7 +591,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1ax5f0p5ppyb7gj699k8211l96y0cks52khwkqpkra9na76kwwyl"))))
+          (base32 "06wcvflxb1bcx6ldvd3q8wsr33ciy9rb8m5i6z3b807kiapjq1rr"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -1470,7 +1470,7 @@ prebuilt release binary.")
 (define-public gh
   (package
     (name "gh")
-    (version "2.107.0")
+    (version "2.108.0")
     (source
      (origin
        (method url-fetch)
@@ -1479,7 +1479,7 @@ prebuilt release binary.")
        (uri (string-append "https://github.com/cli/cli/releases/download/v"
                            version "/gh_" version "_linux_amd64.tar.gz"))
        (sha256
-        (base32 "0w5jpfbdgpgjj274g5pmxg0ax44lkgjs93vghg5qrkr3sghpxx9z"))))
+        (base32 "07k9byx4nrbpdy9hmk0cjw23878imkxslca137h2prc7jgchzrq9"))))
     (build-system copy-build-system)
     (arguments
      '(#:install-plan

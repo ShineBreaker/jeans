@@ -749,7 +749,7 @@ shell command execution and web fetching.  Configuration lives in
             ("FORCE_AUTOUPDATE_PLUGINS" . "1")))))
     (package
      (name "claude-code")
-     (version "2.1.348")
+     (version "2.1.351")
      (source
       (origin
         (method url-fetch)
@@ -757,7 +757,7 @@ shell command execution and web fetching.  Configuration lives in
               "https://github.com/anthropics/claude-code/releases/download/"
               "v" version "/claude-linux-x64.tar.gz"))
         (sha256
-         (base32 "0bdlrwgrq1b71z6qqg4cm1m0295fkwjsfccqi6pyhmynlbclzbfb"))))
+         (base32 "1k1nh707v6cgwzvyyz4gqg1bxw4s8z4p57grz3xvi09s4vbjglym"))))
      (build-system binary-build-system)
      (arguments
       (list
@@ -2214,7 +2214,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.130")
+    (version "5.1.139")
     (source
      (origin
        (method url-fetch)
@@ -2222,7 +2222,7 @@ release and needs the @code{nix-ld} system service to run.")
              "https://github.com/code-yeongyu/oh-my-openagent/releases/download/"
              "v" version "/omo-linux-x64"))
        (sha256
-        (base32 "1r89rrxvb5wdzvh00dx31sji8ildcqwa93a7ji202ar68n129hjz"))))
+        (base32 "18dvrib2h2bn6bif0r35rgkyvkk3hl8rd4j6m2rq8dc0yj17qm95"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2262,7 +2262,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.76.3")
+    (version "0.76.7")
     (source
      (origin
        (method url-fetch)
@@ -2271,7 +2271,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "1z10q2cpmjv089g23f7jxsjvsbkd1hcw5q45j022b7kqx09115ji"))))
+        (base32 "1y12z6g4mxzvjj38n3gc48v3af7c7ym7pjpid0z8wsmk4x14lska"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2393,7 +2393,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.6632")
+    (version "0.1.6649")
     (source
      (origin
        (method url-fetch)
@@ -2401,7 +2401,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "0dgpn0l9ym0k3bpnv6ssbng4pbym44vzf5mxxx2i9xl7csy2sm9z"))))
+        (base32 "0593z6z1gnlpck2anxgz6r83lmcdmrb7k1xaj4nizpdyhn51cbdx"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3042,16 +3042,16 @@ distribution itself is downloaded on first launch.")
 (define-public deepseek-harness-bin
   (package
     (name "deepseek-harness-bin")
-    (version "0.3.0-rc.2")
+    (version "0.3.0-rc.3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/dsh-tauri/deepseek-harness-pkg/releases/"
-             "download/dsh-" version "-49422904863/"
+             "download/dsh-" version "-49897955952/"
              "deepseek-harness-pkg-linux.zip"))
        (sha256
-        (base32 "1vs93fdas8qaxgqbiyssa57g27cjqkn69yjdi9b34s7zp98f99r7"))))
+        (base32 "09xz06g56qfp3z1p5k3prv6h7wl2168lz18fwnlbxw934c9k0piy"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3275,7 +3275,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.2.0-rc.17")
+    (version "0.2.0-rc.20")
     (source
      (origin
        (method url-fetch)
@@ -3283,7 +3283,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "0pgacwm1xlp943p0lwwqs9b8g8zik828md5cwxxq43j429iydqn9"))))
+        (base32 "13biq74bfnvi96qmb7hsh57g4sjasmd117nsr5qk6ahkvd2sllcp"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3463,7 +3463,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.311")
+    (version "1.4.312")
     (source
      (origin
        (method url-fetch)
@@ -3471,7 +3471,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "0m5v4n1rkqisk6h2lips2wgavqpbjkp1is8vh2dyh9bd56nl3rvp"))))
+        (base32 "0xqypdpr8ac941qf77fc7ii10lfla1p1grrhmkrnz2p18r8y8is4"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
@@ -3663,7 +3663,7 @@ prebuilt x86_64 Linux release.")
       (name "antigravity")
       ;; 存储桶目录名 = semver + 每次构建都变的构建号；只留 semver 会在上游
       ;; 重切同名版本时永远等不到重新钉 hash。
-      (version "2.41.1-6030960702128128")
+      (version "2.41.2-6477684595884032")
       (source
        (origin
          (method url-fetch)
@@ -3671,7 +3671,7 @@ prebuilt x86_64 Linux release.")
                "https://storage.googleapis.com/antigravity-public/"
                "antigravity-hub/" version "/linux-x64/Antigravity.tar.gz"))
          (sha256
-          (base32 "0f98ra8na3di71sxmw90iid50m63jb5ksbp5kkhnqg3kqvzl1fnr"))))
+          (base32 "13nxflfi3lc7zpbvisipl1vlpj8z6mkc8p1hxngsx6kqfm4hd4mw"))))
       (build-system electron-build-system)
       (arguments
        (list
@@ -3944,7 +3944,7 @@ which would write this store path into your shell profile.")
 (define-public hermes-agent-bin
   (package
     (name "hermes-agent-bin")
-    (version "1.0.4")
+    (version "1.0.6")
     (source
      (origin
        (method url-fetch)
@@ -3952,7 +3952,7 @@ which would write this store path into your shell profile.")
              "https://hermes-assets.nousresearch.com/releases/tag/rc.3-v1.0.0/"
              "HermesBundled-" version "-linux-x86_64.AppImage"))
        (sha256
-        (base32 "06m6c7dni9kg9l7hr3ps3i6n49zcg2fasz8ifm9id40vznha6zcr"))))
+        (base32 "15jn54xmhdz5sl1vpy38q11p5gpcx93yyv7ch7rpa531n9yi38sm"))))
     (build-system electron-build-system)
     ;; 2.3 GiB 的 llama.cpp GPU 后端单独成 output：默认安装只拿 out
     ;; （vulkan 41 MiB + cpu 62 MiB，本机 Intel Arc 自动选 vulkan），
