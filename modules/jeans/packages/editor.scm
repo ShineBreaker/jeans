@@ -558,7 +558,7 @@ other code intelligence for TypeScript and JavaScript files.")
 (define-public zed-bin
   (package
     (name "zed-bin")
-    (version "1.32.0")
+    (version "1.33.0")
     (source
      (origin
        (method url-fetch)
@@ -566,7 +566,7 @@ other code intelligence for TypeScript and JavaScript files.")
              "https://github.com/zed-industries/zed/releases/download/v"
              version "/zed-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "0712m31dnkbz73psaf8lzq2srmyhb79xmhf6g5rr9k4j3wzln5nf"))))
+        (base32 "1fiyv9h0f15wd9a0vdrixnqg12ykx0n5s7ldvfwiawxpsrc19bvg"))))
     (build-system binary-build-system)
     (arguments
      (list
