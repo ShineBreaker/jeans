@@ -3,6 +3,7 @@
 ;;; SPDX-License-Identifier: GPL-3.0-only
 
 (define-module (jeans services networking)
+  #:use-module (gnu packages nss)       ;nss-certs
   #:use-module (gnu services)
   #:use-module (gnu services linux)
   #:use-module (gnu services shepherd)
@@ -11,12 +12,16 @@
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-26)
   #:use-module (ice-9 match)
+  #:use-module (jeans packages desktop)   ;flclash-bin
   #:use-module (jeans packages tools)     ;easytier-bin
   #:export (easytier-configuration
             easytier-configuration?
             easytier-instance
             easytier-instance?
-            easytier-service-type))
+            easytier-service-type
+            flclash-configuration
+            flclash-configuration?
+            flclash-service-type))
 
 ;; Guix System service for EasyTier (easytier-core from jeans/packages/tools.scm).
 ;;
@@ -241,3 +246,133 @@ instance), or fill in the inline network settings.")
           (service-extension activation-service-type
                              easytier-activation)))
    (default-value (easytier-configuration))))
+
+;;; FlClash Helper service (FlClashHelperService from jeans/packages/desktop.scm).
+;;;
+;;; Upstream Linux ships a privileged Helper that starts FlClashCore with
+;;; euid 0 (real uid = installing user) so TUN can open /dev/net/tun and
+;;; manage routes; its `install' command writes the systemd unit
+;;; /etc/systemd/system/flclash.service, enables it and runs
+;;; `systemctl', which cannot work on Guix System.  This service runs the
+;;; same Helper binary as a root Shepherd service instead:
+;;;
+;;; - service runs as uid 0 with group = owner's primary GID (Shepherd
+;;;   #:group only; user stays root).  The Helper binds /run/flclash/helper.sock
+;;;   mode 0660 root:<owner-gid> and rejects any connecting peer whose uid is
+;;;   not the owner's; FLCLASH_HELPER_OWNER_UID/GID tell it the owner.
+;;; - activation creates /run/flclash (runtime dir the upstream unit gets from
+;;;   RuntimeDirectory=), /run/flclash/system and the empty unit marker
+;;;   /run/flclash/system/flclash.service.  The package's libapp.so
+;;;   patches the app's `/run/systemd/system' probe and helperServiceInstalled
+;;;   unit path to those marker paths, so the app takes its Helper path instead
+;;;   of the unworkable setuid Core fallback and treats the Helper as installed.
+;;; - `kernel-module-loader-service-type' loads tun; the Helper runs root at
+;;;   boot and tears its Core down on SIGTERM (Shepherd kill destructor).
+;;; - single-owner by upstream design: the first account is the only one the
+;;;   Helper serves, and the config's user field names it.  The package is
+;;;   added to the system profile so the app, Helper and manifest all come
+;;;   from the same store item; installing another version into a home profile
+;;;   would fail Helper path matching (TUN falls back to direct Core).
+;;; - upstream `FlClashHelperService install/uninstall' (pkexec/sudo +
+;;;   systemctl) is not used and should not be run here; without this service
+;;;   the app's legacy setuid-Core authorization cannot modify the read-only
+;;;   store, so TUN stays unavailable while ordinary proxy mode works.
+;;; - MITM CA system-trust installation is a separate upstream elevation path
+;;;   that only knows Debian/Fedora trust layouts; Guix System has none of its
+;;;   directories/tools, so it fails with an error (documented in the package
+;;;   definition).
+(define-record-type* <flclash-configuration>
+  flclash-configuration make-flclash-configuration
+  flclash-configuration?
+  (package flclash-configuration-package
+           (default flclash-bin))
+  ;; Desktop account whose TUN/Core the Helper serves.  Required; the
+  ;; upstream Helper grants its socket and managed Core to one uid only.
+  (user flclash-configuration-user
+        (default #f))
+  ;; Group owning the Helper socket (default: USER's primary group).
+  (group flclash-configuration-group
+         (default #f)))
+
+(define (flclash-shepherd-service config)
+  "Return the Shepherd service running the FlClash Helper for CONFIG."
+  (let ((package (flclash-configuration-package config))
+        (user (flclash-configuration-user config))
+        (group (or (flclash-configuration-group config) "")))
+    (unless (and (string? user) (not (string-null? user)))
+      (error "flclash-configuration: 'user' is required and must \
+name the desktop account whose TUN the Helper serves" user))
+    (let ((helper (file-append package "/lib/FlClash/FlClashHelperService"))
+          (certs (file-append nss-certs "/etc/ssl/certs")))
+      (list
+       (shepherd-service
+        (provision '(flclash))
+        (requirement '(user-processes kernel-module-loader))
+        (documentation
+         "Run the FlClash privileged Helper service as root, starting the
+Concord core with the owner's real uid and euid 0 for TUN mode.")
+        (start
+         #~(let ((pw (getpwnam #$user)))
+             (unless pw
+               (error "flclash: unknown user" #$user))
+             (let* ((uid (passwd:uid pw))
+                    (gid (if (string=? #$group "")
+                             (passwd:gid pw)
+                             (let ((gr (getgrnam #$group)))
+                               (unless gr
+                                 (error "flclash: unknown group" #$group))
+                               (group:gid gr))))
+                    (uid-string (number->string uid))
+                    (gid-string (number->string gid)))
+               ;; Only #:group is set: the Helper must keep euid 0 to spawn
+               ;; the Core with euid 0, while its socket needs the owner's
+               ;; primary group to be reachable (mode 0660 root:<gid>).
+               (make-forkexec-constructor
+                (list #$helper)
+                #:group gid
+                #:environment-variables
+                (list (string-append "FLCLASH_HELPER_OWNER_UID=" uid-string)
+                      (string-append "FLCLASH_HELPER_OWNER_GID=" gid-string)
+                      (string-append "HOME=" (passwd:dir pw))
+                      (string-append "SSL_CERT_DIR=" #$certs))))))
+        (stop #~(make-kill-destructor)))))))
+
+(define (flclash-activation config)
+  "Create the Helper runtime directory and the app's Helper marker paths."
+  (with-imported-modules '((guix build utils))
+    #~(begin
+        (use-modules (guix build utils))
+        ;; libapp.so probes /run/flclash/system instead of /run/systemd/system
+        ;; and /run/flclash/system/flclash.service instead of the
+        ;; systemd unit path; both must exist before the first GUI session.
+        (for-each (lambda (directory)
+                    (mkdir-p directory)
+                    (chmod directory #o755))
+                  '("/run/flclash" "/run/flclash/system"))
+        (let ((unit "/run/flclash/system/flclash.service"))
+          (unless (file-exists? unit)
+            (call-with-output-file unit (lambda (port) #t)))))))
+
+(define flclash-service-type
+  (service-type
+   (name 'flclash)
+   (description "Run the FlClash privileged Helper (FlClashHelperService) as
+a root Shepherd service for one desktop user, create @file{/run/flclash} and
+the marker directory the packaged app probes in place of
+@file{/run/systemd/system}, load the @code{tun} kernel module, and install
+@code{flclash-bin} in the system profile.  Configure @code{user} (required)
+and optionally @code{group}; TUN mode in the app requires this service, since
+the upstream systemd installer cannot work on Guix System and the read-only
+store cannot take the legacy setuid Core permission.")
+   (extensions
+    (list (service-extension shepherd-root-service-type
+                             flclash-shepherd-service)
+          (service-extension activation-service-type
+                             flclash-activation)
+          (service-extension kernel-module-loader-service-type
+                             (lambda (_) '("tun")))
+          (service-extension profile-service-type
+                             (lambda (config)
+                               (list (flclash-configuration-package
+                                      config))))))
+   (default-value (flclash-configuration))))

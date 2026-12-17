@@ -82,6 +82,7 @@
 | Package                     | Description                                                      |
 | --------------------------- | ---------------------------------------------------------------- |
 | `ai-usagebar-bin`           | Waybar widget for AI coding assistant usage                      |
+| `flclash-bin`               | Proxy client based on the Concord core                           |
 | `flea-bin`                  | Fast, keyboard-first file manager                                |
 | `gocut`                     | Fast, local-first video editor for creators                      |
 | `guix-center`               | Control center for Guix System with a native graphical interface |

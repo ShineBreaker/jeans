@@ -1813,3 +1813,324 @@ encoding go through GStreamer and @command{ffmpeg}, both bundled
 here as runtime inputs.")
     (license (license:nonfree "https://github.com/egoist/gocut-support"))
     (supported-systems '("x86_64-linux"))))
+
+;;; FlClash —— 基于 Concord 核心的 Flutter 代理客户端（预编译 .deb）。
+;;;
+;;; 布局：deb 的 /opt/FlClash 原样装到 lib/FlClash（上游名，不能带包名记号），
+;;; bin/FlClash 是手写包装脚本：设置 GTK/Flutter/GIO/证书环境后 exec 真正的
+;;; lib/FlClash/FlClash。真实可执行文件住在 lib/FlClash 才能让 Flutter 找到
+;;; 同目录的 data/、lib/libapp.so，也才能让程序按自身路径找 FlClashCore、
+;;; FlClashHelperService 与 manifest.json。
+;;;
+;;; 服务与提权（本包的主要难点）：
+;;; - 上游的权利助手 FlClashHelperService 以 root 启动 FlClashCore（TUN 需
+;;;   CAP_NET_ADMIN），其安装命令 FlClashHelperService install 通过 pkexec/sudo
+;;;   写 /etc/systemd/system/flclash-helper.service 并调用 systemctl。Guix
+;;;   System 没有 systemd，/etc 由系统激活管理，store 只读，所以 install 路径
+;;;   不可用；改由 (jeans services networking) 的 flclash-helper-service-type
+;;;   以 root Shepherd 服务运行同一二进制（见该服务注释）。
+;;; - 应用只在 /run/systemd/system 存在时启用 Helper 路径（lib/common/system.dart
+;;;   的 hasHelperService），并把 /etc/systemd/system/flclash-helper.service
+;;;   这个 unit 文件当作「Helper 已安装」的标记。这里把 libapp.so 中这两个
+;;;   常量等长替换为 /run/flclash/system 与
+;;;   /run/flclash/system/flclash-helper.service，由服务激活阶段创建标记目录与
+;;;   标记文件，使应用把 Guix Shepherd 服务视为已安装且可用的 Helper。不配置
+;;;   该服务时应用退回旧的 setuid Core 路径，但 store 不可 chown/chmod，TUN
+;;;   授权会失败（普通代理仍可用）。
+;;; - 完整性 pin：Helper 在编译期嵌入了 FlClashCore 的 SHA-256，/start 会校验
+;;;   实际 Core 字节；Core 又在编译期嵌入了 libconcord_tsnet.so 的 SHA-256，
+;;;   加载 Tailscale 库前校验字节。patchelf 给这三个 ELF 写入 Guix 解释器/RPATH
+;;;   会改变字节，所以必须按依赖顺序重算并改写这些 64 位十六进制常量：
+;;;   patchelf 后先重算 libconcord_tsnet.so 的 SHA-256 并替换 Core 内嵌值，
+;;;   再重算 Core 的 SHA-256，替换 Helper 内嵌值与 manifest.json 的 coreSha256。
+;;;   两处替换都用 replace-bytes 断言「恰好出现一次」，上游改格式时构建会明确
+;;;   失败而不是带着失效 pin 出厂。
+;;; - lib/libdartjni.so 是 Android 侧 FFI 插件产物（NEEDED libjvm.so，RUNPATH
+;;;   指 Ubuntu JDK），Linux 的 Dart 代码没有任何引用，装进 package 只会留下
+;;;   一个解析不到 libjvm 的坏 ELF；安装阶段删掉。
+;;; - 其余提权/系统集成缺口：MITM HTTPS 解密的 CA 系统信任安装脚本只认 Debian/
+;;;   Fedora 的 /etc/pki、/usr/local/share/ca-certificates 与 update-ca-* 工具，
+;;;   Guix System 都没有，且它先装系统库再写浏览器 NSS 库，所以该功能在 Guix
+;;;   System 不可用（会报错而不是静默成功）。应用内更新：Linux 的
+;;;   selfUpdateAssetFor 返回 null（用户点更新只打开 GitHub release 页面，无自更新
+;;;   器），但 autoCheckUpdate 默认开启，启动会联网查一次 GitHub；该开关只存在
+;;;   shared_preferences 配置里，无环境变量或命令行开关，用户可在设置里关闭。
+;;;   上游声明无遥测/分析/崩溃上报。
+;;; - 服务须与包同版本：Helper /ping 返回自身真实路径，应用要求它等于自己所在
+;;;   store 目录下的 FlClashHelperService。服务类型把同一个 flclash-bin 放进系统
+;;;   profile，升级时跟系统配置一起更新；不要在 home profile 里再装不同版本。
+(define-public flclash-bin
+  (package
+    (name "flclash-bin")
+    (version "0.9.6")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/concord-net/FlClash/releases/download/v"
+             version "/FlClash-" version "-linux-amd64.deb"))
+       (sha256
+        (base32 "0ffjxsnayl2y5vn57j36krk7mxf8xdmw783cg4i1kw1jj5xfisz5"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'deb-xz
+      #:app-dir "FlClash"
+      #:install-plan
+      #~'(("opt/FlClash/" "lib/FlClash/")
+          ("usr/share/applications/FlClash.desktop"
+           "share/applications/FlClash.desktop")
+          ("usr/share/icons/" "share/icons/"))
+      ;; 每个 ELF 的 NEEDED 在同目录或 inputs 里；$ORIGIN 给 lib/ 与 bundle
+      ;; 根目录的插件/库互找，$ORIGIN/lib 留主程序找 Flutter 插件与 libapp。
+      #:preserve-rpath? #t
+      #:desktop-files
+      #~'(("share/applications/FlClash.desktop"))
+      #:modules '((guix build utils)
+                  (ice-9 binary-ports)
+                  (ice-9 popen)
+                  (ice-9 rdelim)
+                  (rnrs bytevectors)
+                  (srfi srfi-13))
+      #:phases
+      #~(let ()
+          ;; 用 grep 的字节偏移定位（Guile 逐字节扫 37 MiB Core 要 60 多秒），
+          ;; 再在 r+b 端口原位等长改写。要求 OLD 恰好出现一次，否则构建失败。
+          (define (replace-bytes file old new)
+            "把 FILE 中恰好出现一次的 OLD 等长替换为 NEW。二进制安全。"
+            (let ((new-bv (string->utf8 new)))
+              (unless (= (string-length old) (string-length new))
+                (error "replace-bytes: 新旧长度不同" file old new))
+              (let ((port (open-pipe* OPEN_READ "grep"
+                                      "-F" "-a" "-b" "-o" "--"
+                                      old file)))
+                (let loop ((line (read-line port)) (count 0) (offset #f))
+                  (cond
+                    ((eof-object? line)
+                     (let ((status (close-pipe port)))
+                       (unless (and (= count 1)
+                                    (eqv? 0 (status:exit-val status)))
+                         (error "replace-bytes: 期望恰好命中一次"
+                                file old count))
+                       (make-file-writable file)
+                       (let ((out (open-file file "r+b")))
+                         ;; 复用端口定位：seek 在二进制端口上按字节走。
+                         (seek out offset SEEK_SET)
+                         (put-bytevector out new-bv)
+                         (close-port out))))
+                    (else
+                     (let ((colon (string-index line #\:)))
+                       (unless colon
+                         (error "replace-bytes: 无法解析 grep 输出"
+                                file old line))
+                       (loop (read-line port) (1+ count)
+                             (string->number (substring line 0 colon))))))))))
+
+          (define (sha256-hex file)
+            (let* ((port (open-pipe* OPEN_READ "sha256sum" file))
+                   (line (read-line port))
+                   (status (close-pipe port)))
+              (unless (and (string? line)
+                           (>= (string-length line) 64)
+                           (eqv? 0 (status:exit-val status)))
+                (error "sha256sum 失败" file))
+              (substring line 0 64)))
+
+          (define (manifest-core-sha file)
+            (let* ((text (call-with-input-file file
+                           (lambda (port) (read-line port))))
+                   (key "\"coreSha256\":\"")
+                   (key-len (string-length key)))
+              (let loop ((i 0))
+                (cond
+                  ((> (+ i key-len 64) (string-length text))
+                   (error "manifest.json 找不到 coreSha256" file))
+                  ((string=? (substring text i (+ i key-len)) key)
+                   (substring text (+ i key-len) (+ i key-len 64)))
+                  (else (loop (1+ i)))))))
+
+          (modify-phases %standard-phases
+            ;; 安装后、patchelf 前：删未用 JNI 产物；把 hasHelperService 的
+            ;; systemd 目录探测与 helperServiceInstalled 的 unit 文件探测都改到
+            ;; 服务激活阶段创建的标记路径；记录原 tsnet 哈希（patchelf 会改
+            ;; 字节，Core 内嵌的 pin 要按旧值找出来替换）。
+            (add-after 'install 'prepare-bundle
+              (lambda* (#:key outputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (bundle (string-append out "/lib/FlClash"))
+                       (jni (string-append bundle "/lib/libdartjni.so"))
+                       (libapp (string-append bundle "/lib/libapp.so"))
+                       (tsnet (string-append bundle "/libconcord_tsnet.so")))
+                  (when (file-exists? jni)
+                    (delete-file jni))
+                  (replace-bytes libapp "/run/systemd/system"
+                                 "/run/flclash/system")
+                  (replace-bytes libapp
+                                 "/etc/systemd/system/flclash-helper.service"
+                                 "/run/flclash/system/flclash-helper.service")
+                  (call-with-output-file "original-tsnet.sha256"
+                    (lambda (port) (display (sha256-hex tsnet) port))))))
+            ;; 手写 wrapper：Flutter/GTK 运行环境与系统集成工具（gsettings 给
+            ;; GNOME/MATE 系统代理、xdg-user-dir 给文件选择器）。
+            (add-after 'install 'install-launcher
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (bundle (string-append out "/lib/FlClash"))
+                       (wrapper (string-append out "/bin/FlClash"))
+                       (sh (string-append (assoc-ref inputs "bash-minimal")
+                                          "/bin/sh"))
+                       (gtk (assoc-ref inputs "gtk+"))
+                       (glib (assoc-ref inputs "glib"))
+                       (glib-bin (assoc-ref inputs "glib:bin"))
+                       (gsettings (assoc-ref inputs
+                                             "gsettings-desktop-schemas"))
+                       (mime (assoc-ref inputs "shared-mime-info"))
+                       (hicolor (assoc-ref inputs "hicolor-icon-theme"))
+                       (gio-modules (assoc-ref inputs "glib-networking"))
+                       (gdk-pixbuf (assoc-ref inputs "gdk-pixbuf"))
+                       (at-spi (assoc-ref inputs "at-spi2-core"))
+                       (pango (assoc-ref inputs "pango"))
+                       (fontconfig (assoc-ref inputs "fontconfig-minimal"))
+                       (mesa (assoc-ref inputs "mesa"))
+                       (xdg-user-dirs (assoc-ref inputs "xdg-user-dirs"))
+                       (certs (assoc-ref inputs "nss-certs")))
+                  (mkdir-p (dirname wrapper))
+                  (with-output-to-file wrapper
+                    (lambda ()
+                      (display (string-append "#!" sh "\n"))
+                      (display
+                       (string-append
+                        "export PATH=\"" glib-bin "/bin:"
+                        xdg-user-dirs "/bin"
+                        "${PATH:+:$PATH}\"\n"))
+                      (display
+                       (string-append
+                        "export FONTCONFIG_FILE=\"${FONTCONFIG_FILE:-"
+                        fontconfig "/etc/fonts/fonts.conf}\"\n"))
+                      ;; 前缀追加，保留桌面会话原有数据目录；GTK/GNOME 代理
+                      ;; schema 走这里，shared-mime-info 还决定 gdk-pixbuf
+                      ;; 对 PNG/JPEG 的格式识别（缺了托盘 PNG 打不开），
+                      ;; hicolor 给 Icon=FlClash 的桌面图标主题兜底。
+                      (display
+                       (string-append
+                        "export XDG_DATA_DIRS=\"" out "/share:"
+                        gtk "/share:" gsettings "/share:"
+                        mime "/share:" hicolor "/share"
+                        "${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}\"\n"))
+                      (display
+                       (string-append
+                        "export GI_TYPELIB_PATH=\""
+                        glib "/lib/girepository-1.0:"
+                        gtk "/lib/girepository-1.0:"
+                        pango "/lib/girepository-1.0:"
+                        gdk-pixbuf "/lib/girepository-1.0:"
+                        at-spi "/lib/girepository-1.0"
+                        "${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}\"\n"))
+                      (display
+                       (string-append
+                        "export GIO_EXTRA_MODULES=\""
+                        gio-modules "/lib/gio/modules"
+                        "${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}\"\n"))
+                      ;; gdk-pixbuf 2.44 的 PNG 等 loader 走 Guix 补丁加上的复数
+                      ;; 变量（单数 GDK_PIXBUF_MODULE_FILE 会指向不完整 cache）；
+                      ;; rust_api 用 gdk-pixbuf 读托盘 PNG，缺了就只剩空托盘。
+                      (display
+                       (string-append
+                        "export GUIX_GDK_PIXBUF_MODULE_FILES=\""
+                        gdk-pixbuf
+                        "/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache"
+                        "${GUIX_GDK_PIXBUF_MODULE_FILES:+:"
+                        "$GUIX_GDK_PIXBUF_MODULE_FILES}\"\n"))
+                      ;; gsettings 给 GNOME/MATE 系统代理写配置，schema 目录与
+                      ;; 桌面会话已有的值做前缀合并，保留用户/系统额外 schema。
+                      (display
+                       (string-append
+                        "export GSETTINGS_SCHEMA_DIR=\""
+                        gsettings "/share/glib-2.0/schemas"
+                        "${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}\"\n"))
+                      ;; 应用自带 .so 与 mesa 的 GL 库都走 LD_LIBRARY_PATH：
+                      ;; 前者给 dlopen 找插件，后者给 libepoxy 找 libGL/libEGL。
+                      (display
+                       (string-append
+                        "export LD_LIBRARY_PATH=\"" bundle ":" bundle "/lib:"
+                        mesa "/lib"
+                        "${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\"\n"))
+                      ;; Core 与 Dart 的 TLS 走系统根证书；nss-certs 只产
+                      ;; 目录型证书库，不设文件型变量。
+                      ;; 协议注册调用的 xdg-mime 由用户 profile 的 xdg-utils
+                      ;; 提供：其闭包含 151 MiB 的 perl，不为一个 log 警告拖进来，
+                      ;; 缺失时只记日志并照常写 ~/.local/share/applications 条目。
+                      (display
+                       (string-append
+                        "export SSL_CERT_DIR=\"${SSL_CERT_DIR:-" certs
+                        "/etc/ssl/certs}\"\n"))
+                      (display
+                       (string-append "exec " bundle
+                                      "/FlClash \"$@\"\n"))))
+                  (chmod wrapper #o755))))
+            ;; patchelf 改了三份互相 pin 的 ELF：按依赖顺序更新 pin，最后
+            ;; 校验 manifest 与 Helper 的 pin 都指向新的 Core 字节。
+            (add-after 'patchelf 'rehash-pins
+              (lambda* (#:key outputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (bundle (string-append out "/lib/FlClash"))
+                       (core (string-append bundle "/FlClashCore"))
+                       (helper (string-append bundle "/FlClashHelperService"))
+                       (tsnet (string-append bundle "/libconcord_tsnet.so"))
+                       (manifest (string-append bundle "/manifest.json"))
+                       (old-tsnet (call-with-input-file
+                                      "original-tsnet.sha256"
+                                    (lambda (port) (read-line port))))
+                       (new-tsnet (sha256-hex tsnet))
+                       (old-core (manifest-core-sha manifest)))
+                  (replace-bytes core old-tsnet new-tsnet)
+                  (let ((new-core (sha256-hex core)))
+                    (replace-bytes helper old-core new-core)
+                    (replace-bytes manifest old-core new-core)
+                    (format #t "rehashed Core ~a, tsnet ~a~%"
+                            new-core new-tsnet))
+                  #t)))))))
+    (native-inputs
+     (list binutils coreutils-minimal grep))
+    ;; glib:bin 的 gsettings（GNOME/MATE 系统代理）与 nss-certs 的证书目录都是
+    ;; 运行时消费；lint 的「glib:bin 可能应该是本地输入」「nss-certs 可能不
+    ;; 应该是输入」是预编译包既有误报（同 cindy-cn-bin 等）。
+    (inputs
+     `(("bash-minimal" ,bash-minimal)
+       ("glibc" ,glibc)
+       ("gcc:lib" ,gcc "lib")
+       ("gtk+" ,gtk+)
+       ("pango" ,pango)
+       ("cairo" ,cairo)
+       ("harfbuzz" ,harfbuzz)
+       ("at-spi2-core" ,at-spi2-core)
+       ("gdk-pixbuf" ,gdk-pixbuf)
+       ("glib" ,glib)
+       ("glib:bin" ,glib "bin")
+       ("glib-networking" ,glib-networking)
+       ("libepoxy" ,libepoxy)
+       ("fontconfig-minimal" ,fontconfig)
+       ("libx11" ,libx11)
+       ("wayland" ,wayland)
+       ("mesa" ,mesa)
+       ("gsettings-desktop-schemas" ,gsettings-desktop-schemas)
+       ("shared-mime-info" ,shared-mime-info)
+       ("hicolor-icon-theme" ,hicolor-icon-theme)
+       ("xdg-user-dirs" ,xdg-user-dirs)
+       ("nss-certs" ,nss-certs)))
+    (properties `((upstream-name . "FlClash")))
+    (home-page "https://github.com/concord-net/FlClash")
+    (synopsis "Proxy client based on the Concord core")
+    (description
+     "FlClash is a desktop proxy client built with Flutter on top of the
+Concord core.  It offers subscription profiles, rule-based routing, proxy
+groups, latency tests, system proxy configuration and TUN mode.  This package
+provides the prebuilt upstream Linux release.  TUN mode needs the privileged
+Helper service: add @code{flclash-helper-service-type} from @code{(jeans
+services networking)} to the operating-system configuration, which installs
+this package into the system profile and runs the Helper as root; without it
+TUN authorization cannot modify the read-only store.  Installing the MITM
+decryption CA into the system trust store is not available on Guix System
+because the upstream script only handles Debian and Fedora trust layouts.")
+    (license license:gpl3)
+    (supported-systems '("x86_64-linux"))))
