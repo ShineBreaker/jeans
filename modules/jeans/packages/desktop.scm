@@ -1391,7 +1391,7 @@ Linux release.")
 (define-public guix-center
   (package
     (name "guix-center")
-    (version "1.1.0")
+    (version "1.2.0")
     (source
      (origin
        (method git-fetch)
@@ -1400,7 +1400,7 @@ Linux release.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0siw34gml4277yrcqvjjj2z84lcspdvmzsrx9h5sh9pv3v0pacap"))))
+        (base32 "0qy6ch0vdrx9jpdn97383zp1bqbvhb0gwp3n3l2pa2qp9p58c6a4"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1433,8 +1433,9 @@ Linux release.")
           ;; 沙箱里没有 /bin/sh：几类测试在运行时写夹具脚本并 fork/exec，
           ;; shebang 改成包输入的 sh，否则报 ENOENT。testenv.go 的假
           ;; guix/sudo/helper（经 PATH 被测试进程调用）与 cli/e2e_test.go
-          ;; 的夹具脚本同样真执行，一并改；其余写脚本的测试只把脚本当
-          ;; 数据或字符串断言，不碰。
+          ;; 的夹具脚本同样真执行，一并改；1.2.0 新增的并行频道、构建树与
+          ;; 插件尾行测试同样写假 guix/插件脚本并真执行。其余写脚本的测试
+          ;; 只把脚本当数据或字符串断言，不碰。
           (add-before 'check 'shebang-for-sandbox
             (lambda* (#:key inputs import-path #:allow-other-keys)
               (let ((sh (search-input-file inputs "/bin/sh"))
@@ -1448,6 +1449,12 @@ Linux release.")
                                                "internal/priv/session_test.go")
                                 (string-append src
                                                "internal/testenv/testenv.go")
+                                (string-append src
+                                               "internal/app/channel_parallel_test.go")
+                                (string-append src
+                                               "internal/deploy/tree_test.go")
+                                (string-append src
+                                               "internal/plugin/plugin_test.go")
                                 (string-append src "cli/e2e_test.go"))))))
           (replace 'build
             (lambda* (#:key import-path build-flags parallel-build?
