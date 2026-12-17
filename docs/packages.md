@@ -55,6 +55,12 @@
 | `waydroid`                   | Container-based approach to boot a full Android system         |
 | `waydroid-helper-se`         | Configure Waydroid, manage key mappings and install extensions |
 
+### (jeans packages autolith)
+
+| Package        | Description                         |
+| -------------- | ----------------------------------- |
+| `autolith-bin` | Self-modifying Common Lisp AI agent |
+
 ### (jeans packages browser)
 
 | Package            | Description                                           |

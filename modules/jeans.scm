@@ -13,6 +13,7 @@
                   (jeans telemetry)
                   (jeans packages agent)
                   (jeans packages android)
+                  (jeans packages autolith)
                   (jeans packages browser)
                   (jeans packages containers)
                   (jeans packages databases)
