@@ -139,6 +139,7 @@
   "always_update": [
     "agenote",
     "distrobox-se",
+    "dsh-glance",
     "emacs-agenote",
     "guix-center",
     "lzsync",

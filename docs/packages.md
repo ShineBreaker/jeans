@@ -9,39 +9,40 @@
 
 ### (jeans packages agent)
 
-| Package                        | Description                                                    |
-| ------------------------------ | -------------------------------------------------------------- |
-| `antigravity`                  | Google's agent-first desktop workspace                         |
-| `antigravity-cli`              | Terminal front end for Google Antigravity's coding agents      |
-| `cindy-browser-native`         | Native messaging host for the Cindy Chrome extension           |
-| `cindy-cn-bin`                 | Open-source AI agent desktop client                            |
-| `claude-code`                  | Anthropic's agentic coding tool that runs in the terminal      |
-| `codewhale-bin`                | Multi-provider AI coding agent for the terminal                |
-| `codex-bin`                    | OpenAI's coding agent that runs in the terminal                |
-| `crommacode`                   | Terminal that turns coding-agent work into a watchable game    |
-| `crush-bin`                    | AI-powered coding assistant that runs in the terminal          |
-| `cua-driver-bin`               | Cross-platform computer-use automation driver                  |
-| `deepseek-harness-bin`         | DeepSeek Harness CLI                                           |
-| `deepseek-harness-desktop-bin` | Desktop application for DeepSeek Harness                       |
-| `eta-desktop-bin`              | Native desktop client for the Eta multi-agent workspace        |
-| `eta-host-bin`                 | Always-on host for the Eta multi-agent workspace               |
-| `github-copilot`               | Agent-native GitHub Copilot desktop application                |
-| `herdr-app-bin`                | Desktop window for Herdr terminals and coding agents           |
-| `herdr-bin`                    | Terminal workspace manager for AI coding agents                |
-| `herdr-core-bin`               | Core that runs and keeps Herdr terminals and agents alive      |
-| `hermes-agent-bin`             | Self-improving AI agent with a desktop workspace               |
-| `magpie-bin`                   | Menu-bar hub that routes AI coding agents to any model         |
-| `minimax-code-bin`             | Open-source coding agent for your terminal, powered by MiniMax |
-| `omo-bin`                      | AI coding agent CLI with memory system and extensions          |
-| `opencode-rune-bin`            | Native desktop client for OpenCode (Rune)                      |
-| `orca-ide-bin`                 | IDE for running fleets of AI coding agents                     |
-| `paseo-bin`                    | Self-hosted desktop client for orchestrating coding agents     |
-| `pi-bin`                       | Minimal, extensible agent harness for the terminal             |
-| `qoder-cn`                     | Agent workbench for human and AI software teams                |
-| `thinkrail-bin`                | JetBrains' lightweight AI coding IDE with the pi agent         |
-| `workbuddy-cn`                 | AI agent desktop workspace from Tencent                        |
-| `zcode`                        | Desktop application for agent-assisted development             |
-| `zcode-proxy-bin`              | Local proxy exposing GLM coding plans as OpenAI/Anthropic APIs |
+| Package                        | Description                                                           |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `antigravity`                  | Google's agent-first desktop workspace                                |
+| `antigravity-cli`              | Terminal front end for Google Antigravity's coding agents             |
+| `cindy-browser-native`         | Native messaging host for the Cindy Chrome extension                  |
+| `cindy-cn-bin`                 | Open-source AI agent desktop client                                   |
+| `claude-code`                  | Anthropic's agentic coding tool that runs in the terminal             |
+| `codewhale-bin`                | Multi-provider AI coding agent for the terminal                       |
+| `codex-bin`                    | OpenAI's coding agent that runs in the terminal                       |
+| `crommacode`                   | Terminal that turns coding-agent work into a watchable game           |
+| `crush-bin`                    | AI-powered coding assistant that runs in the terminal                 |
+| `cua-driver-bin`               | Cross-platform computer-use automation driver                         |
+| `deepseek-harness-bin`         | DeepSeek Harness CLI                                                  |
+| `deepseek-harness-desktop-bin` | Desktop application for DeepSeek Harness                              |
+| `dsh-glance`                   | Native GTK4 companion and on-demand WebKit shell for DeepSeek Harness |
+| `eta-desktop-bin`              | Native desktop client for the Eta multi-agent workspace               |
+| `eta-host-bin`                 | Always-on host for the Eta multi-agent workspace                      |
+| `github-copilot`               | Agent-native GitHub Copilot desktop application                       |
+| `herdr-app-bin`                | Desktop window for Herdr terminals and coding agents                  |
+| `herdr-bin`                    | Terminal workspace manager for AI coding agents                       |
+| `herdr-core-bin`               | Core that runs and keeps Herdr terminals and agents alive             |
+| `hermes-agent-bin`             | Self-improving AI agent with a desktop workspace                      |
+| `magpie-bin`                   | Menu-bar hub that routes AI coding agents to any model                |
+| `minimax-code-bin`             | Open-source coding agent for your terminal, powered by MiniMax        |
+| `omo-bin`                      | AI coding agent CLI with memory system and extensions                 |
+| `opencode-rune-bin`            | Native desktop client for OpenCode (Rune)                             |
+| `orca-ide-bin`                 | IDE for running fleets of AI coding agents                            |
+| `paseo-bin`                    | Self-hosted desktop client for orchestrating coding agents            |
+| `pi-bin`                       | Minimal, extensible agent harness for the terminal                    |
+| `qoder-cn`                     | Agent workbench for human and AI software teams                       |
+| `thinkrail-bin`                | JetBrains' lightweight AI coding IDE with the pi agent                |
+| `workbuddy-cn`                 | AI agent desktop workspace from Tencent                               |
+| `zcode`                        | Desktop application for agent-assisted development                    |
+| `zcode-proxy-bin`              | Local proxy exposing GLM coding plans as OpenAI/Anthropic APIs        |
 
 ### (jeans packages android)
 

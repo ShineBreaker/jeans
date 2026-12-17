@@ -28,16 +28,20 @@
   #:use-module (gnu packages gnome)        ; libsoup, glib-networking, gnome-keyring,
                                            ; libsecret
   #:use-module (gnu packages golang)       ; go
+  #:use-module (gnu packages gstreamer)    ; gstreamer, gst-plugins-base/good/bad
   #:use-module (gnu packages gtk)          ; gtk, gtk+, cairo, pango, harfbuzz,
-                                           ; graphene, gdk-pixbuf, at-spi2-core
+                                           ; graphene, gdk-pixbuf, at-spi2-core,
+                                           ; gtk4-layer-shell
   #:use-module (gnu packages image)        ; libjpeg-turbo, libpng
   #:use-module (gnu packages linux)        ; eudev
   #:use-module (gnu packages nss)          ; nss, nss-certs
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages networking)   ; socat
   #:use-module (gnu packages node)         ; node
+  #:use-module (gnu packages pkg-config)   ; pkg-config
   #:use-module (gnu packages pulseaudio)   ; pulseaudio
   #:use-module (gnu packages python)       ; python (asar 定长替换)
+  #:use-module (gnu packages rust)         ; rust
   #:use-module (gnu packages rust-apps)    ; ripgrep
   #:use-module (gnu packages tls)          ; openssl
   #:use-module (gnu packages version-control) ; git
@@ -49,14 +53,18 @@
   #:use-module (gnu packages xml)          ; expat
   #:use-module (gnu packages xorg)         ; libx11, libxcb, libxcomposite, ...
   #:use-module (guix utils)                ; version-major+minor
+  #:use-module (guix build-system cargo)   ; dsh-glance, oo7 等 Rust 源码包
   #:use-module (guix build-system copy)    ; opencode-bin
   #:use-module (guix build-system go)      ; cindy-browser-native
   #:use-module (guix build-system gnu)     ; the rest
   #:use-module (guix download)
   #:use-module (guix gexp)
+  #:use-module (guix git-download)         ; dsh-glance (git-fetch)
+  #:use-module (guix modules)              ; source-module-closure
   #:use-module (guix packages)
   #:use-module (jeans build-system binary)
   #:use-module (jeans build-system electron)
+  #:use-module (jeans packages rust-crates) ; dsh-glance cargo inputs
   #:use-module (jeans telemetry)
   #:use-module ((guix licenses)
                 #:prefix license:)
@@ -3127,6 +3135,145 @@ keeps its state in the @file{\\$DSH_HOME} directory shared with the
 desktop shell.")
     (license license:expat)
     (supported-systems '("x86_64-linux"))))
+
+;;; dsh-glance --- DeepSeek Harness 的原生 GTK4 桌面伴侣与按需 WebKitGTK
+;;; 主窗口（ShineBreaker/dsh-glance，MIT，Rust）。
+;;;
+;;; 源码包留存四准则核对（2026-12-18，0.1.0，commit 1ebbfeb）：本人项目
+;;; （ShineBreaker/*），无预编译发行，符合第 2 条「自属/自 fork」；上游也
+;;; 只以源码发布，故不加 -bin。
+;;;
+;;; 打包要点（不进 description）：
+;;; - 上游不打 tag，用 let + git-version 追默认分支最新 commit；commit 追踪
+;;;   由 Python updater 的 let-git-version 逻辑负责（config.json 的
+;;;   always_update 名单）。
+;;; - 245 个 crate 依赖由 guix import crate --lockfile 导入 rust-crates.scm，
+;;;   经 merge_crate_inputs.py 合并为 dsh-glance 的 input 列表。
+;;; - 系统库：gtk4、webkitgtk 6.0、gtk4-layer-shell、gstreamer（桌宠
+;;;   VP9-alpha 解码）、glib-networking（WebKit TLS 走 GIO 模块）、
+;;;   librsvg/gdk-pixbuf loader cache。
+;;; - wrapper 经 glib-or-gtk-build-system 的 wrap 阶段补 XDG_DATA_DIRS /
+;;;   GTK_PATH / GIO_EXTRA_MODULES，另加 GUIX_LOCPATH（用真实目录，避免
+;;;   bwrap 拒绝符号链接）、GUIX_GDK_PIXBUF_MODULE_FILES 与
+;;;   GST_PLUGIN_SYSTEM_PATH。
+;;; - 无应用内更新器（更新由 channel 管理）；DSH 设置插件是纯 JS，构建期
+;;;   不跑 Node，原样装到 share/dsh-glance/plugin。
+(define-public dsh-glance
+  (let ((commit "1ebbfebce075da5004e7b21e4f4da33bd5681bb5")
+        (revision "0"))
+    (package
+      (name "dsh-glance")
+      (version (git-version "0.1.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/ShineBreaker/dsh-glance")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "16a6x2mlgjb7r8bgwa4lgi9mxwwrnfwby90cswwi0xp4a7b16yda"))))
+      (build-system cargo-build-system)
+      (arguments
+       (list
+        #:install-source? #f
+        #:tests? #f
+        #:rust rust
+        #:cargo-build-flags ''("--release")
+        ;; cargo-build-system 默认只导入自己的构建模块；自定义 #:modules 用到的
+        ;; glib-or-gtk-build-system 必须显式列进 imported-modules，否则构建器找不到它。
+        #:imported-modules (append %cargo-build-system-modules
+                                   (source-module-closure
+                                    '((guix build glib-or-gtk-build-system))))
+        #:modules '((guix build cargo-build-system)
+                    ((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:)
+                    (guix build utils))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'install 'install-desktop-file
+              (lambda* (#:key outputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (desktop
+                        (string-append out "/share/applications"
+                                       "/dsh-glance.desktop")))
+                  (mkdir-p (dirname desktop))
+                  (copy-file "assets/dsh-glance.desktop" desktop)
+                  (substitute* desktop
+                    (("@out@") out)))))
+            (add-after 'install 'install-icons
+              (lambda* (#:key outputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (svg (string-append out "/share/icons/hicolor"
+                                           "/scalable/apps/dsh-glance.svg"))
+                       (png (string-append out "/share/icons/hicolor"
+                                           "/512x512/apps/dsh-glance.png")))
+                  (mkdir-p (dirname svg))
+                  (mkdir-p (dirname png))
+                  (copy-file "assets/dsh-glance.svg" svg)
+                  (copy-file "assets/dsh-glance.png" png))))
+            ;; DSH 设置插件是纯 JS，不需要在构建期跑 Node；只安装运行时文件，测试留在仓库里。
+            (add-after 'install 'install-dsh-glance-plugin
+              (lambda* (#:key outputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (plugin (string-append out "/share/dsh-glance/plugin")))
+                  (mkdir-p (string-append plugin "/lib"))
+                  (for-each (lambda (file)
+                              (copy-file (string-append "dsh-glance-plugin/" file)
+                                         (string-append plugin "/" file)))
+                            '("cordis.patch.yml" "package.json"))
+                  (copy-recursively "dsh-glance-plugin/lib"
+                                    (string-append plugin "/lib")))))
+            (add-after 'install 'glib-or-gtk-compile-schemas
+              (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-compile-schemas))
+            (add-after 'install 'glib-or-gtk-wrap
+              (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap))
+            ;; cargo-build-system 不会自动跑 glib-or-gtk-wrap；它收集 XDG_DATA_DIRS / GTK_PATH /
+            ;; GIO_EXTRA_MODULES，但不设 locale 与 gdk-pixbuf loader 路径，这里补齐。
+            ;; GUIX_LOCPATH 必须覆盖成真实目录：guix shell/profile 的首项是符号链接，
+            ;; Guix 的 webkitgtk 补丁用 --ro-bind-try 把它挂进 bwrap 会让 WebKit 沙箱起不来。
+            (add-after 'glib-or-gtk-wrap 'wrap-dsh-glance
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (let ((bin (string-append (assoc-ref outputs "out") "/bin/dsh-glance")))
+                  (wrap-program bin
+                    `("GUIX_LOCPATH" ":" =
+                      (,(string-append #$glibc-utf8-locales "/lib/locale")))
+                    `("GUIX_GDK_PIXBUF_MODULE_FILES" ":" prefix
+                      (,(string-append #$gdk-pixbuf
+                                       "/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache")
+                       ,(string-append #$librsvg
+                                       "/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache")))
+                    ;; 桌宠的 VP9-alpha 解码：
+                    ;; matroskademux/vp9dec/appsink/videoconvert + codecalpha。
+                    `("GST_PLUGIN_SYSTEM_PATH" ":" prefix
+                      (,(string-append #$gstreamer "/lib/gstreamer-1.0")
+                       ,(string-append #$gst-plugins-base "/lib/gstreamer-1.0")
+                       ,(string-append #$gst-plugins-good "/lib/gstreamer-1.0")
+                       ,(string-append #$gst-plugins-bad "/lib/gstreamer-1.0"))))))))))
+      (native-inputs (list pkg-config wayland-protocols))
+      (inputs
+       (append (cargo-inputs 'dsh-glance
+                             #:module '(jeans packages rust-crates))
+               (list gtk
+                     webkitgtk
+                     gtk4-layer-shell
+                     wayland
+                     librsvg
+                     glib-networking
+                     gdk-pixbuf
+                     gstreamer
+                     gst-plugins-base
+                     gst-plugins-good
+                     gst-plugins-bad
+                     bash-minimal
+                     glibc-utf8-locales)))
+      (properties `((with-latest-git-commit . #t)))
+      (home-page "https://github.com/ShineBreaker/dsh-glance")
+      (synopsis "Native GTK4 companion and on-demand WebKit shell for DeepSeek Harness")
+      (description
+       "dsh-glance provides a lightweight native GTK4 floating widget and an
+on-demand WebKitGTK main window for a local DeepSeek Harness web service.")
+      (license license:expat)
+      (supported-systems '("x86_64-linux")))))
 
 ;;; Eta Host：Eta 的常驻宿主（MIT，0xfe-project/eta）。桌面端与移动端都只是
 ;;; 客户端。agent loop、会话、插件与代码工作区都在宿主里跑，宿主对外
