@@ -42,4 +42,14 @@
     (commit "ec9ee10d20ef078325fce9e2d62a4b3a8258fe68")
     (title (zh "删除 nosd 相关包"))
     (body (zh "我们目前将 nosDshell 相关的包迁移到了另外的 repo 中，请转移到
-      https://github.com/nosDshell/nosd-pkgs 以获取对应的包以及周边设施"))))
+      https://github.com/nosDshell/nosd-pkgs 以获取对应的包以及周边设施")))
+
+  ;2026-12-18
+   (entry
+    (commit "0383190e9ff6572dffb27704c92ff6785fb2373a")
+    (title (zh "nosd 相关包迁回本频道")
+           (en "nosd packages return to this channel"))
+    (body (zh "nosDshell 相关的包与 Home 服务已由 jeans 重新提供，固定版本
+      定义钉在 nosd monorepo 的发版 tag 上。")
+          (en "The nosDshell packages and Home service are provided by jeans
+      again, pinned to released tags of the nosd monorepo."))))
