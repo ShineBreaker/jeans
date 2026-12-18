@@ -1309,12 +1309,14 @@ prebuilt release instead).")
 ;;; agenote-keybinds, agenote-pkg) with no third-party Elisp dependencies
 ;;; (only cl-lib/json/org, all built in).
 ;;;
-;;; Part of the ShineBreaker/agenote monorepo (ADR 0005): the source sits in
-;;; packages/agenote-el/ and releases are tagged per component
-;;; (agenote-el-vX.Y.Z), hence the chdir into the sub-directory.  Version
-;;; tracking is the Python updater with the release-tag-prefix property
-;;; below; the package is kept out of the CI guix refresh list for the same
-;;; monorepo reason as its agenote dependency (see tools.scm).
+;;; The component lives in apps/agents/agenote/packages/agenote-el of
+;;; ShineBreaker/monorepo (ADR 0005); releases are tagged per component
+;;; (agenote-el-vX.Y.Z) and the source is the release's
+;;; agenote-el-<version>-src.tar.gz (git archive of the whole project
+;;; directory, keeping the repository layout), hence the chdir into the
+;;; sub-directory.  Version tracking is the Python updater with the
+;;; release-tag-prefix property below; guix refresh has no updater for a
+;;; release-archive URL (see tools.scm).
 ;;;
 ;;; The agenote CLI is the hard runtime dependency (agenote.el resolves it
 ;;; on every call via (executable-find "agenote") so a long-lived daemon
@@ -1326,25 +1328,24 @@ prebuilt release instead).")
 (define-public emacs-agenote
   (package
     (name "emacs-agenote")
-    (version "0.1.1")
+    (version "0.1.2")
     (source
      (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/ShineBreaker/agenote")
-             (commit (string-append "agenote-el-v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1zdl445li336czs1fgdlz5dybjs9z3pmnkjzx6874ywbjkhhnzqq"))))
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/ShineBreaker/monorepo/releases/download/"
+             "agenote-el-v" version "/agenote-el-" version "-src.tar.gz"))
+       (sha256 (base32 "0zzxfk0prarlwphxn6b4kx6kx1mfaf5xa8sgrj55vw82mj16z9rq"))))
     (build-system emacs-build-system)
     (arguments
      (list
       #:tests? #f
       #:phases #~(modify-phases %standard-phases
                    (add-after 'unpack 'chdir-package
-                     (lambda _ (chdir "packages/agenote-el"))))))
+                     (lambda _
+                       (chdir "apps/agents/agenote/packages/agenote-el"))))))
     (propagated-inputs (list agenote))
-    (home-page "https://github.com/ShineBreaker/agenote")
+    (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/agents/agenote")
     (synopsis "Emacs integration for the agenote knowledge-base CLI")
     (description
      "Agenote-el integrates the @command{agenote} cross-Agent experience

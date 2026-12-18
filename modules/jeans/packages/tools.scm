@@ -727,29 +727,27 @@ It requires a writable @file{/var/lib/apm} directory at runtime; run the
 ;;; (Chinese segmentation for the @code{dream} sub-command) is optional and
 ;;; not packaged here.
 ;;;
-;;; Part of the ShineBreaker/agenote monorepo (ADR 0005): the CLI source sits
-;;; in packages/agenote/ and releases are tagged per component
-;;; (agenote-vX.Y.Z), so the build chdirs into that sub-directory.  Version
-;;; tracking is the Python updater, which reads the release-tag-prefix
-;;; property below (stripping the ^ anchor) and follows the agenote-v* series
-;;; only.  The package is kept out of the CI guix refresh list: guix's GitHub
-;;; updater takes precedence over generic-git and ignores release-tag-prefix,
-;;; so it misreads sibling component tags (agenote-zcode-v0.1.0 became
-;;; "zcode-v0.1.0" in a 2026-10-03 check).
+;;; The CLI source lives in apps/agents/agenote/packages/agenote of
+;;; ShineBreaker/monorepo (ADR 0005) and releases are tagged per component
+;;; (agenote-vX.Y.Z).  The source is the release's agenote-<version>-src.tar.gz
+;;; (git archive of the project directory, keeping the repository layout), so
+;;; the build chdirs into that sub-directory.  Version tracking is the Python
+;;; updater, which reads the release-tag-prefix property below (stripping the
+;;; ^ anchor) and follows the agenote-v* series only.  guix refresh has no
+;;; updater for a release-archive URL, so the Python updater is the only thing
+;;; that rewrites version and hash here.
 
 (define-public agenote
   (package
     (name "agenote")
-    (version "0.2.7")
+    (version "0.2.8")
     (source
      (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/ShineBreaker/agenote")
-             (commit (string-append "agenote-v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1my1yvxbrcmjsbj5hnk5c813q9hxw2qlbnz267x1gl11yk3z9apn"))))
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/ShineBreaker/monorepo/releases/download/"
+             "agenote-v" version "/agenote-" version "-src.tar.gz"))
+       (sha256 (base32 "1y8pacy4jvywm36wyj7f4gr5siqq6a5n4g189qahp9jkmqd63j05"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -761,7 +759,8 @@ It requires a writable @file{/var/lib/apm} directory at runtime; run the
       #:tests? #f
       #:phases #~(modify-phases %standard-phases
                    (add-after 'unpack 'chdir-package
-                     (lambda _ (chdir "packages/agenote"))))))
+                     (lambda _
+                       (chdir "apps/agents/agenote/packages/agenote"))))))
     (native-inputs (list python-hatchling))
     ;; jieba (Chinese segmentation) is a hard runtime dependency since
     ;; 0.1.2: the @code{dream} sub-command imports it for real word
@@ -769,7 +768,7 @@ It requires a writable @file{/var/lib/apm} directory at runtime; run the
     ;; depending on agenote; only the missing/corrupt case falls back
     ;; to the bundled 2-gram heuristic.
     (propagated-inputs (list python-jieba))
-    (home-page "https://github.com/ShineBreaker/agenote")
+    (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/agents/agenote")
     (synopsis "Cross-agent experience platform CLI")
     (description
      "agenote is a Python CLI for cross-agent knowledge management and

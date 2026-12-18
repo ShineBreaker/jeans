@@ -227,7 +227,7 @@ def parse_package_definitions(content: str, _file_path: Path) -> list[dict[str, 
     # 这个正则表达式需要匹配从 (define-public name 到下一个顶层 define 或文件结尾
 
     # 顶层 define（含 define-public 与私有 define）都是块边界：
-    # 私有 helper（如 quickshell/nosd、ffmpeg-7、%nosdshell-source）若不作为
+    # 私有 helper（如 quickshell/nosd、ffmpeg-7）若不作为
     # 边界，会被吸入上一个 define-public 的块，导致 version 误取
     # （linux-wallpaperengine 误取 quickshell/nosd 的 0.3.2，2026-10-09 实证）。
     # 私有块只做边界，不产生更新条目（pinned fork 不应自动更新）。

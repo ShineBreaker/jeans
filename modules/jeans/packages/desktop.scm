@@ -1373,8 +1373,10 @@ Linux release.")
     (supported-systems '("x86_64-linux"))))
 
 ;; Guix Center —— mygo 1.0 native UI（Go 后端 + GTK 4 原生界面）的 Guix System
-;; 控制中心。上游自带 guix.scm（local-file 收当前检出），这里改成 git-fetch
-;; 钉 tag 的源码构建；go.mod 的编译闭包只有 mygo、purego、typesetting、x/image、
+;; 控制中心。源码在 ShineBreaker/monorepo 的 apps/linux/guix-center，这里取
+;; Release 附带的源码包 guix-center-<版本>-src.tar.gz（发版 workflow 用
+;; git archive 切出，保留 monorepo 内的目录布局，构建期进到项目目录），不克隆
+;; 整个仓库；go.mod 的编译闭包只有 mygo、purego、typesetting、x/image、
 ;; x/text 五个模块，其余 indirect 只参与模块图解析。
 ;;
 ;; - 两个 main：主程序与特权助手 guix-center-helper。助手不包 wrapper——
@@ -1394,16 +1396,15 @@ Linux release.")
 (define-public guix-center
   (package
     (name "guix-center")
-    (version "1.2.0")
+    (version "1.3.0")
     (source
      (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/ShineBreaker/Guix-Center")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/ShineBreaker/monorepo/releases/download/"
+             "guix-center-v" version "/guix-center-" version "-src.tar.gz"))
        (sha256
-        (base32 "0qy6ch0vdrx9jpdn97383zp1bqbvhb0gwp3n3l2pa2qp9p58c6a4"))))
+        (base32 "02qvkdvnp9dr7ffh67ydb31icgyp2bs4kz7p2c89m779fkpgyq6b"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1413,6 +1414,14 @@ Linux release.")
       #:install-source? #f
       #:phases
       #~(modify-phases %standard-phases
+          ;; 源码包保留 monorepo 的相对布局：解包后项目在
+          ;; src/<import-path>/apps/linux/guix-center，提到模块根。
+          (add-after 'unpack 'enter-project-dir
+            (lambda* (#:key import-path #:allow-other-keys)
+              (let ((root (string-append (getenv "GOPATH") "/src/" import-path)))
+                (copy-recursively (string-append root "/apps/linux/guix-center")
+                                  root)
+                (delete-file-recursively (string-append root "/apps")))))
           ;; 标准 check 阶段在只读的 /homeless-shelter 下跑，而 deploy 的作业
           ;; 日志与 priv 的会话测试都要在 HOME 下建目录。
           (add-before 'check 'writable-home
@@ -1437,8 +1446,9 @@ Linux release.")
           ;; shebang 改成包输入的 sh，否则报 ENOENT。testenv.go 的假
           ;; guix/sudo/helper（经 PATH 被测试进程调用）与 cli/e2e_test.go
           ;; 的夹具脚本同样真执行，一并改；1.2.0 新增的并行频道、构建树与
-          ;; 插件尾行测试同样写假 guix/插件脚本并真执行。其余写脚本的测试
-          ;; 只把脚本当数据或字符串断言，不碰。
+          ;; 插件尾行测试、1.3.0 新增的插件环境变量测试同样写假
+          ;; guix/插件脚本并真执行。其余写脚本的测试只把脚本当数据或
+          ;; 字符串断言，不碰。
           (add-before 'check 'shebang-for-sandbox
             (lambda* (#:key inputs import-path #:allow-other-keys)
               (let ((sh (search-input-file inputs "/bin/sh"))
@@ -1458,6 +1468,8 @@ Linux release.")
                                                "internal/deploy/tree_test.go")
                                 (string-append src
                                                "internal/plugin/plugin_test.go")
+                                (string-append src
+                                               "internal/plugin/env_test.go")
                                 (string-append src "cli/e2e_test.go"))))))
           (replace 'build
             (lambda* (#:key import-path build-flags parallel-build?
@@ -1572,7 +1584,7 @@ Linux release.")
            go-github-com-go-text-typesetting
            go-golang-org-x-image-0.46
            go-golang-org-x-text-0.43))
-    (home-page "https://github.com/ShineBreaker/Guix-Center")
+    (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/linux/guix-center")
     (synopsis
      "Control center for Guix System with a native graphical interface")
     (description
@@ -1584,6 +1596,7 @@ operations run through a helper that only accepts whitelisted commands and is
 authorized by polkit, or by a password dialog when polkit is unavailable.
 Install it in the system profile so that polkit picks up the privileged
 action.")
+    (properties '((release-tag-prefix . "^guix-center-v")))
     (license license:expat)))
 
 ;; GoCut：egoist 的本地优先视频编辑器，Go 主程序（mygo 框架）+ 四个同目录
@@ -2152,32 +2165,19 @@ because the upstream script only handles Debian and Fedora trust layouts.")
 ;; (https://codeberg.org/hako/Rosenthal); moved to the nosd-pkgs channel and
 ;; brought back here from its guix/nosd/packages.scm (44fbf88).
 ;;
-;; Sources are git-fetch'd from the nosd monorepo, pinning the commit of a
-;; released component tag rather than a bare main commit.  Old v1.7.x tags
-;; point at the pre-monorepo root layout and cannot be used for
-;; packages/nosdshell.  The one VCS-tracking package is quickshell-nosd-git.
-
-;; The three helper crates and the shell share one git checkout: the
-;; tools/ sub-trees evolve with the shell repository, so pinning them
-;; separately makes no sense.  They share %nosdshell-source; the version
-;; string follows Commons/Version.qml's baseVersion.
-;;
-;; The monorepo checkout contains all components; every package phases
-;; into packages/nosdshell before building.
-(define %nosdshell-version "1.8.0")
-;; Must be the commit tagged nosdshell-v1.8.0.
-(define %nosdshell-commit "3d4832a338785370e0a6d0200fa6e6e594af2227")
-
-(define %nosdshell-source
-  (origin
-    (method git-fetch)
-    (uri (git-reference
-          (url "https://github.com/nosDshell/nosd")
-          ;; 钉 tag 的提交而不是 tag 名：channel 落地的是不可变对象。
-          (commit %nosdshell-commit)))
-    (file-name (git-file-name "nosd" %nosdshell-version))
-    (sha256
-     (base32 "0jnfanrx8h25ssyc8srdhjsl65w0g4nrpjzhp5c0g6pxyq67y67c"))))
+;; The shell and its three helper crates are fetched from the nosdshell-v*
+;; release archive on ShineBreaker/monorepo: that archive is the
+;; packages/nosdshell subtree of the tagged commit (archive root = component
+;; root), so the tools/ sub-trees travel with the shell.  All four packages
+;; use the same URL; each carries its own version/hash literals so the Python
+;; updater can rewrite them (it follows the nosdshell-v* series through
+;; release-tag-prefix).  A shared (define %nosdshell-source ...) origin is
+;; not an option: the updater's shared-source path only understands
+;; git-fetch.  Keep all four in config.json's always_update, so that a new
+;; nosdshell-v* release is picked up by all four in the same daily run;
+;; outside the list the three cargo packages are excluded from it and would
+;; lag behind the shell.  The version string follows the baseVersion in
+;; Commons/Version.qml.  The one VCS-tracking package is quickshell-nosd-git.
 
 ;; Our quickshell fork (nosDshell/quickshell-nosd): upstream master
 ;; kept linear on top of the version 0.3.2 commit by a daily CI sync
@@ -2225,20 +2225,25 @@ because the upstream script only handles Debian and Fedora trust layouts.")
 (define-public nosd-blur
   (package
     (name "nosd-blur")
-    (version %nosdshell-version)
-    (source %nosdshell-source)
+    (version "1.8.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/ShineBreaker/monorepo/releases/download/"
+             "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
+       (sha256 (base32 "1jayq7pnr78r5xqzxc6dkvkcm21sglzaisc8zn44p08i2b6qzmhi"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
-           ;; The crate lives in packages/nosdshell/tools/nosd-blur inside
-           ;; the shared monorepo checkout.
+           ;; The crate lives in tools/nosd-blur inside the component archive.
            #:phases #~(modify-phases %standard-phases
                         (add-after 'unpack 'chdir
                           (lambda _
-                            (chdir "packages/nosdshell/tools/nosd-blur"))))))
+                            (chdir "tools/nosd-blur"))))))
     (inputs
      (cargo-inputs 'nosd-blur #:module '(jeans packages rust-crates)))
-    (home-page "https://github.com/nosDshell/nosd")
+    (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/linux/nosd")
     (synopsis "Pre-blur wallpapers for nosDshell")
     (description
      "nosd-blur produces a cover-resized, blurred variant of a wallpaper at
@@ -2251,15 +2256,21 @@ menu) can skip a live blur pass and just draw the cached image.")
 (define-public nosd-helpers
   (package
     (name "nosd-helpers")
-    (version %nosdshell-version)
-    (source %nosdshell-source)
+    (version "1.8.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/ShineBreaker/monorepo/releases/download/"
+             "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
+       (sha256 (base32 "1jayq7pnr78r5xqzxc6dkvkcm21sglzaisc8zn44p08i2b6qzmhi"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
            #:phases
            #~(modify-phases %standard-phases
                (add-after 'unpack 'chdir
-                 (lambda _ (chdir "packages/nosdshell/tools/nosd-helpers")))
+                 (lambda _ (chdir "tools/nosd-helpers")))
                ;; `portal run` is a darkman-compatible portal Settings
                ;; backend; shipping the activatable name plus the portal
                ;; descriptor makes `Settings=nosdshell` work out of the box
@@ -2292,7 +2303,7 @@ Interfaces=org.freedesktop.impl.portal.Settings~%\
 UseIn=niri;sway;Hyprland;labwc;scroll;mangowc;~%")))))))))
     (inputs
      (cargo-inputs 'nosd-helpers #:module '(jeans packages rust-crates)))
-    (home-page "https://github.com/nosDshell/nosd")
+    (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/linux/nosd")
     (synopsis "Small helper tools for nosDshell")
     (description
      "nosd-helpers is the single Rust binary behind nosDshell's helper
@@ -2309,18 +2320,24 @@ xdg-desktop-portal Settings backend.")
 (define-public nosd-theme
   (package
     (name "nosd-theme")
-    (version %nosdshell-version)
-    (source %nosdshell-source)
+    (version "1.8.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/ShineBreaker/monorepo/releases/download/"
+             "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
+       (sha256 (base32 "1jayq7pnr78r5xqzxc6dkvkcm21sglzaisc8zn44p08i2b6qzmhi"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
            #:phases #~(modify-phases %standard-phases
                         (add-after 'unpack 'chdir
                           (lambda _
-                            (chdir "packages/nosdshell/tools/nosd-theme"))))))
+                            (chdir "tools/nosd-theme"))))))
     (inputs
      (cargo-inputs 'nosd-theme #:module '(jeans packages rust-crates)))
-    (home-page "https://github.com/nosDshell/nosd")
+    (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/linux/nosd")
     (synopsis "Material theme processor for nosDshell")
     (description
      "nosd-theme is the Rust port of the former nosDshell theming tree:
@@ -2333,8 +2350,14 @@ template rendering.")
 (define-public nosdshell
   (package
     (name "nosdshell")
-    (version %nosdshell-version)
-    (source %nosdshell-source)
+    (version "1.8.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/ShineBreaker/monorepo/releases/download/"
+             "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
+       (sha256 (base32 "1jayq7pnr78r5xqzxc6dkvkcm21sglzaisc8zn44p08i2b6qzmhi"))))
     (build-system copy-build-system)
     (arguments
      (list
@@ -2348,15 +2371,10 @@ template rendering.")
         (guix build copy-build-system)
         (guix build qt-utils)
         (guix build utils))
+      ;; 归档根就是 shell 组件（unpack 已进入其中）；文档截图在发版打包时
+      ;; 就被排除（nosd 的 tools/release/build.py），整棵树原样安装。
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'chdir
-            ;; The monorepo checkout holds all components; install only
-            ;; the shell subtree.
-            (lambda _ (chdir "packages/nosdshell")))
-          (add-after 'chdir 'reduce-output-size
-            (lambda _
-              (delete-file-recursively "Assets/Screenshots")))
           (add-after 'install 'embed-rfkill-path
             (lambda* (#:key inputs #:allow-other-keys)
               ;; rfkill lives in util-linux/sbin, which the wrapper PATH
@@ -2369,13 +2387,11 @@ template rendering.")
                  (string-append "[\"" (search-input-file inputs "sbin/rfkill")
                                 "\", \"unblock\", \"bluetooth\"]")))))
           (add-after 'install 'install-completions
-            (lambda* (#:key source #:allow-other-keys)
+            (lambda _
               ;; completions/ holds one file per shell; install each under its
-              ;; standard name so profiles pick it up automatically.  source
-              ;; is the monorepo root — the component subtree is one level in.
+              ;; standard name so profiles pick it up automatically.
               (let ((share (string-append #$output "/share"))
-                    (srcdir (string-append
-                             source "/packages/nosdshell/completions")))
+                    (srcdir "completions"))
                 (mkdir-p (string-append share "/bash-completion/completions"))
                 (mkdir-p (string-append share "/zsh/site-functions"))
                 (mkdir-p (string-append share "/fish/vendor_completions.d"))
@@ -2396,13 +2412,12 @@ template rendering.")
                 (mkdir-p (dirname script))
                 ;; --version/-V prints the shell and quickshell versions without
                 ;; starting the shell (lowercase -v is quickshell's verbose flag
-                ;; and must fall through).  The nosdshell part follows
-                ;; %nosdshell-version; keep the quickshell part in sync with
-                ;; quickshell-nosd-git above.  The MALLOC block mirrors the wrapper
-                ;; the flake's package.nix generates — the fork binary
-                ;; mallopts the same defaults in-process, so the env vars are
-                ;; the user-facing override path (glibc reads them at startup,
-                ;; hence before exec).
+                ;; and must fall through).  Keep the quickshell part in sync
+                ;; with quickshell-nosd-git above.  The MALLOC block mirrors
+                ;; the wrapper the flake's package.nix generates — the fork
+                ;; binary mallopts the same defaults in-process, so the env
+                ;; vars are the user-facing override path (glibc reads them at
+                ;; startup, hence before exec).
                 (with-output-to-file script
                   (lambda ()
                     (format #t "~
@@ -2417,7 +2432,7 @@ fi
 export MALLOC_ARENA_MAX MALLOC_MMAP_THRESHOLD_ MALLOC_TRIM_THRESHOLD_
 exec ~a --config ~a/etc/xdg/quickshell/nosdshell \"$@\"~%"
                             (search-input-file inputs "bin/sh")
-                            #$%nosdshell-version
+                            #$version
                             (search-input-file inputs "bin/quickshell")
                             #$output)))
                 (wrap-script script
@@ -2494,7 +2509,7 @@ exec ~a --config ~a/etc/xdg/quickshell/nosdshell \"$@\"~%"
            wl-clipboard
            wlsunset
            wtype))
-    (home-page "https://github.com/nosDshell/nosd")
+    (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/linux/nosd")
     (properties `((upstream-name . "nosd")
                   (release-tag-prefix . "^nosdshell-v")))
     (synopsis "Wayland desktop shell in the DDE 15 visual language")

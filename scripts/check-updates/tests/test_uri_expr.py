@@ -38,6 +38,23 @@ TAIL_SCM = """\
          "0000000000000000000000000000000000000000000000000000"))))))
 """
 
+GIT_SCM = """\
+(define-public sample-git
+  (package
+    (name "sample-git")
+    (version "1.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/example/sample")
+             (commit (string-append "sample-v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0000000000000000000000000000000000000000000000000000"))))))
+"""
+
 
 def load_packages(package_file: Path) -> dict:
     return {
@@ -62,12 +79,18 @@ def check_real_package() -> None:
 
 
 def check_git_package() -> None:
-    """git 包：uri_expr 不再卷入 file-name，url/commit 提取不受影响。"""
-    packages = load_packages(ROOT / "modules/jeans/packages/tools.scm")
-    pkg = packages["agenote"]
+    """git 包：uri_expr 不再卷入 file-name，url/commit 提取不受影响。
+
+    原先拿真实的 agenote 定义当样本；它改取 Release 源码包后不再是 git 包，
+    这里换成同等形态的合成样例。"""
+    packages = {
+        p["name"]: p
+        for p in parse_package_definitions(GIT_SCM, Path("/tmp/sample.scm"))
+    }
+    pkg = packages["sample-git"]
     assert "file-name" not in pkg["uri_expr"], pkg["uri_expr"]
-    assert pkg["git_url"] == "https://github.com/ShineBreaker/agenote", pkg["git_url"]
-    assert pkg["commit_expr"] == '(string-append "agenote-v" version)', pkg[
+    assert pkg["git_url"] == "https://github.com/example/sample", pkg["git_url"]
+    assert pkg["commit_expr"] == '(string-append "sample-v" version)', pkg[
         "commit_expr"
     ]
 
