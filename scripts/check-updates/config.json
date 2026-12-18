@@ -124,7 +124,14 @@
     "piliplus-bin": "release 资产名带不可推导的构建号（2.2.1 → PiliPlus_linux_2.2.1+5655_amd64.deb，构建号每次发布都变），guix refresh 只换版本号、重建出的 URL 必然 404；由 SPECIAL_UPDATERS 的 piliplus_bin handler 按 release 实际资产名更新",
     "hermes-agent-bin": "Nous 自家 R2 桶上的 electron-builder 清单，GitHub release 不带资产；归档 tag 目录（rc.N-vX.Y.Z）不能由 version 重建，由 SPECIAL_UPDATERS 的 hermes_agent_bin 处理器接管",
     "pesign": "钉在 116：117 起需要 NSS>=3.118 的 ML-DSA 符号（SEC_OID_ML_DSA_*），Guix nss 3.112.5 尚不提供，升版必构建失败；等 Guix 更新 nss 后再 bump 并移出此表",
-    "deepseek-harness-bin": "tag 带不可推导的 run id（dsh-<version>-<runid>，如 dsh-0.3.0-rc.1-48976353676），guix refresh 只换版本号、重建出的 URL 必然 404；由 SPECIAL_UPDATERS 的 deepseek_harness_bin handler 按 release 列表首条资产更新"
+    "deepseek-harness-bin": "tag 带不可推导的 run id（dsh-<version>-<runid>，如 dsh-0.3.0-rc.1-48976353676），guix refresh 只换版本号、重建出的 URL 必然 404；由 SPECIAL_UPDATERS 的 deepseek_harness_bin handler 按 release 列表首条资产更新",
+    "nosdshell": "共享变量组（%nosdshell-version / %nosdshell-commit / %nosdshell-source）：包定义里没有可改写的字面 version/hash，refresh 放行后零改写；交给 Python updater 的共享源路径按 release-tag-prefix ^nosdshell-v 更新",
+    "nosd-blur": "共享变量组 %nosdshell-source 成员之一：包定义里没有可改写的字面 version/hash，与 nosdshell 同组交给 Python updater 更新",
+    "nosd-helpers": "共享变量组 %nosdshell-source 成员之一：包定义里没有可改写的字面 version/hash，与 nosdshell 同组交给 Python updater 更新",
+    "nosd-theme": "共享变量组 %nosdshell-source 成员之一：包定义里没有可改写的字面 version/hash，与 nosdshell 同组交给 Python updater 更新",
+    "nosd-gtk-theme": "version/commit/hash 是模块级 pin 变量且 source 由 nosd-source helper 构造，guix refresh 无字面量可改写；版本随发版 tag 人工同步",
+    "nosd-kvantum-theme": "version/commit/hash 是模块级 pin 变量且 source 由 nosd-source helper 构造，guix refresh 无字面量可改写；版本随发版 tag 人工同步",
+    "fcitx5-theme-nosd": "version/commit/hash 是模块级 pin 变量且 source 由 nosd-source helper 构造，guix refresh 无字面量可改写；版本随发版 tag 人工同步"
   },
   "stale_days": 14,
   "stale_watch": {

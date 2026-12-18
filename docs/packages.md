@@ -95,9 +95,14 @@
 | `guix-center`               | Control center for Guix System with a native graphical interface |
 | `msime-bin`                 | Chinese input method with IBus and Fcitx5 engines                |
 | `niricapture`               | Screenshot and screen recording tool for the niri compositor     |
+| `nosd-blur`                 | Pre-blur wallpapers for nosDshell                                |
+| `nosd-helpers`              | Small helper tools for nosDshell                                 |
+| `nosd-theme`                | Material theme processor for nosDshell                           |
+| `nosdshell`                 | Wayland desktop shell in the DDE 15 visual language              |
 | `oo7`                       | Freedesktop Secret Service implementation                        |
 | `open-wallpaper-engine-bin` | Wallpaper Engine plugin for the Waywallen wallpaper daemon       |
 | `piliplus-bin`              | Third-party Bilibili client for the desktop                      |
+| `quickshell-nosd-git`       | QtQuick-based desktop shell toolkit                              |
 | `satty-bin`                 | Modern screenshot annotation tool                                |
 | `waypaper`                  | GUI wallpaper manager for Wayland and Xorg Linux systems         |
 | `waywallen-bin`             | Dynamic wallpaper manager for Linux desktops                     |
@@ -294,7 +299,11 @@
 | ---------------------- | --------------------------------------------------------------------------- |
 | `colloid-gtk-theme`    | Colloid GTK theme for Linux                                                 |
 | `colloid-kde-themes`   | Colloid themes for KDE Plasma                                               |
+| `fcitx5-theme-nosd`    | deepin-style fcitx5 input method skins                                      |
 | `kvantum-qt5`          | SVG-based theme engine for Qt5                                              |
+| `nosd-gtk-theme`       | DDE 15-style GTK themes for the nosDshell desktop                           |
+| `nosd-kvantum-theme`   | nosd Kvantum theme for Qt applications                                      |
+| `nosd-themes`          | All nosd themes (GTK + Kvantum + fcitx5)                                    |
 | `orchis-kde-themes`    | Orchis themes for KDE Plasma                                                |
 | `vimix-gtk-themes`     | Vimix is a flat Material Design theme for GTK 3, GTK 2 and Gnome-Shell etc. |
 | `vimix-kvantum-themes` | Vimix Kvantum themes for KDE Plasma                                         |
