@@ -252,7 +252,7 @@ instance), or fill in the inline network settings.")
 ;;; Upstream Linux ships a privileged Helper that starts FlClashCore with
 ;;; euid 0 (real uid = installing user) so TUN can open /dev/net/tun and
 ;;; manage routes; its `install' command writes the systemd unit
-;;; /etc/systemd/system/flclash.service, enables it and runs
+;;; /etc/systemd/system/flclash-helper.service, enables it and runs
 ;;; `systemctl', which cannot work on Guix System.  This service runs the
 ;;; same Helper binary as a root Shepherd service instead:
 ;;;
@@ -262,7 +262,7 @@ instance), or fill in the inline network settings.")
 ;;;   not the owner's; FLCLASH_HELPER_OWNER_UID/GID tell it the owner.
 ;;; - activation creates /run/flclash (runtime dir the upstream unit gets from
 ;;;   RuntimeDirectory=), /run/flclash/system and the empty unit marker
-;;;   /run/flclash/system/flclash.service.  The package's libapp.so
+;;;   /run/flclash/system/flclash-helper.service.  The package's libapp.so
 ;;;   patches the app's `/run/systemd/system' probe and helperServiceInstalled
 ;;;   unit path to those marker paths, so the app takes its Helper path instead
 ;;;   of the unworkable setuid Core fallback and treats the Helper as installed.
@@ -343,13 +343,13 @@ Concord core with the owner's real uid and euid 0 for TUN mode.")
     #~(begin
         (use-modules (guix build utils))
         ;; libapp.so probes /run/flclash/system instead of /run/systemd/system
-        ;; and /run/flclash/system/flclash.service instead of the
+        ;; and /run/flclash/system/flclash-helper.service instead of the
         ;; systemd unit path; both must exist before the first GUI session.
         (for-each (lambda (directory)
                     (mkdir-p directory)
                     (chmod directory #o755))
                   '("/run/flclash" "/run/flclash/system"))
-        (let ((unit "/run/flclash/system/flclash.service"))
+        (let ((unit "/run/flclash/system/flclash-helper.service"))
           (unless (file-exists? unit)
             (call-with-output-file unit (lambda (port) #t)))))))
 
