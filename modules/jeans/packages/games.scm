@@ -1286,33 +1286,34 @@ database with a lightweight, embeddable core.  LZSync loads it at run time
 through its @code{realmc} binding layer.")
     (license license:asl2.0)))
 
-;;; LZSync 上游有稳定的 v* release 线，按 tag 跟踪交给 guix refresh 自动更新
-;;; （黑名单模型，默认覆盖全通道，无需登记）。v1.6.0（2026-12-09）把前端
-;;; 换成 mygo 1.0 的 GTK 4 原生 UI，因此整套 bun/webview 打包路径随之去掉；
-;;; v1.7.0 已把 go.mod 的 mygo 钉到 v1.0.0-beta.11，本通道的 mygo 包同步跟上
-;;; （Guix Center 1.1.0 的 go.mod 还钉在 beta.4，但通道按 beta.11 构建其
-;;; 1.0.0 以来一直如此，构建闸门兜底）。若将来又有未打 tag 的 main-only
-;;; 修复，改成 (git-version base revision commit) 结构并配合脚本的 let-绑定
-;;; commit 追踪。
+;;; LZSync 的源码在 ShineBreaker/monorepo 的 apps/games/LZSync，发版 tag 是
+;;; lzsync-v*。这里取 Release 附带的源码包（发版 workflow 用 git archive 从
+;;; tag 提交切出，保留仓库相对布局），不 git-fetch 整个仓库；版本跟踪交给
+;;; Python updater，按下面的 release-tag-prefix 属性在同仓库的多条发版线里
+;;; 认领。
+;;; v1.6.0（2026-12-09）把前端换成 mygo 1.0 的 GTK 4 原生 UI，因此整套
+;;; bun/webview 打包路径随之去掉；v1.7.0 已把 go.mod 的 mygo 钉到
+;;; v1.0.0-beta.11，本通道的 mygo 包同步跟上（Guix Center 1.1.0 的 go.mod
+;;; 还钉在 beta.4，但通道按 beta.11 构建其 1.0.0 以来一直如此，构建闸门
+;;; 兜底）。
 (define-public lzsync
   (package
     (name "lzsync")
-    (version "1.7.1")
+    (version "1.7.2")
     (source
      (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/ShineBreaker/LZSync")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/ShineBreaker/monorepo/releases/download/"
+             "lzsync-v" version "/lzsync-" version "-src.tar.gz"))
        (sha256
-        (base32 "0dsrrrgz2d3gqh1nj1yzpc5ym7b6anwk40a0j1y71v6dnd1i0bx7"))))
+        (base32 "10zxx5cfaza31hx55rg6yd0ajdsc6w06kimvgz37dp7kfka9fy0q"))))
     (build-system go-build-system)
       (arguments
        (list
         ;; 上游 module 名是 lzsync，内部 import 全部写 "lzsync/internal/..."，
-        ;; 与 VCS 路径 github.com/ShineBreaker/LZSync 不一致；GOPATH 模式按
-        ;; import 路径解析，所以源码要落在 src/lzsync。
+        ;; 与仓库路径不一致；GOPATH 模式按 import 路径解析，所以源码要落在
+        ;; src/lzsync。
         #:import-path "lzsync"
         ;; go.mod 要求 go 1.27.3；go-build-system 默认给 go-1.26，必须显式指定。
         #:go go-1.27
@@ -1338,21 +1339,14 @@ through its @code{realmc} binding layer.")
         #~(modify-phases %standard-phases
             ;; Go 工具链自决 linkage，产物不带 Guix RPATH，跳过该检查。
             (delete 'validate-runpath)
-            ;; 上游把 resources/icon.png 交给 Git LFS，git-fetch 只拿到指针
-            ;; 文件；main.go 用 go:embed 把它当窗口图标。docs/design-mockup/
-            ;; icon-master.svg 是同一张图的母版（非 LFS），构建期渲染覆盖。
-            (add-before 'build 'replace-lfs-icon
-              (lambda _
-                (let* ((src (string-append (getenv "GOPATH") "/src/lzsync"))
-                       (svg (string-append src
-                                           "/docs/design-mockup/icon-master.svg"))
-                       (png (string-append src "/resources/icon.png")))
-                  (unless (file-exists? svg)
-                    (error "lzsync: icon-master.svg missing, cannot replace LFS pointer"))
-                  ;; setup-go-environment 复制出来的源文件是只读的，先删再写。
-                  (when (file-exists? png)
-                    (delete-file png))
-                  (invoke "rsvg-convert" "-w" "1024" "-h" "1024" "-o" png svg))))
+            ;; 源码包保留 monorepo 的相对布局：解包后项目在
+            ;; src/<import-path>/apps/games/LZSync，提到模块根。
+            (add-after 'unpack 'enter-project-dir
+              (lambda* (#:key import-path #:allow-other-keys)
+                (let ((root (string-append (getenv "GOPATH") "/src/" import-path)))
+                  (copy-recursively (string-append root "/apps/games/LZSync")
+                                    root)
+                  (delete-file-recursively (string-append root "/apps")))))
             (add-before 'build 'materialize-mygo
               (lambda* (#:key inputs #:allow-other-keys)
                 (let* ((gopath (getenv "GOPATH"))
@@ -1460,7 +1454,7 @@ through its @code{realmc} binding layer.")
              gsettings-desktop-schemas
              vulkan-loader
              mesa))
-      (home-page "https://github.com/ShineBreaker/LZSync")
+      (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/games/LZSync")
       (synopsis "Sync beatmaps and settings across several osu! clients")
       (description
        "LZSync keeps the beatmap library, collections, skins, local scores, key
@@ -1472,7 +1466,7 @@ checks that the game is closed and keeps a timestamped backup of the
 client's database.  Upgrading from 1.6.0 migrates the hub schema from v7
 to v8 on first start; that migration cannot be undone by an older version,
 so back up @file{~/.local/share/lzsync} first.")
-      ;; 上游有稳定 tag 线，自动更新交给 guix refresh（默认覆盖全通道）。
+      (properties '((release-tag-prefix . "^lzsync-v")))
       (license license:expat)
       (supported-systems '("x86_64-linux"))))
 
