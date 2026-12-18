@@ -856,7 +856,7 @@ interpreter embedded as its scripting and event engine.")
 (define-public openidea-bin
   (package
     (name "openidea-bin")
-    (version "0.1.60")
+    (version "0.1.61")
     (source
      (origin
        (method url-fetch)
@@ -864,7 +864,7 @@ interpreter embedded as its scripting and event engine.")
              "https://github.com/l0ng-ai/openidea/releases/download/v"
              version "/OpenIDEA_" version "_amd64.deb"))
        (sha256
-        (base32 "1886kzy983k1fbafg1iynvggm9w31jm7icv6dahivbyi5qnfmfbr"))))
+        (base32 "1py46sk0fkh8knd5xdqsyrhwcx2if1z050y11kahyp1569v4x23v"))))
     (build-system binary-build-system)
     (arguments
      (list

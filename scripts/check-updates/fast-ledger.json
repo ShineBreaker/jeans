@@ -533,6 +533,126 @@
       "package": "hermes-agent-bin",
       "old_version": "1.0.4",
       "new_version": "1.0.6"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "autolith-bin",
+      "old_version": "0.77.1",
+      "new_version": "0.77.3"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "lzsync",
+      "old_version": "1.7.0",
+      "new_version": "1.7.1"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "openidea-bin",
+      "old_version": "0.1.60",
+      "new_version": "0.1.61"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "cindy-cn-bin",
+      "old_version": "0.1.188",
+      "new_version": "0.1.190"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "codex-bin",
+      "old_version": "0.178.0",
+      "new_version": "0.179.0"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "crush-bin",
+      "old_version": "1.0.0",
+      "new_version": "1.1.0"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "claude-code",
+      "old_version": "2.1.351",
+      "new_version": "2.1.352"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "paseo-bin",
+      "old_version": "0.21.5",
+      "new_version": "0.21.6"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "omo-bin",
+      "old_version": "5.1.139",
+      "new_version": "5.1.141"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "magpie-bin",
+      "old_version": "0.1.6649",
+      "new_version": "0.1.6651"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "crommacode",
+      "old_version": "1.0.53",
+      "new_version": "1.0.55"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "deepseek-harness-bin",
+      "old_version": "0.3.0-rc.3",
+      "new_version": "0.3.0-rc.4"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "dsh-glance",
+      "old_version": "0.1.0-0.1ebbfeb",
+      "new_version": "0.1.0-1.bf3f00d"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "eta-desktop-bin",
+      "old_version": "0.2.0-rc.20",
+      "new_version": "0.2.0-rc.24"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "orca-ide-bin",
+      "old_version": "1.4.312",
+      "new_version": "1.4.313"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "antigravity",
+      "old_version": "2.41.2-6477684595884032",
+      "new_version": "2.42.0-6194469217894400"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "antigravity-cli",
+      "old_version": "1.5.32-6473668667244544",
+      "new_version": "1.6.0-6289397793030144"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "hermes-agent-bin",
+      "old_version": "1.0.6",
+      "new_version": "1.0.7"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "rayburst-bin",
+      "old_version": "4.1.3",
+      "new_version": "4.1.4"
+    },
+    {
+      "date": "2026-12-18",
+      "package": "cc-switch-bin",
+      "old_version": "4.0.56",
+      "new_version": "4.0.57"
     }
   ]
 }

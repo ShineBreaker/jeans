@@ -262,7 +262,7 @@ prebuilt binary release.")
 (define-public rayburst-bin
   (package
     (name "rayburst-bin")
-    (version "4.1.3")
+    (version "4.1.4")
     (source
      (origin
        (method url-fetch)
@@ -270,7 +270,7 @@ prebuilt binary release.")
              "https://github.com/AnInsomniacy/rayburst/releases/download/"
              "v" version "/Rayburst_" version "_amd64.deb"))
        (sha256
-        (base32 "0zngp8fr9892yl8vi8v4yxh2jnd9qd8l25z7z1l05sgc2m2gxlyk"))))
+        (base32 "0mrb07jsddpy19086j9ps9wf4sirjn1fgl4q3kxv2nqis9rab0xl"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -416,7 +416,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.56")
+    (version "4.0.57")
     (source
      (origin
        (method url-fetch)
@@ -424,7 +424,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "1zxlm920q2jncljzhszy05v9hg0ym00qslz6lsa2gnh87mag10hd"))))
+        (base32 "0f3nrm9j58izdni3nv095chbqzvd7y9n1k76zvdav0w89f4bmdhn"))))
     (build-system gnu-build-system)
     (arguments
      (list
