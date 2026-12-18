@@ -1,6 +1,8 @@
 ;;; SPDX-FileCopyrightText: 2026 BrokenShine <xchai404@gmail.com>
 ;;;
-;;; SPDX-License-Identifier: GPL-3.0-only
+;;; SPDX-License-Identifier: GPL-3.0-or-later
+;;;
+;;; nosd 主题包定义移植自 nosd-pkgs channel 的 guix/nosd/themes.scm（44fbf88）。
 
 (define-module (jeans packages theme)
   #:use-module (guix build-system trivial)

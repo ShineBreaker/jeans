@@ -1,7 +1,10 @@
 ;;; SPDX-FileCopyrightText: 2024, 2025 Murilo <murilo@disroot.org>
 ;;; SPDX-FileCopyrightText: 2026 BrokenShine <xchai404@gmail.com>
 ;;;
-;;; SPDX-License-Identifier: GPL-3.0-only
+;;; SPDX-License-Identifier: GPL-3.0-or-later
+;;;
+;;; nosDshell 包定义移植自 nosd-pkgs channel 的 guix/nosd/packages.scm
+;;; （44fbf88）。
 
 (define-module (jeans packages desktop)
   #:use-module (gnu packages)
