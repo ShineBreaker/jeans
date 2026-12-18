@@ -23,6 +23,7 @@ This document provides installation instructions and complete service usage guid
   - [Neomacs](#neomacs)
   - [OpenTabletDriver Daemon](#opentabletdriver-daemon)
   - [Sunshine Stream Host](#sunshine-stream-host)
+  - [nosDshell](#nosdshell)
   - [MSIME Providers](#msime-providers)
 - [Telemetry](#telemetry)
 - [In-App Updates](#in-app-updates)
@@ -408,7 +409,32 @@ Because Shepherd starts at login before the Wayland compositor or X server is ru
 
 ### nosDshell
 
-`home-nosdshell-service-type` is no longer provided by this channel: the nosDshell packages and their Home service moved to the [nosd-pkgs channel](https://github.com/nosDshell/nosd-pkgs) (`(nosd home services desktop)`). Add that channel to your `channels.scm` and import the service from there.
+`home-nosdshell-service-type` runs nosDshell (a quickshell-based Wayland desktop shell) as a user Shepherd service.
+
+The service inherits the live graphical environment variables and waits for `dbus` and `wayland-display` Shepherd provisions before launching.
+
+#### Basic Configuration
+
+```scheme
+(use-modules (gnu home)
+             (gnu services)
+             (gnu home services desktop)
+             (jeans home services desktop))
+
+(home-environment
+  (services
+   (list (service home-wayland-service-type)
+         (service home-nosdshell-service-type))))
+```
+
+#### Configuration Record
+
+`home-nosdshell-configuration` fields:
+
+| Field         | Type        | Default     | Description                                                 |
+| ------------- | ----------- | ----------- | ----------------------------------------------------------- |
+| `nosdshell`   | `<package>` | `nosdshell` | The nosdshell package.                                      |
+| `auto-start?` | `boolean`   | `#t`        | Whether to start the shell when `wayland-display` is ready. |
 
 ---
 

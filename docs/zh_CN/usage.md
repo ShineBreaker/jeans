@@ -23,6 +23,7 @@
   - [Neomacs](#neomacs)
   - [OpenTabletDriver 守护进程](#opentabletdriver-守护进程)
   - [Sunshine 串流服务端](#sunshine-串流服务端)
+  - [nosDshell](#nosdshell)
   - [水杉输入法辅助服务](#水杉输入法辅助服务)
 - [遥测默认关闭](#遥测默认关闭)
 - [应用内更新](#应用内更新)
@@ -405,7 +406,32 @@ waydroid session start
 
 ### nosDshell
 
-`home-nosdshell-service-type` 已不再由本频道提供：nosDshell 相关包与其 Home 服务已迁至 [nosd-pkgs 频道](https://github.com/nosDshell/nosd-pkgs)（`(nosd home services desktop)`）。在 `channels.scm` 中添加该频道后从那边导入服务。
+`home-nosdshell-service-type` 将基于 quickshell 的 Wayland 桌面组件 nosDshell 托管为用户 Shepherd 服务。
+
+该服务在启动时自动继承图形会话环境变量，并等待 `dbus` 与 `wayland-display` 就绪后启动。
+
+#### 基础配置
+
+```scheme
+(use-modules (gnu home)
+             (gnu services)
+             (gnu home services desktop)
+             (jeans home services desktop))
+
+(home-environment
+  (services
+   (list (service home-wayland-service-type)
+         (service home-nosdshell-service-type))))
+```
+
+#### 配置项说明
+
+`home-nosdshell-configuration` 包含以下字段：
+
+| 字段名称      | 类型        | 默认值      | 说明                               |
+| ------------- | ----------- | ----------- | ---------------------------------- |
+| `nosdshell`   | `<package>` | `nosdshell` | nosdshell 核心软件包               |
+| `auto-start?` | `boolean`   | `#t`        | 是否在图形会话就绪后自动启动 Shell |
 
 ---
 
