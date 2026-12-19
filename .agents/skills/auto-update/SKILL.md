@@ -23,13 +23,15 @@ description: "Use when checking a channel package's latest upstream version, a r
 
 | 流水线 | 触发 | 范围 | 验证 |
 | --- | --- | --- | --- |
-| `fast-update.yml`（日更） | 周一～周六 02:00 UTC | prebuilt + `always_update`（纯 Python，**不装 Guix**） | hash 强校验 + fast_validate 解包冒烟 / asar 锚点预检 |
+| `fast-update.yml`（日更） | 周一～周六 02:00 UTC | prebuilt + `always_update`（纯 Python，**不装 Guix**） | hash 强校验 + fast_validate 解包冒烟 / asar 锚点预检 / Electron 入口预检 |
 | `auto-update.yml`（周检） | 周日 02:00 UTC | `all`（全通道） | `guix refresh` + `guix build` + ld.so NEEDED 全量闸门 |
 | 手动触发 | dispatch | 可指定包/scope | 同所在流水线 |
 
-日更流水线为什么能纯 Python：预编译包的更新链（查 release、下载算 base32、改写 version/base32）全部由 `update_versions.py` + `common/hashing.py` 的纯 Python NAR 序列化实现，guix 只在构建闸门里需要。它用三道轻量验证替代构建闸门：hash 校验（与 fixed-output 同强度）+ `fast_validate.py` 解包冒烟（防上游改打包格式/砍资产）+ asar 锚点预检（防上游改主进程 JS 的路径写法，见下）。**跑不了的验证**（patchelf 后 RUNPATH 解析、上游 NEEDED 漂移）由周日全量轮兜底：日更轮把每个更新记进 `scripts/check-updates/fast-ledger.json`（台账），周检的构建测试合并台账逐包 `guix build`，验证后清空台账随提交入库。
+日更流水线为什么能纯 Python：预编译包的更新链（查 release、下载算 base32、改写 version/base32）全部由 `update_versions.py` + `common/hashing.py` 的纯 Python NAR 序列化实现，guix 只在构建闸门里需要。它用四道轻量验证替代构建闸门：hash 校验（与 fixed-output 同强度）+ `fast_validate.py` 解包冒烟（防上游改打包格式/砍资产）+ asar 锚点预检（防上游改主进程 JS 的路径写法，见下）+ Electron 入口预检（防上游改主程序文件名，见下）。**跑不了的验证**（patchelf 后 RUNPATH 解析、上游 NEEDED 漂移）由周日全量轮兜底：日更轮把每个更新记进 `scripts/check-updates/fast-ledger.json`（台账），周检的构建测试合并台账逐包 `guix build`，验证后清空台账随提交入库。特殊源处理器实际下载的 URL 由 `scan_package` 跟踪回填到 change 的 artifact_url，否则制品验证会以「无缓存制品」静默跳过。
 
 asar 锚点预检（2026-12-09 加）：`modules/jeans/build/asar-guix-paths.py` 在构建期改写 app.asar 主进程 JS 的写死路径，锚点表锁的是压缩后的 JS 片段——上游改一下写法就全部落空，`guix build` 死在 patch-guix-bin-paths 阶段，而 hash 与解包对这类破坏完全隐身（cindy-cn-bin 0.1.168 实证：周检前有 4–5 天盲窗）。判定它不需要 Guix：脚本带 `--check <app-id> <app.asar>`（只数锚点、不写盘）与 `--packages`（包名 → app-id）。`fast_validate.py` 在解包后用 `--packages` 查表，命中就预检，锚点落空算硬失败、不落盘并开 issue。**新增 SPECS 条目时必须同步登记 `PACKAGES`**，漏登记的包在日更预检里静默跳过（`test_asar_anchor_policy.py` 有覆盖断言）。
+
+Electron 入口预检（2026-12-19 加）：`fast_validate.py` 从包定义文本提取 `#:program` 与 `install-bin` symlink 源路径 basename（没有该 symlink 时退回 `#:program`），要求在解包树中存在同名主程序；入口改名算硬失败、不落盘。新增 Electron 包必须能被该解析器覆盖（`test_fast_validate.py` 有对仓库全部 Electron 定义的覆盖断言）。
 
 scope 双口径：
 
@@ -137,7 +139,7 @@ blue upgrade   # = guix shell --manifest=scripts/check-updates/manifest.scm \
 
 ## 闸门
 
-`scripts/check-updates/tests/test_updated_packages.py` 合并 `report.json`（`status == "updated"`）与 `refresh-updates.json`，对并集逐个 `guix build`。闭源与预编译包同样过这道闸门，不按包名后缀跳过。构建失败时不提交更新，CI 会开 issue 记录失败包。
+`scripts/check-updates/tests/test_updated_packages.py` 合并 `report.json`（`status == "updated"`）与 `refresh-updates.json`，对并集逐个 `guix build`。闭源与预编译包同样过这道闸门，不按包名后缀跳过。构建失败时不提交更新，CI 会开 issue 记录失败包。周检在前置步骤（单测 / Guix 准备 / refresh 等）失败时也会开 issue：否则流水线未到闸门就只标红 run，fast-ledger 会静默堆积。
 
 `guix build` 成功后还有第二道：ELF NEEDED 解析检查。预编译包的依赖清单随上游构建漂移——magpie-bin 0.1.1167 上游新增了 `libfontconfig.so.1` 直接依赖，hash 正确、构建通过，但启动即被加载器拒绝。闸门对产物里每个带 `PT_INTERP` 的 ELF 跑 `ld.so --list`：patchelf 过的二进制用自身 interpreter + RUNPATH 解析；ld-linux wrapper 包从脚本提取 store ld.so 与 `--library-path` 目录；`LD_LIBRARY_PATH` 型 env wrapper（electron/Tauri）的导出目录并入候选。直接 NEEDED 缺失（stderr `error while loading shared libraries`）与传递缺失（stdout `=> not found`）均判构建失败；无可用 ld.so 的自定位/nix-ld 包记 `skipped` 放行并在报告中留痕。此检查只覆盖静态 NEEDED——dlopen/FFI 依赖仍需真实运行验证，见 pack-guix 的 runtime verification。
 

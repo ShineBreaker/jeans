@@ -739,6 +739,51 @@ jobs:
           git remote add codeberg "$remote_url"
           git push --force codeberg "HEAD:refs/heads/${{ github.ref_name }}"
 
+      - name: Report workflow failure before build gate
+        # 前置步骤（单元测试 / Guix 准备 / refresh 等）失败时 Actions 只把 run
+        # 标红：不消费 fast-ledger，也不开 issue（2026-12-13 单测失败连红后
+        # 无人发现，台账静默积到 131 条）。build-test 自身失败时已有 issue，
+        # 这里避开；手动按包构建也不打搅。
+        if: failure() && steps.buildtest.outcome != 'failure' && inputs.test_packages == ''
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, "scripts/check-updates")
+          from common.issues import create_github_issue
+
+          run_id = os.environ.get("GITHUB_RUN_ID", "")
+          repo = os.environ.get("GITHUB_REPOSITORY", "")
+          server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+          run_url = f"{server}/{repo}/actions/runs/{run_id}" if run_id else "（未知）"
+          backlog = "fast-ledger 当前为空或无法读取。"
+          ledger = Path("scripts/check-updates/fast-ledger.json")
+          if ledger.exists():
+              try:
+                  entries = json.loads(ledger.read_text(encoding="utf-8")).get("entries", [])
+                  if entries:
+                      oldest = min(entry.get("date", "?") for entry in entries)
+                      backlog = (f"fast-ledger 已累计 {len(entries)} 条未验证更新"
+                                 f"（最早 {oldest}）。")
+              except (OSError, ValueError):
+                  pass
+          create_github_issue(
+              "❌ auto-update 流水线在前置步骤失败",
+              "自动更新流水线未到构建闸门就失败，本轮既不跑 `guix build`，"
+              "也不消费 `fast-ledger`。\n\n"
+              f"- Workflow run: {run_url}\n"
+              f"- {backlog}\n\n"
+              "请查看日志里第一个失败的步骤（单元测试 / Guix 准备 / refresh）；"
+              "修复后下一轮周检才会补做构建验证。",
+          )
+          PY
+
       - name: Fail run on unresolved build failures
         # build-test 的失败被 continue-on-error 放行以提交成功包；此步骤
         # 在提交/镜像之后统一把 run 标红，确保失败对人工可见（issue 与

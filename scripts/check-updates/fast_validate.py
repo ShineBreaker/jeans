@@ -30,6 +30,13 @@ JS 的写死路径。上游一改那些路径的写法，锚点就落空，`guix
 patch-guix-bin-paths 阶段——这类破坏 hash 与解包完全隐身（cindy-cn-bin
 0.1.168 实证：deb 字节、解包树、ELF 全部正常）。但判定它不需要 Guix：
 脚本自己就能在只读模式下数锚点，所以日更轮先预检一遍，不等周检。
+
+第四类硬失败（2026-12-19 加）：Electron 主程序入口预检。包定义的
+install-bin symlink（没有该 symlink 时退回 `#:program`）指向的解包树
+主程序文件名是构建期的硬契约；上游把 `antigravity` 改名成
+`antigravity-app` 时，tar 仍可解包、仍有一个 ELF，hash/解包/ELF 三项
+全绿，直到 guix build 的 wrap-electron 才炸。预检直接从包定义文本提取
+期望 basename，在解包树里查同名文件——不需要 Guix。
 """
 
 import hashlib
@@ -48,7 +55,9 @@ import tempfile
 import zipfile
 import zlib
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
+
+from common.scm import _balanced_expr_range
 
 #: 构建期 asar 补丁脚本（包名 → app-id 的登记表在它的 PACKAGES 里，
 #: 用 `--packages` 取，不在这边重复一份）。
@@ -327,20 +336,187 @@ def extract_deb(path: str, dest: Path) -> None:
         _extract_tar_members(tf, dest)
 
 
+def _find_sexp_forms(text: str, head: str) -> List[str]:
+    """找出 TEXT 中所有头部符号为 HEAD 的列表表达式（跳过注释与字符串）。"""
+    found: List[str] = []
+    pos = 0
+    n = len(text)
+    while pos < n:
+        ch = text[pos]
+        if ch == ";":
+            nl = text.find("\n", pos)
+            pos = n if nl == -1 else nl + 1
+            continue
+        if ch == '"':
+            pos += 1
+            while pos < n:
+                if text[pos] == "\\":
+                    pos += 2
+                    continue
+                if text[pos] == '"':
+                    pos += 1
+                    break
+                pos += 1
+            continue
+        if ch == "(":
+            j = pos + 1
+            while j < n and text[j].isspace():
+                j += 1
+            k = j
+            while k < n and (text[k].isalnum() or text[k] in "-_!?*+<=>/"):
+                k += 1
+            if text[j:k] == head:
+                rng = _balanced_expr_range(text, pos)
+                if rng:
+                    found.append(text[rng[0]:rng[1]])
+                    pos = rng[1]
+                    continue
+        pos += 1
+    return found
+
+
+def _top_level_forms(text: str) -> List[str]:
+    """按空白切出 TEXT 的顶层形式，列表保留完整括号文本。"""
+    forms: List[str] = []
+    pos = 0
+    n = len(text)
+    while pos < n:
+        while pos < n and text[pos].isspace():
+            pos += 1
+        if pos >= n:
+            break
+        if text[pos] == ";":
+            nl = text.find("\n", pos)
+            pos = n if nl == -1 else nl + 1
+            continue
+        if text[pos] == "(":
+            rng = _balanced_expr_range(text, pos)
+            if not rng:
+                break
+            forms.append(text[rng[0]:rng[1]])
+            pos = rng[1]
+        elif text[pos] == '"':
+            start = pos
+            pos += 1
+            while pos < n:
+                if text[pos] == "\\":
+                    pos += 2
+                    continue
+                if text[pos] == '"':
+                    pos += 1
+                    break
+                pos += 1
+            forms.append(text[start:pos])
+        else:
+            start = pos
+            while pos < n and not text[pos].isspace() and text[pos] not in "()":
+                pos += 1
+            forms.append(text[start:pos])
+    return forms
+
+
+def _literal_path_basenames(expr: str) -> List[str]:
+    """EXPR 中带路径分隔符的字符串字面量 → 各自的 basename。"""
+    out: List[str] = []
+    for raw in re.findall(r'"((?:[^"\\]|\\.)*)"', expr):
+        value = raw.replace('\\"', '"').replace("\\\\", "\\")
+        if "/" not in value:
+            continue
+        parts = [part for part in value.split("/") if part]
+        if parts:
+            out.append(parts[-1])
+    return out
+
+
+def expected_electron_entry(package_content: str) -> Optional[Tuple[str, str]]:
+    """从包定义文本提取 (程序名, 解包树里应存在的主程序 basename)。
+
+    非 Electron 包返回 None。主程序名优先取 install-bin symlink 源路径的
+    最后一段（兼容 `exe` 局部绑定，如 `(exe ... "/lib/cindy/Cindy")`）；
+    没有 symlink（如 install-plan 把 usr/bin/<program> 直接装成 bin/<program>）
+    时退回 `#:program`。
+    """
+    if not package_content or not re.search(
+            r"\(build-system\s+electron-build-system\s*\)", package_content):
+        return None
+    program_match = re.search(r'#:program\s+"((?:[^"\\]|\\.)*)"', package_content)
+    if not program_match:
+        return None
+    program = program_match.group(1)
+    program_token = f'"/{program}"'
+    for symlink in _find_sexp_forms(package_content, "symlink"):
+        forms = _top_level_forms(symlink[len("(symlink"):-1])
+        if len(forms) < 2:
+            continue
+        src_expr, dst_expr = forms[0], forms[1]
+        if program_token not in dst_expr:
+            continue
+        basenames = _literal_path_basenames(src_expr)
+        if basenames:
+            return program, basenames[-1]
+        ident = src_expr.strip()
+        if re.fullmatch(r"[A-Za-z_][\w-]*", ident):
+            binding_re = re.compile(r"\(\s*" + re.escape(ident) + r"\s+")
+            for match in binding_re.finditer(package_content):
+                rng = _balanced_expr_range(package_content, match.start())
+                if not rng:
+                    continue
+                inner = package_content[rng[0]:rng[1]][len(ident) + 1:-1].strip()
+                basenames = _literal_path_basenames(inner)
+                if basenames:
+                    return program, basenames[-1]
+    return program, program
+
+
+def check_electron_entrypoint(
+    tree: Path,
+    package_content: Optional[str],
+) -> Optional[Dict[str, Any]]:
+    """Electron 包的主程序入口是否仍在解包树中；非 Electron 包返回 None。"""
+    expected = expected_electron_entry(package_content or "")
+    if expected is None:
+        return None
+    program, entry = expected
+    if not entry:
+        return {"ok": False, "reason": "包定义含 electron-build-system 但无法解析 #:program"}
+    names = set()
+    for dirpath, _dirs, files in os.walk(tree):
+        for name in files:
+            names.add(name)
+            if name != entry:
+                continue
+            path = Path(dirpath) / name
+            if path.is_file() or path.is_symlink():
+                return {"ok": True,
+                        "reason": f"入口 {entry} 存在于解包树（#:program {program}）"}
+    entry_lower = entry.lower()
+    similar = sorted(
+        name for name in names
+        if name.lower() != entry_lower
+        and (name.lower().startswith(entry_lower) or entry_lower.startswith(name.lower()))
+    )[:5]
+    hint = f"（相近文件: {', '.join(similar)}）" if similar else ""
+    return {"ok": False,
+            "reason": f"包定义声明的主程序入口 {entry!r} 不在解包树中{hint}"}
+
+
 def validate_artifact(
     artifact_path: str,
     package_name: str,
     expect_binary: bool,
     timeout: int = EXTRACT_TIMEOUT_S,
+    package_content: Optional[str] = None,
 ) -> Dict[str, Any]:
     """解包冒烟验证单个制品。
 
     返回 {"verdict": "pass"|"fail"|"skipped", "reason": str,
-          "format": str, "elf_count": int, "asar_check": str}。
+          "format": str, "elf_count": int, "asar_check": str,
+          "entry_check": str}。
     """
     fmt = detect_format(artifact_path)
     result: Dict[str, Any] = {
         "verdict": "skipped", "reason": "", "format": fmt, "elf_count": 0,
+        "asar_check": "n/a", "entry_check": "n/a",
     }
     if fmt in ("unknown", "unreadable"):
         result["reason"] = f"无法识别/读取的制品格式（{fmt}），跳过解包验证"
@@ -376,6 +552,7 @@ def validate_artifact(
     try:
         elf_count = count_elfs(tmpdir)
         anchor = check_asar_anchors(tmpdir, package_name)
+        entry = check_electron_entrypoint(tmpdir, package_content)
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
@@ -386,8 +563,12 @@ def validate_artifact(
             result["verdict"] = "fail"
             result["reason"] = anchor["reason"]
             return result
-    else:
-        result["asar_check"] = "n/a"
+    if entry is not None:
+        result["entry_check"] = "pass" if entry["ok"] else "fail"
+        if not entry["ok"]:
+            result["verdict"] = "fail"
+            result["reason"] = entry["reason"]
+            return result
     if expect_binary and elf_count == 0:
         result["verdict"] = "fail"
         result["reason"] = (
@@ -396,6 +577,8 @@ def validate_artifact(
         return result
     result["verdict"] = "pass"
     note = "，asar 锚点全部命中" if anchor is not None else ""
+    if entry is not None:
+        note += "，Electron 入口存在"
     result["reason"] = f"解包正常（{fmt}，{elf_count} 个 ELF{note}）"
     return result
 
@@ -429,5 +612,8 @@ def validate_pending_changes(
         # 带 -bin，解包后没有 ELF 也是正常形态。
         data_like = bool(re.search(r"font|icon|theme|cursor|wallpaper", name, re.IGNORECASE))
         expect_binary = bool(re.search(r"-bin$", name)) and not data_like
-        outcomes[name] = validate_artifact(path, name, expect_binary)
+        outcomes[name] = validate_artifact(
+            path, name, expect_binary,
+            package_content=change.get("content"),
+        )
     return outcomes

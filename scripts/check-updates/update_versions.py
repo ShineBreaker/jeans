@@ -40,7 +40,12 @@ from common.changes import (
 )
 from common.config import load_config
 from common.github import get_latest_commit, get_latest_github_release
-from common.hashing import get_base32_for_git, get_base32_from_guix_download
+from common.hashing import (
+    get_base32_for_git,
+    get_base32_from_guix_download,
+    reset_downloaded_urls,
+    take_downloaded_urls,
+)
 from common.issues import _build_issue_body, create_ci_issue
 from common.parallel import SharedGate, install_stdout_proxy
 from common.paths import CONFIG_FILE, PACKAGES_DIR, REPORT_FILE
@@ -128,6 +133,7 @@ def scan_package(ctx: ScanContext, scm_file: Path, package: Dict[str, Any]) -> T
     if package_name in SPECIAL_UPDATERS:
         print(f"     🔧 使用特殊源处理器: {package_name}")
         handler = SPECIAL_UPDATERS[package_name]
+        reset_downloaded_urls()
         try:
             LAST_RETRIES[handler.__name__] = 0
             found = with_retry(
@@ -143,6 +149,13 @@ def scan_package(ctx: ScanContext, scm_file: Path, package: Dict[str, Any]) -> T
             print(f"     ❌ 特殊源检查失败: {e}")
             finish("failed", f"特殊源检查失败: {e}")
             return package_report, None
+
+        downloaded_urls = take_downloaded_urls()
+        if found and not found.get("artifact_url") and downloaded_urls:
+            # 处理器只回填 hash/版本；补上实际下载的制品地址，fast_validate
+            # 才能按 URL 找到缓存字节做解包/入口预检（appimage 模板已自己填，
+            # 不覆盖）。
+            found["artifact_url"] = downloaded_urls[-1]
 
         if found:
             # 模板/共享变量类包的 version 字面量不在 package["version"] 里

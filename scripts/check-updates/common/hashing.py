@@ -9,7 +9,8 @@ import re
 import shutil
 import subprocess
 import tempfile
-from typing import Optional
+import threading
+from typing import List, Optional
 
 import requests
 
@@ -21,6 +22,9 @@ from common.retry import RetryableError, is_retryable_command_failure, is_retrya
 
 # Nix/Guix base32 字符表（排除 e/o/t/u，避免与数字混淆）
 _BASE32_CHARS = "0123456789abcdfghijklmnpqrsvwxyz"
+
+# 当前线程最近一次被跟踪的下载 URL（见 reset_downloaded_urls）
+_downloaded_urls = threading.local()
 
 
 def _sha256_to_guix_base32(digest: bytes) -> str:
@@ -92,6 +96,30 @@ def compute_nar_base32(path: str) -> str:
     return _sha256_to_guix_base32(hashlib.sha256(nar).digest())
 
 
+def reset_downloaded_urls() -> None:
+    """开始一次下载跟踪：记录后续 get_base32_from_guix_download 的 URL。
+
+    特殊源处理器自己拼下载地址、直接调用下载函数，返回的 change 里没有
+    artifact_url；fast_validate 因此拿不到制品字节，整个包被静默跳过。
+    scan_package 在调用处理器前 reset、返回后 take，把实际下载的 URL
+    补进 change（ThreadPoolExecutor 的每个工作线程各自持有跟踪表）。
+    """
+    _downloaded_urls.urls = []
+
+
+def take_downloaded_urls() -> List[str]:
+    """结束跟踪并返回本次成功下载过的 URL 列表（按调用顺序）。"""
+    urls = getattr(_downloaded_urls, "urls", [])
+    _downloaded_urls.urls = []
+    return list(urls)
+
+
+def _record_downloaded_url(url: str) -> None:
+    urls = getattr(_downloaded_urls, "urls", None)
+    if urls is not None:
+        urls.append(url)
+
+
 def artifact_cache_dir() -> Optional[str]:
     """下载制品缓存目录（fast_validate 复用字节，免二次下载）。
 
@@ -149,6 +177,7 @@ def get_base32_from_guix_download(url: str, timeout: int = 120) -> Optional[str]
         base32 = _sha256_to_guix_base32(digest)
 
         if re.fullmatch(r"[0-9a-z]{52}", base32):
+            _record_downloaded_url(url)
             return base32
 
         print(f"     ⚠️  base32 编码异常")

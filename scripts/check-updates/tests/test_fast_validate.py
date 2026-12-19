@@ -19,7 +19,9 @@ from fast_validate import (  # noqa: E402
     artifact_key,
     cached_artifact_path,
     check_asar_anchors,
+    check_electron_entrypoint,
     detect_format,
+    expected_electron_entry,
     validate_artifact,
     validate_pending_changes,
 )
@@ -203,6 +205,114 @@ def check_asar_hook() -> None:
         assert "锚点预检失败" in result["reason"], result
 
 
+ANTIGRAVITY_OLD = r"""
+(define-public antigravity
+  (package
+    (name "antigravity")
+    (build-system electron-build-system)
+    (arguments
+     (list #:program "antigravity"
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'patchelf 'install-bin
+                 (lambda _
+                   (symlink (string-append #$output
+                                           "/lib/antigravity/antigravity")
+                            (string-append bin "/antigravity")))))))))
+"""
+
+ANTIGRAVITY_NEW = ANTIGRAVITY_OLD.replace(
+    '/lib/antigravity/antigravity"', '/lib/antigravity/antigravity-app"'
+)
+
+CINDY_CONTENT = r"""
+(define-public cindy-cn-bin
+  (package
+    (name "cindy-cn-bin")
+    (build-system electron-build-system)
+    (arguments
+     (list #:program "cindy"
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'patchelf 'install-bin
+                 (lambda _
+                   (let* ((out #$output)
+                          (bin (string-append out "/bin"))
+                          (exe (string-append out "/lib/cindy/Cindy")))
+                     (mkdir-p bin)
+                     (symlink exe (string-append bin "/cindy"))))))))))
+"""
+
+
+def check_electron_entry_parse() -> None:
+    assert expected_electron_entry("(package (build-system gnu-build-system))") is None
+    assert expected_electron_entry(ANTIGRAVITY_OLD) == ("antigravity", "antigravity")
+    assert expected_electron_entry(ANTIGRAVITY_NEW) == ("antigravity", "antigravity-app")
+    assert expected_electron_entry(CINDY_CONTENT) == ("cindy", "Cindy")
+    # deepseek 类：install-plan 直接装 usr/bin/<program>，没有 install-bin
+    # symlink，退回 #:program。
+    deepseek = """
+    (define-public deepseek-harness-desktop-bin
+      (package
+        (name "deepseek-harness-desktop-bin")
+        (build-system electron-build-system)
+        (arguments (list #:program "deepseek-harness-desktop"))))
+    """
+    assert expected_electron_entry(deepseek) == (
+        "deepseek-harness-desktop", "deepseek-harness-desktop")
+
+
+def check_electron_entry_tree() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = Path(tmp, "tree")
+        tree.mkdir()
+        assert check_electron_entrypoint(tree, "(package)") is None
+        bad = check_electron_entrypoint(tree, ANTIGRAVITY_OLD)
+        assert bad is not None and not bad["ok"], bad
+        (tree / "Antigravity-x64").mkdir()
+        Path(tree / "Antigravity-x64/antigravity-app").write_bytes(FAKE_ELF)
+        bad = check_electron_entrypoint(tree, ANTIGRAVITY_OLD)
+        assert bad is not None and not bad["ok"], bad
+        assert "antigravity" in bad["reason"], bad
+        good = check_electron_entrypoint(tree, ANTIGRAVITY_NEW)
+        assert good is not None and good["ok"], good
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tar_path = os.path.join(tmp, "Antigravity.tar.gz")
+        make_tar_gz(tar_path, {"Antigravity-x64/antigravity-app": FAKE_ELF})
+        result = validate_artifact(
+            tar_path, "antigravity", expect_binary=False,
+            package_content=ANTIGRAVITY_OLD)
+        assert result["verdict"] == "fail", result
+        assert result["entry_check"] == "fail", result
+        result = validate_artifact(
+            tar_path, "antigravity", expect_binary=False,
+            package_content=ANTIGRAVITY_NEW)
+        assert result["verdict"] == "pass", result
+        assert result["entry_check"] == "pass", result
+
+
+def check_electron_defs_parse() -> None:
+    """仓库现有 Electron 包定义都能被入口预检解析（漏解析会静默失去保护）。"""
+    import common.scm as scm
+
+    root = Path(__file__).resolve().parents[3]
+    seen = {}
+    for scm_file in sorted((root / "modules/jeans/packages").glob("*.scm")):
+        content = scm_file.read_text(encoding="utf-8")
+        for pkg in scm.parse_package_definitions(content, scm_file):
+            block = pkg["content"]
+            if "electron-build-system" not in block:
+                continue
+            parsed = expected_electron_entry(block)
+            assert parsed is not None, f"{pkg['name']}: 解析不到 Electron 入口"
+            program, entry = parsed
+            assert program and entry, f"{pkg['name']}: 入口为空 {parsed}"
+            seen[pkg["name"]] = entry
+    assert seen.get("antigravity") == "antigravity-app", seen
+    assert len(seen) >= 5, seen
+
+
 def check_cache_key() -> None:
     assert artifact_key("https://x/a.zip") == artifact_key("https://x/a.zip")
     assert artifact_key("https://x/a.zip") != artifact_key("https://x/b.zip")
@@ -242,6 +352,9 @@ def main() -> int:
         ("tar", check_tar_validation),
         ("deb", check_deb_validation),
         ("asar hook", check_asar_hook),
+        ("electron entry parse", check_electron_entry_parse),
+        ("electron entry tree", check_electron_entry_tree),
+        ("electron defs parse", check_electron_defs_parse),
         ("cache key", check_cache_key),
         ("pending changes", check_pending_changes),
     ]
