@@ -3766,7 +3766,7 @@ prebuilt x86_64 Linux release.")
 ;;; server，https://antigravity.google）。上游只发预编译 tarball，按通道
 ;;; 命名规范不带 -bin；归档顶层 Antigravity-x64/ 保持上游布局装进
 ;;; lib/antigravity：
-;;;   - antigravity                     Electron 主程序（GUI 入口），RPATH 是
+;;;   - antigravity-app                 Electron 主程序（GUI 入口），RPATH 是
 ;;;                                     $ORIGIN，指向同目录的 libffmpeg.so
 ;;;   - resources/app.asar              主进程与 UI（electron-updater 在内）
 ;;;   - resources/bin/language_server   Go 写的 language server，只依赖 libc；
@@ -3859,7 +3859,7 @@ prebuilt x86_64 Linux release.")
               (lambda _
                 (let ((bin (string-append #$output "/bin")))
                   (mkdir-p bin)
-                  (symlink (string-append #$output "/lib/antigravity/antigravity")
+                  (symlink (string-append #$output "/lib/antigravity/antigravity-app")
                            (string-append bin "/antigravity")))))
             (add-after 'install-bin 'install-desktop
               (lambda _
