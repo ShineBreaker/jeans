@@ -375,7 +375,7 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
 (define-public fresh-editor-bin
   (package
     (name "fresh-editor-bin")
-    (version "0.5.11")
+    (version "0.5.13")
     (source
      (origin
        (method url-fetch)
@@ -383,7 +383,7 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
              "https://github.com/sinelaw/fresh/releases/download/"
              "v" version "/fresh-editor_" version "-1_amd64.deb"))
        (sha256
-        (base32 "10gis77822zjkrwrlxy8lains1rkr840mz81b28kr5g7881q3xja"))))
+        (base32 "07rrfrbzp5a6dkd11kwaw2iwlg36vfyplsjqadwxhd7hawfnnsw3"))))
     (build-system binary-build-system)
     (arguments
      (list

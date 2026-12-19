@@ -230,7 +230,7 @@ keeps the language selection interface enabled.")
 (define-public zen-browser-bin
   (package
     (name "zen-browser-bin")
-    (version "1.26b")
+    (version "1.27b")
     (source
      (origin
        (method url-fetch)
@@ -238,7 +238,7 @@ keeps the language selection interface enabled.")
              "https://github.com/zen-browser/desktop/releases/download/"
              version "/zen.linux-x86_64.tar.xz"))
        (sha256
-        (base32 "07cmgwgfwp0l9q8gkj24dfd7845gpr12smldw709rrnkq4qc95i9"))))
+        (base32 "0cvifdapkzhdpslxvd9mhar9z7ci0cz7nk8xprrp5yj2v3mdq4n7"))))
     (build-system copy-build-system)
     (arguments
      (list

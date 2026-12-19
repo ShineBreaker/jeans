@@ -139,7 +139,7 @@ and Xorg.")
 (define-public ai-usagebar-bin
   (package
     (name "ai-usagebar-bin")
-    (version "1.59.0")
+    (version "1.60.0")
     (source
      (origin
        (method url-fetch)
@@ -147,7 +147,7 @@ and Xorg.")
              "https://github.com/akitaonrails/ai-usagebar/releases/download/"
              "v" version "/ai-usagebar-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "0499ar1j2mj25nqkp0vb3ym8c7l8czhhngzr3pvjbqmbnchq7ajd"))))
+        (base32 "12in7jkz7bcxy5x0p3s9s9bg5421p7mps6bygpwks8bzd9mcrqn7"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -639,7 +639,7 @@ same Guix profile is enough for Waywallen to discover the plugin.")
 (define-public msime-bin
   (package
     (name "msime-bin")
-    (version "0.18.1")
+    (version "0.19.0")
     (source
      (origin
        (method url-fetch)
@@ -648,7 +648,7 @@ same Guix profile is enough for Waywallen to discover the plugin.")
              "linux-v" version "/msime-linux-" version
              "-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "1kl8asl59xzss627an9y5pywqld079zm9ih2v6dqnyhqav0smacd"))))
+        (base32 "1fqx25fwy96hl0x6wbazz6pdccrilgl5kbnziksqp2fajxg9ygjw"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -763,7 +763,7 @@ package provides the prebuilt upstream Linux release.")
 (define-public flea-bin
   (package
     (name "flea-bin")
-    (version "0.5.1")
+    (version "0.5.2")
     (source
      (origin
        (method url-fetch)
@@ -771,7 +771,7 @@ package provides the prebuilt upstream Linux release.")
              "https://github.com/thisisgm/flea/releases/download/v" version
              "/flea-v" version "-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "0wrmykwmj44rsvyanbnas9qwlkvf1mlcp5yyiahxwh2257w0rx4g"))))
+        (base32 "1cx8yvzxx8rif8h5pkgz984mv85hcgc1vfx5kadl6xirzn85rrzs"))))
     (build-system binary-build-system)
     (arguments
      (let ((python-version

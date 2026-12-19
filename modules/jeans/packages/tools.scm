@@ -416,7 +416,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.57")
+    (version "4.0.58")
     (source
      (origin
        (method url-fetch)
@@ -424,7 +424,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "0f3nrm9j58izdni3nv095chbqzvd7y9n1k76zvdav0w89f4bmdhn"))))
+        (base32 "0r2q2cz5dz9ajlw8mnzmhpwy5mf4clkrkn62qq56amd553pzii63"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -950,7 +950,7 @@ Rust.  This package installs the upstream prebuilt Linux binary.")
 (define-public bun-bin
   (package
     (name "bun-bin")
-    (version "1.4.5")
+    (version "1.5.0")
     (source
       (origin
         (method url-fetch)
@@ -958,7 +958,7 @@ Rust.  This package installs the upstream prebuilt Linux binary.")
               "https://github.com/oven-sh/bun/releases/download/bun-v"
               version "/bun-linux-x64.zip"))
         (sha256
-          (base32 "1sv66qnb056jih5002kfs3byzwklxi641wpraaaa95c9a8xrnmcl"))))
+          (base32 "13ivad1jr0ms3np8kj3rn61w6l9qfnppf68zyh5xvhqj63a710m8"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -999,7 +999,7 @@ prebuilt binary.")
 (define-public pnpm-bin
   (package
     (name "pnpm-bin")
-    (version "12.29.0")
+    (version "12.30.1")
     (source
       (origin
         (method url-fetch)
@@ -1007,7 +1007,7 @@ prebuilt binary.")
               "https://github.com/pnpm/pnpm/releases/download/v"
               version "/pnpm-linux-x64.tar.gz"))
         (sha256
-          (base32 "1bqynsw3sinxw5m1awsa06r55g8hb54hjx3y3ldhs42dadpm6fx5"))))
+          (base32 "1hm27i1nqagm6pfmggvl5jqj0vq1mi2d0iipffz3hd97pipm5fs9"))))
     (build-system binary-build-system)
     (arguments
      (list

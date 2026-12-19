@@ -653,6 +653,138 @@
       "package": "cc-switch-bin",
       "old_version": "4.0.56",
       "new_version": "4.0.57"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "ai-usagebar-bin",
+      "old_version": "1.59.0",
+      "new_version": "1.60.0"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "msime-bin",
+      "old_version": "0.18.1",
+      "new_version": "0.19.0"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "flea-bin",
+      "old_version": "0.5.1",
+      "new_version": "0.5.2"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "autolith-bin",
+      "old_version": "0.77.3",
+      "new_version": "0.77.5"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "zen-browser-bin",
+      "old_version": "1.26b",
+      "new_version": "1.27b"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "ez2lazer-bin",
+      "old_version": "2026.1216.0-ez2lazer",
+      "new_version": "2026.1218.0-ez2lazer"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "neomod-bin",
+      "old_version": "45.03",
+      "new_version": "45.04"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "cc-switch-bin",
+      "old_version": "4.0.57",
+      "new_version": "4.0.58"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "bun-bin",
+      "old_version": "1.4.5",
+      "new_version": "1.5.0"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "pnpm-bin",
+      "old_version": "12.29.0",
+      "new_version": "12.30.1"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "fresh-editor-bin",
+      "old_version": "0.5.11",
+      "new_version": "0.5.13"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "claude-code",
+      "old_version": "2.1.352",
+      "new_version": "2.1.353"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "paseo-bin",
+      "old_version": "0.21.6",
+      "new_version": "0.22.0"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "omo-bin",
+      "old_version": "5.1.141",
+      "new_version": "5.1.154"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "cua-driver-bin",
+      "old_version": "0.76.7",
+      "new_version": "0.77.0"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "magpie-bin",
+      "old_version": "0.1.6651",
+      "new_version": "0.1.6748"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "qoder-cn",
+      "old_version": "0.6.9",
+      "new_version": "0.6.11"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "crommacode",
+      "old_version": "1.0.55",
+      "new_version": "1.0.56"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "eta-desktop-bin",
+      "old_version": "0.2.0-rc.24",
+      "new_version": "0.2.0-rc.30"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "orca-ide-bin",
+      "old_version": "1.4.313",
+      "new_version": "1.4.314"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "antigravity-cli",
+      "old_version": "1.6.0-6289397793030144",
+      "new_version": "1.6.1-5833254750781440"
+    },
+    {
+      "date": "2026-12-19",
+      "package": "hermes-agent-bin",
+      "old_version": "1.0.7",
+      "new_version": "1.0.7"
     }
   ]
 }

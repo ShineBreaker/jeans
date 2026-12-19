@@ -747,8 +747,8 @@ Ez2Lazer's framework-dependent apphost.")
 
 (define-public ez2lazer-bin
   (osu-lazer-appimage-package
-   "ez2lazer-bin" "2026.1216.0-ez2lazer"
-   "0a3lwqakagarnxw128z72qbfqlxajw70yhnv6arwppcl61l8765d"
+   "ez2lazer-bin" "2026.1218.0-ez2lazer"
+   "116vhvj8ddh495vr9rvga6isgxjrxbbjmhh9w4hpkqi4yap20wvv"
    #:repo "https://github.com/SK-la/Ez2Lazer"
    #:tag-prefix ""
    #:asset "ez2lazer.AppImage"
@@ -1060,7 +1060,7 @@ them.")
                           "neomod.png")))
     (package
       (name "neomod-bin")
-      (version "45.03")
+      (version "45.04")
       (source
        (origin
          (method url-fetch)
@@ -1068,7 +1068,7 @@ them.")
                "https://github.com/neomodnet/neomod/releases/download/"
                "v" version "/neomod-linux-x64.tar.gz"))
          (sha256
-          (base32 "17bz5sbqf9dpxjk89va65i7s3nmdqyvbm5ar73bqfm116qir38cw"))))
+          (base32 "0limf8xnpxxiwvlcfavmfibq5pas8nzk3dypnxywfz9cgkmbnbb8"))))
       (build-system binary-build-system)
       (arguments
        (list
