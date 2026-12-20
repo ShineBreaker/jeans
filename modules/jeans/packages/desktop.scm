@@ -139,7 +139,7 @@ and Xorg.")
 (define-public ai-usagebar-bin
   (package
     (name "ai-usagebar-bin")
-    (version "1.60.0")
+    (version "1.61.0")
     (source
      (origin
        (method url-fetch)
@@ -147,7 +147,7 @@ and Xorg.")
              "https://github.com/akitaonrails/ai-usagebar/releases/download/"
              "v" version "/ai-usagebar-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "12in7jkz7bcxy5x0p3s9s9bg5421p7mps6bygpwks8bzd9mcrqn7"))))
+        (base32 "05lmhva46f91sqfczpqdwm2rbyi05sy75pkqrs9ym0lnaqifykb3"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -286,7 +286,7 @@ prebuilt upstream binary release.")
 (define-public waywallen-bin
   (package
     (name "waywallen-bin")
-    (version "0.7.1")
+    (version "0.7.2")
     (source
      (origin
        (method url-fetch)
@@ -295,7 +295,7 @@ prebuilt upstream binary release.")
              version
              "/waywallen-" version "-x86_64.AppImage"))
        (sha256
-        (base32 "06gsjk7hl69f0kapg8fj7r775dnl6x84304ilzq8fwl20ggg50ks"))))
+        (base32 "0f3kqgw79x15rp3qq1flbs1y5c56nix5fvqc268bkjfyh7q88sap"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -492,7 +492,7 @@ desktop through a Wayland layer shell and a QtQuick interface.")
 (define-public open-wallpaper-engine-bin
   (package
     (name "open-wallpaper-engine-bin")
-    (version "0.4.2")
+    (version "0.4.3")
     (source
      (origin
        (method url-fetch)
@@ -505,7 +505,7 @@ desktop through a Wayland layer shell and a QtQuick interface.")
              "/open-wallpaper-engine-" version
              "-linux-x86_64.zip"))
        (sha256
-        (base32 "09z2k3l99v8y6xklf70451hcxw81cjqad5ndvdi2v482w1lj8fcw"))))
+        (base32 "1jaf3b6qj710ns7m3y488kmgf9ayjk6yrgz1nj01gkcslp68avpz"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1645,7 +1645,7 @@ action.")
 (define-public gocut
   (package
     (name "gocut")
-    (version "0.2.0")
+    (version "0.2.6")
     (source
      (origin
        (method url-fetch)
@@ -1653,7 +1653,7 @@ action.")
              "https://github.com/egoist/gocut-support/releases/download/"
              "v" version "/gocut_" version "_amd64.deb"))
        (sha256
-        (base32 "0q6k5wmhhz5whk4zsfd2plrlw72cb2nff2gjzcbdzsw1ld6cl120"))))
+        (base32 "09ypiq5gck9z2qn80mk2hic5mlz1avh5vr8bzwi58n1nk4whs2j0"))))
     (build-system binary-build-system)
     (arguments
      (list

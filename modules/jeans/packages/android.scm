@@ -126,7 +126,7 @@ wrappers used by the Sailfish OS middleware stack.")
 (define-public libgbinder
   (package
     (name "libgbinder")
-    (version "1.1.56")
+    (version "1.1.57")
     (source
      (origin
        (method git-fetch)
@@ -135,7 +135,7 @@ wrappers used by the Sailfish OS middleware stack.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0ifz8sx8bqpjs3kys0qcgf3blys37i3xryn8r1bj2jnp7wl9gy86"))))
+        (base32 "144ij4nsld9v6j3rkqccqdxd6z39i9zyvcn1qpqz47p6yqyg9a1s"))))
     (build-system gnu-build-system)
     (arguments
      (list #:make-flags
@@ -451,7 +451,7 @@ and enable them through the udev service, or add the vendor's rule to
 (define-public scrcpy
   (package
     (name "scrcpy")
-    (version "5.0.1")
+    (version "5.1")
     (source
      (origin
        (method git-fetch)
@@ -460,7 +460,7 @@ and enable them through the udev service, or add the vendor's rule to
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "062fnhm5pj39cxygs276zqw780blfw6rf850r442iw587a63fsyf"))))
+        (base32 "0pa9iybpfrzmmnqc5yvsf7clvbkcdx74ryaqki319r9mhyl26vip"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -474,7 +474,7 @@ and enable them through the udev service, or add the vendor's rule to
                         version "/scrcpy-server-v" version))
                   (file-name (string-append "scrcpy-server-v" version))
                   (sha256
-                   (base32 "0dn57gjn5dizpzbrgf31g969ka9bi0h12d6zx4gj3m8ik3vvckkn"))))
+                   (base32 "0f8pbkqlg3j3ds42lc2x5b6y9zd0l92fyzjdngrms0afcg4q5nvs"))))
               ;; Look the server up under the store 'prefix' rather than
               ;; next to the executable.
               "-Dportable=false"

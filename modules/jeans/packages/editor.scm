@@ -65,7 +65,7 @@
 (define-public lem-next-bin
   (package
     (name "lem-next-bin")
-    (version "20261212-1359")
+    (version "20261220-0358")
     (source
      (origin
        (method url-fetch)
@@ -73,7 +73,7 @@
              "https://github.com/lem-project/lem/releases/download/"
              "nightly-latest/Lem-x86_64.AppImage"))
        (sha256
-        (base32 "133m7zzsqpiz43bpwxx8dbmh6wy8cy935d40z3xgkhgj5pra2g4n"))))
+        (base32 "1wzknm0n40dlss3jsm23wycls3hsss0m96dycmpixzsm6gf5csll"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -214,8 +214,8 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
 ;;; e.g. tree-sitter-json and point LD_LIBRARY_PATH at its lib/ to
 ;;; enable syntax highlighting for that language.
 (define-public lem-next
-  (let ((commit "d01a53176d3dab99f4826b87270e645d45337cad")
-        (revision "25"))
+  (let ((commit "dbaaa28d2b6024d800bc81ebf511f1df8cb4d930")
+        (revision "26"))
     (package
       (inherit lem)
       (name "lem-next")
@@ -228,7 +228,7 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1h0r6amz4bf25qn7lbsly0h9z2wmakagi435q6nrnjajy9sikaip"))
+          (base32 "16cy1jsn0b71c5z2574x1ly3gd8n4fc5cx7h9420qdnxrp41pkyy"))
          (patches
           (map canonicalize-path
                (search-patches

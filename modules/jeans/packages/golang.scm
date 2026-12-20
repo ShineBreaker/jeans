@@ -306,7 +306,7 @@ the text stack of the mygo native user interface.")
 (define-public go-github-com-egoist-mygo
   (package
     (name "go-github-com-egoist-mygo")
-    (version "1.0.0-beta.11")
+    (version "1.0.0-beta.14")
     (source
      (origin
        (method git-fetch)
@@ -315,7 +315,7 @@ the text stack of the mygo native user interface.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1lw44x90pafvnfsi1pvrzdhxw9pw2vk3z8wiziiri3n641rks2jp"))))
+        (base32 "1qcc3lyyjqk1lcm3asmgs4nnm3apa4sy9bssn4qqmyqn298wbmby"))))
     (build-system go-build-system)
     (arguments
      (list #:import-path "github.com/egoist/mygo"
@@ -352,16 +352,16 @@ both.")
 (define-public go-go-mozilla-org-pkcs7
   (package
     (name "go-go-mozilla-org-pkcs7")
-    (version "0.0.0-0.432b2356ecb1")
+    (version "2026-07-21")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/mozilla-services/pkcs7")
-             (commit "432b2356ecb18209c1cec25680b8a23632794f21")))
+             (commit "0b6e698e92f2bad3d8000ce746f598907cecf2e7")))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0yncaq6i1x6apykvng92yyqkj5kmzl4c43lmcalr5lq7ks009p40"))))
+        (base32 "1jg0x5qvfwi2grjqcf93yh49g9blb44nxx677y96mgvhzvm2byv0"))))
     (build-system go-build-system)
     (arguments
      (list #:import-path "go.mozilla.org/pkcs7"
@@ -380,16 +380,16 @@ for Go, as used by go-uefi to construct Authenticode signatures.")
 (define-public go-github-com-foxboron-go-uefi
   (package
     (name "go-github-com-foxboron-go-uefi")
-    (version "0.0.0-0.69fb7dba244f")
+    (version "2026-10-04")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/foxboron/go-uefi")
-             (commit "69fb7dba244f45ba8d4bb040281995bfdddbf622")))
+             (commit "c7f1f57bdc6ea27b519ea19e3fa4deeff05dacbe")))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0sxpkh219yxr3xyfr2qf5qam8b4l13dby7d3431dqswmsy08k33z"))))
+        (base32 "15bn8928304b1xlz6c181ikmzyywmblghb18cf2x5drgj5hac962"))))
     (build-system go-build-system)
     (arguments
      (list #:import-path "github.com/foxboron/go-uefi"
@@ -416,7 +416,7 @@ and sign EFI binaries.")
 (define-public go-github-com-google-go-attestation
   (package
     (name "go-github-com-google-go-attestation")
-    (version "0.5.1")
+    (version "0.6.4")
     (source
      (origin
        (method git-fetch)
@@ -425,7 +425,7 @@ and sign EFI binaries.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1kh5fv34h7n4mfrb541742fx264sviymg52ba6h896f6wiq5igan"))))
+        (base32 "08jhbba3qh22pdza08g7zfmkynbxcf8saiqf41dbpbm6j2ji27lj"))))
     (build-system go-build-system)
     (arguments
      (list #:import-path "github.com/google/go-attestation"
