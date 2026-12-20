@@ -451,3 +451,58 @@ Kotlin, providing completion, diagnostics, hover information, formatting and
 navigation for any editor or IDE that speaks LSP.  This package installs the
 upstream prebuilt server distribution.")
     (license license:expat)))
+
+;;; java-analyzer：l0ng-ai/java-analyzer，用 Rust 重写的 Java 语言服务器
+;;; （MIT）。上游 release 提供 gzip 压缩的裸 ELF（java-analyzer-linux-
+;;; x86_64.gz）；源码是多 crate Rust workspace，依赖树大，本通道按预编译
+;;; -bin 打包。二进制动态链接 glibc/libgcc_s/libm，无同目录资源与 .so，
+;;; 直接装 bin/ 并 patchelf（interpreter + RPATH）。
+;;;
+;;; 上游无遥测、无应用内自更新；导入工程时按需调用 Maven/Gradle 与系统
+;;; JDK（JAVA_HOME 或 java-analyzer.toml 的 jdkHome），因此不把 JDK 列为
+;;; 依赖，由用户在运行环境提供。
+(define-public java-analyzer-bin
+  (package
+    (name "java-analyzer-bin")
+    (version "0.3.30")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/l0ng-ai/java-analyzer/releases/download/v"
+             version "/java-analyzer-linux-x86_64.gz"))
+       (sha256
+        (base32 "14ny20bpsfw4dg36ksb5j45yzn7z5sva0mm0z2pzh1bvwaig5dw8"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'none
+      #:install-plan
+      #~'(("java-analyzer" "bin/java-analyzer"))
+      #:patchelf-plan
+      #~'(("bin/java-analyzer"))
+      #:modules '((guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'unpack
+            (lambda* (#:key source #:allow-other-keys)
+              (copy-file source "java-analyzer.gz")
+              (invoke "gzip" "-d" "java-analyzer.gz")
+              (chmod "java-analyzer" #o755))))))
+    (native-inputs (list gzip))
+    (inputs
+     `(("glibc" ,glibc)
+       ("gcc:lib" ,gcc "lib")))
+    (properties `((upstream-name . "java-analyzer")))
+    (home-page "https://github.com/l0ng-ai/java-analyzer")
+    (synopsis "Java language server written in Rust")
+    (description
+     "java-analyzer is a Java language server implemented in Rust.  It parses
+Java 8 through 25, resolves names and types incrementally, imports Maven and
+Gradle projects, and speaks LSP over stdio for completion, diagnostics,
+navigation and refactoring.  The same binary also provides a Debug Adapter
+Protocol server.  A JDK is required at runtime; the server finds it through
+JAVA_HOME or the jdkHome setting.  This package installs the upstream
+prebuilt Linux release.")
+    (license license:expat)
+    (supported-systems '("x86_64-linux"))))

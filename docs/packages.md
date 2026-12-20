@@ -252,6 +252,7 @@
 
 | Package                  | Description                                                              |
 | ------------------------ | ------------------------------------------------------------------------ |
+| `java-analyzer-bin`      | Java language server written in Rust                                     |
 | `jdtls-bin`              | Java language server                                                     |
 | `kotlin-language-server` | Kotlin code completion and diagnostics over the Language Server Protocol |
 | `openjfx17-sdk`          | OpenJFX 17 SDK (binary, Linux x86_64)                                    |
