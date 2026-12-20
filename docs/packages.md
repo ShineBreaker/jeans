@@ -31,6 +31,7 @@
 | `herdr-bin`                    | Terminal workspace manager for AI coding agents                       |
 | `herdr-core-bin`               | Core that runs and keeps Herdr terminals and agents alive             |
 | `hermes-agent-bin`             | Self-improving AI agent with a desktop workspace                      |
+| `layerfs`                      | Ephemeral workspaces with durable shared history for coding agents    |
 | `magpie-bin`                   | Menu-bar hub that routes AI coding agents to any model                |
 | `minimax-code-bin`             | Open-source coding agent for your terminal, powered by MiniMax        |
 | `omo-bin`                      | AI coding agent CLI with memory system and extensions                 |

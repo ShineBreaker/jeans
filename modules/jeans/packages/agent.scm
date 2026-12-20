@@ -15,7 +15,7 @@
   #:use-module (gnu packages base)         ; glibc, binutils, coreutils, tar, sed
   #:use-module (gnu packages bash)         ; bash-minimal
   #:use-module (gnu packages bootstrap)    ; glibc-dynamic-linker
-  #:use-module (gnu packages compression)  ; xz, gzip
+  #:use-module (gnu packages compression)  ; xz, gzip, zstd
   #:use-module (gnu packages cups)         ; cups
   #:use-module (gnu packages curl)         ; curl
   #:use-module (gnu packages elf)          ; patchelf
@@ -43,6 +43,7 @@
   #:use-module (gnu packages python)       ; python (asar 定长替换)
   #:use-module (gnu packages rust)         ; rust
   #:use-module (gnu packages rust-apps)    ; ripgrep
+  #:use-module (gnu packages sqlite)       ; sqlite-next
   #:use-module (gnu packages tls)          ; openssl
   #:use-module (gnu packages version-control) ; git
   #:use-module (gnu packages virtualization) ; bubblewrap
@@ -4342,3 +4343,75 @@ local inference engines) it runs on.  Updates are owned by Guix; in-app
 updates and telemetry are off by default.")
     (license license:expat)
     (supported-systems '("x86_64-linux"))))
+
+;;; layerfs --- 给 coding agent 用的临时工作区（MIT，Ephemeral-AI-Lab/layerfs）
+;;;
+;;; 源码包留存准则核对（2026-12-19，v2.0.0）：上游 release 明确 source-only，
+;;; 无预编译资产，确需使用只能从源码构建，符合「无预编译资产但确需使用」例外。
+;;; 注意：上游自述 v2.0.0 的 release gates 被 owner waived（未运行）、CI 关闭，
+;;; 本包只做构建与 CLI 冒烟验证，不替上游质量背书。
+;;;
+;;; 打包要点（不进 description）：
+;;; - 取源是 tag v2.0.0 的固定 checkout，hash 由 guix hash -rx 对干净 checkout 计算。
+;;; - 204 个 crate 依赖由 guix import crate --lockfile 导入 rust-crates.scm，经
+;;;   merge_crate_inputs.py 合并为 layerfs 的 input 列表；fuser 0.18.0 是 git 来源
+;;;   （Ephemeral-AI-Lab/fuser fork，pin 到 7393bca），由 guix import 生成 git-fetch
+;;;   origin。Guix 的 cargo vendor 只重定向 crates.io，故 unpack 阶段把 fuser 的 git
+;;;   依赖改写成指向该 checkout 的 path 依赖才能离线构建。
+;;; - layerfs-cli 的 build.rs 默认跑 git 取源码身份（构建环境无 git），用
+;;;   LAYERFS_BUILD_COMMIT/LAYERFS_BUILD_DIRTY 环境变量注入干净 checkout 的提交身份绕过。
+;;; - 系统库：openssl、sqlite-next、zstd:lib（.pc 在 lib 输出）；pkg-config 供
+;;;   openssl-sys 与 zstd-sys 探测。
+;;; - 只交付 layerfs CLI（Store/project/Branch/file 操作）；layerfs-daemon 与
+;;;   layerfs-sandbox-helper 属 host mode / sandbox，Linux 上依赖 Docker 构建的
+;;;   sealed bundle，Guix 包无法提供，不安装。
+;;; - telemetry 只写 stderr 与本地 0600 段文件（LFT1），不联网、不上传，无
+;;;   opt-out 变量需要设置。
+(define-public layerfs
+  (package
+    (name "layerfs")
+    (version "2.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/Ephemeral-AI-Lab/layerfs")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0z61c7473h1ljclb9xp0j8y5i2ws6s00jjwb8lkpp6imrmnx98xq"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:tests? #f
+      #:cargo-install-paths ''("api/crates/layerfs-cli")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-fuser-git-dependency
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; Guix 的 cargo vendor 只重定向 crates.io 来源；fuser 是 git
+              ;; 来源，改成 path 指向 vendored checkout 才能离线构建。
+              (let ((fuser (assoc-ref inputs
+                                      "rust-fuser-0.18.0.7393bca-checkout")))
+                (substitute* "engine/crates/layerfs-fuse/Cargo.toml"
+                  (("fuser = \\{.*default-features = false \\}")
+                   (string-append "fuser = { path = \"" fuser
+                                 "\", default-features = false }"))))
+          (setenv "LAYERFS_BUILD_COMMIT" "1a8d46c24de70d217fa95e510c85beb2575ecfc6")
+          (setenv "LAYERFS_BUILD_DIRTY" "false"))))))
+    (inputs
+     (append (cargo-inputs 'layerfs #:module '(jeans packages rust-crates))
+             (list openssl
+                   sqlite-next
+                   (list zstd "lib"))))
+    (native-inputs (list pkg-config))
+    (properties `((release-tag-prefix . "^v")))
+    (home-page "https://github.com/Ephemeral-AI-Lab/layerfs")
+    (synopsis "Ephemeral workspaces with durable shared history for coding agents")
+    (description
+     "LayerFS gives coding agents ephemeral workspaces with durable shared
+history: each branch keeps its own view of a project while commits flow back
+to a shared Store.  This package installs the @command{layerfs} command for
+Store, project, Branch and file operations.")
+    (license license:expat)))
