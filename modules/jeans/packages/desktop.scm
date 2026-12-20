@@ -1978,7 +1978,7 @@ here as runtime inputs.")
 (define-public flclash-bin
   (package
     (name "flclash-bin")
-    (version "0.9.6")
+    (version "0.9.7-pre.2")
     (source
      (origin
        (method url-fetch)
@@ -1986,7 +1986,7 @@ here as runtime inputs.")
              "https://github.com/concord-net/FlClash/releases/download/v"
              version "/FlClash-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "0ffjxsnayl2y5vn57j36krk7mxf8xdmw783cg4i1kw1jj5xfisz5"))))
+        (base32 "0bmzdi2zjr1f74y7yyvy1vsmhsc2cq0xnsvdjqj8gzvp9n6pdmkc"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1994,14 +1994,14 @@ here as runtime inputs.")
       #:app-dir "FlClash"
       #:install-plan
       #~'(("opt/FlClash/" "lib/FlClash/")
-          ("usr/share/applications/FlClash.desktop"
-           "share/applications/FlClash.desktop")
+          ("usr/share/applications/com.follow.clash.desktop"
+           "share/applications/com.follow.clash.desktop")
           ("usr/share/icons/" "share/icons/"))
       ;; 每个 ELF 的 NEEDED 在同目录或 inputs 里；$ORIGIN 给 lib/ 与 bundle
       ;; 根目录的插件/库互找，$ORIGIN/lib 留主程序找 Flutter 插件与 libapp。
       #:preserve-rpath? #t
       #:desktop-files
-      #~'(("share/applications/FlClash.desktop"))
+      #~'(("share/applications/com.follow.clash.desktop"))
       #:modules '((guix build utils)
                   (ice-9 binary-ports)
                   (ice-9 popen)
