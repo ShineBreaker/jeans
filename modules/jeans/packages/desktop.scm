@@ -58,6 +58,7 @@
   #:use-module (gnu packages tcl)         ; expect
   #:use-module (gnu packages tls)         ; openssl
   #:use-module (gnu packages video)       ; ffmpeg, mpv
+  #:use-module (gnu packages virtualization) ; bubblewrap
   #:use-module (gnu packages version-control) ; git-minimal
   #:use-module (gnu packages vulkan)      ; vulkan-loader
   #:use-module (gnu packages webkit)      ; webkitgtk-for-gtk3
@@ -759,6 +760,24 @@ package provides the prebuilt upstream Linux release.")
 ;;; /usr/bin/flea fallback in the two Python portal helpers.  Omarchy is
 ;;; optional: the shelf plugin, its bar widget and the omarchy-* commands are
 ;;; only touched when the shelf is enabled in Settings.
+;;;
+;;; 沙箱是另一条不能靠 wrapper 补的路径（2026-12-20 修，此前解压报
+;;; "bwrap: execvp bsdtar: No such file or directory"）：预览、解压、缩略图
+;;; 全部在 bwrap 里跑，参数写死（backend/sandbox.rs 的 BWRAP_FLAGS、
+;;; crates/flea-gui 的 media_preview jail）——开头就 --clearenv 清空环境，
+;;; 挂载只认 FHS /usr、/etc 与 NixOS 的 /nix/store、/run/current-system。
+;;; Guix 上 /usr/bin 只有一个 env、store 在 /gnu/store，于是沙箱里既看不到
+;;; 工具也无 PATH 可查，execvp("bsdtar") 必然 ENOENT。两处都补：
+;;;   - 二进制里那唯一的 "/nix/store" 字面量等长替换成 "/gnu/store"（rustc
+;;;     把该串合并共享，沙箱的 --ro-bind-try 与 PROGRAM_ROOTS 一起改），沙箱
+;;;     因此挂上整个 store；
+;;;   - libexec/flea/bwrap 前置脚本在 --clearenv 之后注入 PATH——源串的
+;;;     BWRAP_FLAGS 只在 pluginpreview 与 TUI 预览里补 PATH，解压/缩略图这两
+;;;     条路径不补，value 取本进程 PATH 中真实落在已挂载目录下的那些（把
+;;;     ~/.guix-home/profile/bin 这类符号链接解析到 /gnu/store 里的真实目录）；
+;;;     bubblewrap、prlimit 与 bsdtar 由 inputs 提供，经 wrapper 的 PATH 到达。
+;;; 前置脚本必须是 PATH 里第一个 bwrap：jail::spawn_jailed 用
+;;; launcher_path() 把 argv 里的 "bwrap" 解析成绝对路径再 exec，命中的就是它。
 
 (define-public flea-bin
   (package
@@ -802,16 +821,27 @@ package provides the prebuilt upstream Linux release.")
         #:patchelf-plan
         #~'(("bin/flea") ("bin/flea-gui"))
         #:wrap-plan
-        #~(let ((python-path (list (string-append #$python "/lib/python"
-                                                  #$python-version
-                                                  "/site-packages")
+        #~(let* ((python-path (list (string-append #$python "/lib/python"
+                                                   #$python-version
+                                                   "/site-packages")
                                    (string-append #$python-pygobject
                                                   "/lib/python" #$python-version
                                                   "/site-packages")))
                 (typelib (list (string-append #$glib
-                                              "/lib/girepository-1.0"))))
+                                              "/lib/girepository-1.0")))
+                ;; The jail shim is first so a bare "bwrap" from the jail
+                ;; resolver lands on it; prlimit and bsdtar follow, the two
+                ;; programs the jail leads with and the one the tarball reader
+                ;; names (backend/sandbox.rs, archive.rs).
+                (jail-path
+                 (list (string-append #$output "/libexec/flea")
+                       #$(file-append bubblewrap "/bin")
+                       #$(file-append libarchive "/bin")
+                       #$(file-append util-linux "/bin")))
+                (path-entry (list "PATH" ":" 'prefix jail-path)))
             (list
              (list "bin/flea"
+                   path-entry
                    (list "FLEA_UI" "=" '=
                          (list (string-append #$output "/share/flea/ui")))
                    (list "FLEA_SHELF" "=" '=
@@ -819,6 +849,7 @@ package provides the prebuilt upstream Linux release.")
                    (list "FLEA_UDISKS" "=" '=
                          (list (string-append #$output "/libexec/flea/flea-udisks"))))
              (list "bin/flea-gui"
+                   path-entry
                    (list "FLEA_UI" "=" '=
                          (list (string-append #$output "/share/flea/ui"))))
              (list "libexec/flea/flea-portal"
@@ -837,25 +868,87 @@ package provides the prebuilt upstream Linux release.")
         #~(list (list "share/applications/com.thisisgm.flea.desktop"
                       (string-append #$output "/bin/flea")
                       "com.thisisgm.flea"))
+        #:modules '((guix build utils)
+                    (ice-9 popen)
+                    (ice-9 rdelim)
+                    (ice-9 binary-ports)
+                    (rnrs bytevectors))
         #:phases
-        #~(modify-phases %standard-phases
-            (add-after 'unpack 'patch-absolute-paths
-              (lambda* (#:key outputs #:allow-other-keys)
-                (let* ((out (assoc-ref outputs "out"))
-                       (flea (string-append out "/bin/flea")))
-                  (substitute*
-                      '("packaging/org.freedesktop.impl.portal.desktop.flea.service")
-                    (("/usr/lib/flea/flea-portal")
-                     (string-append out "/libexec/flea/flea-portal")))
-                  (substitute*
-                      '("packaging/com.thisisgm.flea.FileManager1.service")
-                    (("/usr/lib/flea/flea-filemanager1")
-                     (string-append out "/libexec/flea/flea-filemanager1")))
-                  ;; Both D-Bus helpers open windows by exec'ing the CLI name.
-                  (substitute* '("tools/flea-portal" "tools/flea-filemanager1")
-                    (("/usr/bin/flea") flea)))))))))
+        #~(let ((shim-source #$(local-file
+                                (canonicalize-path
+                                 (search-path %load-path
+                                              "jeans/packages/flea/bwrap-shim"))))
+               (bash #$(file-append bash-minimal "/bin/bash"))
+               (bwrap #$(file-append bubblewrap "/bin/bwrap")))
+            ;; 整个二进制里 "/nix/store" 只出现一次：rustc 把该字面量合并成一份
+            ;; 共享串，沙箱的 --ro-bind-try 与程序查找的根目录表（PROGRAM_ROOTS、
+            ;; JAIL_ROOTS）都指向它，所以一处改写让两者一起变成 /gnu/store ——
+            ;; 沙箱挂上 store，visible() 也认 /gnu/store 下的工具。替换串等长
+            ;; （同 10 字节）不改文件大小，ELF 布局不受影响。用 grep 的字节偏移
+            ;; 定位后原位写回；命中数不是 1 就构建失败，上游改掉这条字面量时明确
+            ;; 报错，而不是带着坏沙箱出厂。
+            (define (replace-once file old new)
+              (unless (= (string-length old) (string-length new))
+                (error "replace-once: 新旧长度不同" file old new))
+              (let* ((port (open-pipe* OPEN_READ "grep" "-F" "-a" "-b" "-o"
+                                       "--" old file))
+                     (first (read-line port))
+                     (extra (read-line port))
+                     (status (close-pipe port)))
+                (unless (and (string? first) (eof-object? extra))
+                  (error "replace-once: 期望恰好命中一次" file old first))
+                (unless (eqv? 0 (status:exit-val status))
+                  (error "replace-once: grep 失败" file old status))
+                (let ((colon (string-index first #\:)))
+                  (unless colon
+                    (error "replace-once: 无法解析 grep 输出" file first))
+                  (make-file-writable file)
+                  (let ((out (open-file file "r+b")))
+                    (seek out (string->number (substring first 0 colon)) SEEK_SET)
+                    (put-bytevector out (string->utf8 new))
+                    (close-port out)))))
+            (modify-phases %standard-phases
+              (add-after 'unpack 'guix-jail
+                (lambda* (#:key outputs #:allow-other-keys)
+                  ;; 沙箱里 /nix/store 换成 /gnu/store 才挂得上（见包前注释）。
+                  (for-each (lambda (binary)
+                              (replace-once binary "/nix/store" "/gnu/store"))
+                            (list "flea" "flea-gui"))
+                  ;; --clearenv 之后补 PATH 的前置脚本。装进 libexec/flea 与
+                  ;; helper 同居；wrapper 的 PATH 以它为第一项，所以 jail 的
+                  ;; launcher_path() 解析裸名 "bwrap" 时命中的就是它。
+                  (let ((shim (string-append (assoc-ref outputs "out")
+                                             "/libexec/flea/bwrap")))
+                    (mkdir-p (dirname shim))
+                    (copy-file shim-source shim)
+                    (make-file-writable shim)
+                    (substitute* shim
+                      (("@BASH@") bash)
+                      (("@BWRAP@") bwrap))
+                    (chmod shim #o755))))
+              (add-after 'unpack 'patch-absolute-paths
+                (lambda* (#:key outputs #:allow-other-keys)
+                  (let* ((out (assoc-ref outputs "out"))
+                         (flea (string-append out "/bin/flea")))
+                    (substitute*
+                        '("packaging/org.freedesktop.impl.portal.desktop.flea.service")
+                      (("/usr/lib/flea/flea-portal")
+                       (string-append out "/libexec/flea/flea-portal")))
+                    (substitute*
+                        '("packaging/com.thisisgm.flea.FileManager1.service")
+                      (("/usr/lib/flea/flea-filemanager1")
+                       (string-append out "/libexec/flea/flea-filemanager1")))
+                    ;; Both D-Bus helpers open windows by exec'ing the CLI name.
+                    (substitute* '("tools/flea-portal" "tools/flea-filemanager1")
+                      (("/usr/bin/flea") flea))))))))))
     (inputs
      `(("bash-minimal" ,bash-minimal)
+       ;; The preview and archive jails run bwrap and prlimit, and their helper
+       ;; names (bsdtar, 7z, magick, diff, rg) must resolve on the injected
+       ;; PATH; libarchive is here for bsdtar alone.
+       ("bubblewrap" ,bubblewrap)
+       ("libarchive" ,libarchive)
+       ("util-linux" ,util-linux)
        ("expect" ,expect)
        ("fontconfig-minimal" ,fontconfig)
        ("gcc:lib" ,gcc "lib")

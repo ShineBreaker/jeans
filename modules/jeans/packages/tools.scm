@@ -30,6 +30,7 @@
   #:use-module (gnu packages admin)    ; netcat-openbsd
   #:use-module (gnu packages gnome)    ; libnotify, libsoup
   #:use-module (gnu packages ncurses)  ; dialog
+  #:use-module (gnu packages pascal)   ; lazarus (libQt6Pas)
   #:use-module (gnu packages elf)      ; patchelf
   #:use-module (gnu packages webkit)   ; webkitgtk-for-gtk3
   #:use-module (gnu packages base)     ; glibc, binutils, coreutils
@@ -1553,8 +1554,12 @@ contains upstream's prebuilt static binary for x86_64-linux.")
 ;;
 ;; bundle 只带 Lazarus 的 Qt6 绑定（libQt6Pas.so），不带 Qt 本体：qtbase、
 ;; libx11 与 gcc:lib 提供运行时库，QT_PLUGIN_PATH 暴露 Qt 的平台插件（bundle
-;; 里没有 plugins/ 树）。res/portable 是上游的便携标记：存在时 PeaZip 把配置
-;; 写在二进制旁边（store 只读），移除后改用 ~/.config/peazip。
+;; 里没有 plugins/ 树）。bundle 自带的 libQt6Pas 按 Qt 6.2 编译，导出的
+;; QStringList emplace 等模板弱符号会被系统 Qt 6.12 的 libkvantum 优先绑定，
+;; 导致 Kvantum 读主题时列表被写空、回退到内置默认主题；因此用 Guix lazarus
+;; 按 Qt 6.12 构建的 libQt6Pas.so.6.2.10 替换（lazarus 只进 native-inputs，
+;; 不进 RPATH）。res/portable 是上游的便携标记：存在时 PeaZip 把配置写在
+;; 二进制旁边（store 只读），移除后改用 ~/.config/peazip。
 ;;
 ;; res/bin 是可选压缩后端。64 位动态后端与会话主程序一样 patchelf；ARC/PAQ
 ;; 后端（res/bin/arc、res/bin/lpaq、res/bin/paq）只有 32 位构建，在 Guix 的
@@ -1577,14 +1582,12 @@ contains upstream's prebuilt static binary for x86_64-linux.")
      (list
       #:unpack-method 'gnu-unpack
       #:app-dir "peazip"
+      ;; lazarus 只提供构建期替换的 libQt6Pas，不进运行时 RPATH。
+      #:rpath-exclude-inputs #~'("lazarus")
       #:install-plan
       #~'(("peazip" "lib/peazip/")
           ("pea" "lib/peazip/")
           ("readme_Linux.txt" "lib/peazip/")
-          ("libQt6Pas.so" "lib/peazip/")
-          ("libQt6Pas.so.6" "lib/peazip/")
-          ("libQt6Pas.so.6.2" "lib/peazip/")
-          ("libQt6Pas.so.6.2.8" "lib/peazip/")
           ("res/" "lib/peazip/res/")
           ("res/share/icons/peazip.png"
            "share/icons/hicolor/256x256/apps/")
@@ -1595,7 +1598,7 @@ contains upstream's prebuilt static binary for x86_64-linux.")
       #:patchelf-plan
       #~'(("lib/peazip/peazip")
           ("lib/peazip/pea")
-          ("lib/peazip/libQt6Pas.so.6.2.8")
+          ("lib/peazip/libQt6Pas.so.6.2.10")
           ("lib/peazip/res/bin/7z/7zCon.linux.sfx")
           ("lib/peazip/res/bin/7z/7zalt")
           ("lib/peazip/res/bin/brotli/brotli")
@@ -1608,7 +1611,26 @@ contains upstream's prebuilt static binary for x86_64-linux.")
                   (ice-9 format))
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'install 'prepare-bundle
+          (add-after 'install 'replace-qt6pas
+            (lambda _
+              ;; bundle 自带的 libQt6Pas 是 Qt 6.2 ABI，其导出的弱符号
+              ;; 会被系统 Qt 6.12 的 libkvantum 绑走，导致 Kvantum 主题
+              ;; 列表写空并回退内置默认主题。换成 lazarus 按 Qt 6.12 构建
+              ;; 的版本，并保留 bundle 原有的文件名布局。
+              (let* ((dir (string-append #$output "/lib/peazip"))
+                     (src (string-append
+                           #$(this-package-native-input "lazarus")
+                           "/lib/libQt6Pas.so.6.2.10")))
+                (copy-file src
+                           (string-append dir "/libQt6Pas.so.6.2.10"))
+                (for-each
+                 (lambda (name)
+                   (symlink "./libQt6Pas.so.6.2.10"
+                            (string-append dir "/" name)))
+                 '("libQt6Pas.so"
+                   "libQt6Pas.so.6"
+                   "libQt6Pas.so.6.2")))))
+          (add-after 'replace-qt6pas 'prepare-bundle
             (lambda _
               ;; 便携模式下配置会写到二进制旁边（store 只读）；删掉标记后
               ;; PeaZip 改用 ~/.config/peazip。
@@ -1641,6 +1663,7 @@ ${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}\"~%"
                 (substitute* desktop
                   (("Exec=peazip")
                    (string-append "Exec=" #$output "/bin/peazip")))))))))
+    (native-inputs (list lazarus))
     (inputs
      `(("bash-minimal" ,bash-minimal)
        ("gcc:lib" ,gcc "lib")

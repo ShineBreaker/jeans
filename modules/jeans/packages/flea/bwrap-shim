@@ -1,0 +1,60 @@
+#!@BASH@
+# SPDX-FileCopyrightText: 2026 BrokenShine <xchai404@gmail.com>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Guix System 适配：flea 启动 bubblewrap 沙箱时固定带 --clearenv 且只挂
+# /usr、/etc、/run/current-system、/nix/store（替换为 /gnu/store），
+# --clearenv 之后没有 PATH，沙箱内按名字 execvp("bsdtar") 必然失败。
+# 这里在 --clearenv 之后补 --setenv PATH，值取宿主机 PATH 里落在已挂载
+# 路径下的目录（解析 symlink 到 /gnu/store/<hash>-profile/bin 这类真实目录）。
+set -e
+
+real='@BWRAP@'
+
+jailed_path() {
+  local dir target kept=''
+  local -a dirs=()
+  IFS=: read -r -a dirs <<< "${PATH:-}"
+  if [ "${#dirs[@]}" -gt 0 ]; then
+    for dir in "${dirs[@]}"; do
+      case $dir in
+        /*) ;;
+        *) continue ;;
+      esac
+      target=$(CDPATH= cd -P -- "$dir" 2>/dev/null && pwd -P) || continue
+      case $target in
+        /gnu/store/*|/run/current-system|/run/current-system/*|/usr|/usr/*|/bin|/bin/*) ;;
+        *) continue ;;
+      esac
+      case ":$kept:" in
+        *":$target:"*) continue ;;
+      esac
+      kept="${kept:+$kept:}$target"
+    done
+  fi
+  printf '%s' "${kept:-/usr/bin:/bin}"
+}
+
+args=("$@")
+has_path=0
+for ((i = 0; i < ${#args[@]}; i++)); do
+  if [ "${args[$i]}" = "--setenv" ] && [ $((i + 1)) -lt ${#args[@]} ] \
+     && [ "${args[$((i + 1))]}" = "PATH" ]; then
+    has_path=1
+  fi
+done
+
+out=()
+injected=0
+for ((i = 0; i < ${#args[@]}; i++)); do
+  out+=("${args[$i]}")
+  if [ "$injected" -eq 0 ] && [ "${args[$i]}" = "--clearenv" ]; then
+    injected=1
+    if [ "$has_path" -eq 0 ]; then
+      out+=("--setenv" "PATH" "$(jailed_path)")
+    fi
+  fi
+done
+
+exec "$real" "${out[@]}"
