@@ -187,6 +187,31 @@ def check_native_host_anchor_rewrites():
     print("PASS native binding 锚点：优先 gxNativeHostBinary")
 
 
+def check_audio_exec_anchor_rewrites():
+    """音频静音 exec 模板：模板字符串与 concat 两种写法都改成 gxResolveBin。"""
+    global failures
+    anchor = next(item for item in AGP.SPECS["cindy"]["edits"]
+                  if isinstance(item[0], re.Pattern)
+                  and "/usr/bin/" in item[0].pattern
+                  and "exec" in item[0].pattern)
+    cases = (
+        ('const a=await exec$7(`/usr/bin/${Kt}`,Zt,{timeout:2e3});',
+         'exec$7(gxResolveBin(Kt),Zt,{timeout:2e3})'),
+        ('const a=await exec$7("/usr/bin/".concat(Kt),Zt,{timeout:2e3});',
+         'exec$7(gxResolveBin(Kt),Zt,{timeout:2e3})'),
+    )
+    for src, expected in cases:
+        with tempfile.TemporaryDirectory() as td:
+            asar_path = Path(td) / "app.asar"
+            write_asar(asar_path, [(".vite/build/bootstrap.js", src.encode())])
+            asar = AGP.Asar(asar_path)
+            updates = AGP.patch_chunks(asar, "cindy", [".vite/build/"], [anchor])
+            out = updates[".vite/build/bootstrap.js"].decode()
+            assert expected in out, f"audio 锚点没有改写：{out[:500]}"
+            assert "/usr/bin/" not in out, f"旧路径仍在：{out[:500]}"
+    print("PASS audio exec 锚点：模板字符串与 concat 均改写")
+
+
 def check_packages_cover_specs():
     """PACKAGES 必须满覆盖 SPECS：漏登记的包在日更预检里是静默跳过。"""
     global failures
@@ -235,6 +260,7 @@ def check_repack_roundtrip():
 for f in (check_drift_patches_and_warns, check_zero_hit_fails,
           check_regex_miss_reports_all, check_check_mode_never_writes,
           check_native_host_anchor_rewrites,
+          check_audio_exec_anchor_rewrites,
           check_packages_cover_specs, check_repack_roundtrip):
     try:
         f()

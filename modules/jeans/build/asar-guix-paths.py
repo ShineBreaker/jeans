@@ -104,7 +104,7 @@ SPECS = {
     # 至少命中一次，否则说明路径写法变了。
     "cindy": {"prefixes": [".vite/build/"], "edits": CINDY_BROWSER_ARRAYS + [
     ('"/usr/bin/loginctl"', 'gxResolveBin("loginctl")', None),
-    ('"/usr/bin/wl-paste"', 'gxResolveBin("wl-paste")', 2),
+    ('"/usr/bin/wl-paste"', 'gxResolveBin("wl-paste")', 1),
     ('"/usr/bin/python3"', 'gxResolveBin("python3")', None),
     # sudo 密码助手：askpassHelperScript() 生成的 /bin/sh 脚本先把 curl 写死成
     # `curl=/usr/bin/curl` 再 `[ -x "$curl" ] || exit 1`。Guix 没有 /usr/bin，
@@ -116,7 +116,7 @@ SPECS = {
     ('"/usr/bin/xdotool"', 'gxResolveBin("xdotool")', 2),
     ('"/usr/bin/pw-record"', 'gxResolveBin("pw-record")', None),
     ('"/usr/bin/grim"', 'gxResolveBin("grim")', 1),
-    ('"/usr/bin/hyprctl"', 'gxResolveBin("hyprctl")', 4),
+    ('"/usr/bin/hyprctl"', 'gxResolveBin("hyprctl")', 5),
     ('"/usr/bin/omarchy"', 'gxResolveBin("omarchy")', 2),
     ('"/usr/bin/omarchy-menu"', 'gxResolveBin("omarchy-menu")', 1),
     ('"/usr/bin/omarchy-shell"', 'gxResolveBin("omarchy-shell")', 1),
@@ -133,9 +133,6 @@ SPECS = {
     ('"/usr/bin/ps"', 'gxResolveBin("ps")', 1),
     # ---- POSIX shell / ps：Guix 只有 /bin/sh，没有 /bin/bash、/bin/zsh、
     # /bin/ps。这些都是 spawn/execFile 的目标，不是可选候选表，落空即 ENOENT。
-    # macOS 更新脚本的 spawn 目标；第二个实参是脚本路径别名，逐版变。
-    (re.compile(r'spawn\("/bin/bash",\[([A-Za-z_$][\w$]*)\]'),
-     r'spawn(gxResolveBin("bash"),[\1]', 1),
     # Linux 更新脚本的 spawn 目标；第三个实参的别名逐版变，用正则锁标记。
     (re.compile(r'spawn\("/bin/bash",\["-c",([A-Za-z_$][\w$]*),'
                 r'"cindy-linux-update"\]'),
@@ -171,12 +168,14 @@ SPECS = {
     ('["/usr/bin/env",', '[gxResolveBin("env"),', 1),
     ('\'mcp_servers.node_repl.command="/usr/bin/env"\'',
      '\'mcp_servers.node_repl.command="\'+gxResolveBin("env")+\'"\'', 1),
-    # 音频静音工具的 exec 模板：exec$N(`/usr/bin/${别名}`) 整个换成
-    # gxResolveBin(别名)。只锁 exec$N( 前缀——同一批 chunk 里还有
-    # accessSync 与 desktop-entry 反查（/usr/bin/${ar} 必须留在发行版布局，
-    # 那里是判断 dpkg 归属的），不能一并改写。
-    (re.compile(r'(exec\$[A-Za-z0-9_$]+)\(`/usr/bin/\$\{([A-Za-z_$][\w$]*)\}`,'),
-     r'\1(gxResolveBin(\2),', 1),
+    # 音频静音工具的 exec 模板：exec$N(`/usr/bin/${别名}`) 或
+    # exec$N("/usr/bin/".concat(别名)) 整个换成 gxResolveBin(别名)
+    # （0.1.192 由模板字符串改成 concat）。只锁 exec$N( 前缀——同一批 chunk
+    # 里还有 accessSync 与 desktop-entry 反查（/usr/bin/${ar} 必须留在发行版
+    # 布局，那里是判断 dpkg 归属的），不能一并改写。
+    (re.compile(r'(exec\$[A-Za-z0-9_$]+)\((?:`/usr/bin/\$\{([A-Za-z_$][\w$]*)\}`'
+                r'|"/usr/bin/"\.concat\(([A-Za-z_$][\w$]*)\))'),
+     r'\1(gxResolveBin(\2\3)', 1),
     # 默认浏览器解析：候选表前缀 + desktop entry 搜索目录。
     (re.compile(r'function ([A-Za-z_$][\w$]*)\(\)\{const ([A-Za-z_$][\w$]*)=\['
                 r'\{kind:"chrome",path:"/usr/bin/google-chrome"\}'),

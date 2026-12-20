@@ -423,7 +423,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.190")
+    (version "0.1.192")
     (source
      (origin
        (method url-fetch)
@@ -431,7 +431,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "0j26a85510g0j8j1xg48ps4wd4ckp5j5b2mjkzj0x3j27wbyw79l"))))
+        (base32 "16ljskjkbr6g4kbav13a5mb4q8d5rnivm5ivn4iwhnk1wk0rbxkq"))))
     (build-system electron-build-system)
     (arguments
      (list
