@@ -4360,11 +4360,18 @@ updates and telemetry are off by default.")
 ;;;   依赖改写成指向该 checkout 的 path 依赖才能离线构建。
 ;;; - layerfs-cli 的 build.rs 默认跑 git 取源码身份（构建环境无 git），用
 ;;;   LAYERFS_BUILD_COMMIT/LAYERFS_BUILD_DIRTY 环境变量注入干净 checkout 的提交身份绕过。
-;;; - 系统库：openssl、sqlite-next、zstd:lib（.pc 在 lib 输出）；pkg-config 供
+;;; - 系统库：openssl、zstd:lib（.pc 在 lib 输出）；pkg-config 供
 ;;;   openssl-sys 与 zstd-sys 探测。
-;;; - 只交付 layerfs CLI（Store/project/Branch/file 操作）；layerfs-daemon 与
-;;;   layerfs-sandbox-helper 属 host mode / sandbox，Linux 上依赖 Docker 构建的
-;;;   sealed bundle，Guix 包无法提供，不安装。
+;;; - overlay 把物理增长推导钉死在 SQLite 3.51.0 / 3.53.2 两个构建上；Guix 的
+;;;   cargo-build-system 在 configure 阶段设置 LIBSQLITE3_SYS_USE_PKG_CONFIG=1，
+;;;   会让 libsqlite3-sys 链接系统 sqlite（当前 3.53.4）而非 vendored 的 3.53.2，
+;;;   运行时写操作报 "unqualified SQLite physical growth profile"。因此移除
+;;;   sqlite-next 输入并在 configure 之后 unsetenv 该变量，使用 bundled SQLite。
+;;; - layerfs-daemon 安装到 bundle/linux-<arch>/：Linux 上 host mode
+;;;   (`workspace mount --host`) 要求 CLI 的构建目录持有该 build 的 daemon，
+;;;   路径由 CLI 自定位为 `<前缀>/../bundle/linux-<arch>/layerfs-daemon`；
+;;;   重写 install 阶段同时安装 CLI 与 daemon。sandbox helper 与镜像归档
+;;;   属于 namespaces Sandbox，需要 root 与 Docker 密封 bundle，不安装。
 ;;; - telemetry 只写 stderr 与本地 0600 段文件（LFT1），不联网、不上传，无
 ;;;   opt-out 变量需要设置。
 (define-public layerfs
@@ -4385,7 +4392,6 @@ updates and telemetry are off by default.")
      (list
       #:install-source? #f
       #:tests? #f
-      #:cargo-install-paths ''("api/crates/layerfs-cli")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'patch-fuser-git-dependency
@@ -4397,13 +4403,29 @@ updates and telemetry are off by default.")
                 (substitute* "engine/crates/layerfs-fuse/Cargo.toml"
                   (("fuser = \\{.*default-features = false \\}")
                    (string-append "fuser = { path = \"" fuser
-                                 "\", default-features = false }"))))
-          (setenv "LAYERFS_BUILD_COMMIT" "1a8d46c24de70d217fa95e510c85beb2575ecfc6")
-          (setenv "LAYERFS_BUILD_DIRTY" "false"))))))
+                                  "\", default-features = false }"))))
+              (setenv "LAYERFS_BUILD_COMMIT" "1a8d46c24de70d217fa95e510c85beb2575ecfc6")
+              (setenv "LAYERFS_BUILD_DIRTY" "false")))
+          (add-after 'configure 'use-bundled-sqlite
+            (lambda _
+              ;; cargo-build-system 的 configure 导出了 pkg-config 开关；
+              ;; 去掉后 libsqlite3-sys 才会编译 vendored 的 SQLite 3.53.2。
+              (unsetenv "LIBSQLITE3_SYS_USE_PKG_CONFIG")))
+          (replace 'install
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (bin (string-append out "/bin"))
+                     (bundle (string-append out "/bundle/linux-"
+                                            #$(car (string-split (%current-system) #\-)))))
+                (mkdir-p bin)
+                (mkdir-p bundle)
+                (install-file "target/release/layerfs" bin)
+                (copy-file "target/release/layerfs-daemon"
+                           (string-append bundle "/layerfs-daemon"))
+                (chmod (string-append bundle "/layerfs-daemon") #o755)))))))
     (inputs
      (append (cargo-inputs 'layerfs #:module '(jeans packages rust-crates))
              (list openssl
-                   sqlite-next
                    (list zstd "lib"))))
     (native-inputs (list pkg-config))
     (properties `((release-tag-prefix . "^v")))
