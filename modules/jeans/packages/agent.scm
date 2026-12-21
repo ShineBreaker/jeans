@@ -13,7 +13,8 @@
   #:use-module (gnu packages audio)        ; alsa-lib
   #:use-module (gnu packages backup)       ; libarchive
   #:use-module (gnu packages base)         ; glibc, binutils, coreutils, tar, sed
-  #:use-module (gnu packages bash)         ; bash-minimal
+  #:use-module (gnu packages bash)         ; bash-minimal, static-bash
+  #:use-module (gnu packages busybox)      ; busybox (layerfs Sandbox 镜像)
   #:use-module (gnu packages bootstrap)    ; glibc-dynamic-linker
   #:use-module (gnu packages compression)  ; xz, gzip, zstd
   #:use-module (gnu packages cups)         ; cups
@@ -40,7 +41,7 @@
   #:use-module (gnu packages node)         ; node
   #:use-module (gnu packages pkg-config)   ; pkg-config
   #:use-module (gnu packages pulseaudio)   ; pulseaudio
-  #:use-module (gnu packages python)       ; python (asar 定长替换)
+  #:use-module (gnu packages python)       ; python (asar 定长替换, layerfs bundle)
   #:use-module (gnu packages rust)         ; rust
   #:use-module (gnu packages rust-apps)    ; ripgrep
   #:use-module (gnu packages sqlite)       ; sqlite-next
@@ -4367,17 +4368,42 @@ updates and telemetry are off by default.")
 ;;;   会让 libsqlite3-sys 链接系统 sqlite（当前 3.53.4）而非 vendored 的 3.53.2，
 ;;;   运行时写操作报 "unqualified SQLite physical growth profile"。因此移除
 ;;;   sqlite-next 输入并在 configure 之后 unsetenv 该变量，使用 bundled SQLite。
-;;; - layerfs-daemon 安装到 bundle/linux-<arch>/：Linux 上 host mode
-;;;   (`workspace mount --host`) 要求 CLI 的构建目录持有该 build 的 daemon，
-;;;   路径由 CLI 自定位为 `<前缀>/../bundle/linux-<arch>/layerfs-daemon`；
-;;;   重写 install 阶段同时安装 CLI 与 daemon。sandbox helper 与镜像归档
-;;;   属于 namespaces Sandbox，需要 root 与 Docker 密封 bundle，不安装。
+;;; - bundle 必须自足：doctor 的 machine.bundle 与 `machine start` 要求
+;;;   bundle.json、guest worker layerfs、layerfs-daemon、
+;;;   layerfs-sandbox-helper、sandbox-image.tar 与 runtime/ 齐备。本包用
+;;;   jeans/build/layerfs-bundle.py 在 Guix 内装配：worker 与上游 seal 一致用
+;;;   --no-default-features 构建，镜像归档是 busybox-static 的 docker-archive，
+;;;   runtime/lib 收 ldd 解析出的 loader 与库、runtime/bin 放静态 bash、busybox
+;;;   与 glibc getent，再用 loader 逐库复核。
+;;; - 上游 home.disk 硬编码 /bin/df，Guix System 的 /bin 只有 sh；补丁改为
+;;;   缺 /bin/df 时按 PATH 找 df（layerfs-df-from-path.patch）。
 ;;; - telemetry 只写 stderr 与本地 0600 段文件（LFT1），不联网、不上传，无
 ;;;   opt-out 变量需要设置。
+(define %layerfs-version "2.0.0")
+
+(define %layerfs-build-commit "1a8d46c24de70d217fa95e510c85beb2575ecfc6")
+
+;;; layerfs bootstrap
+;;; 上游镜像用 Debian 静态 busybox；Guix 的 busybox 默认动态链接，关闭测试并打开 CONFIG_STATIC。
+(define %layerfs-busybox-static
+  (package
+    (inherit busybox)
+    (name "busybox-static")
+    (arguments
+     (substitute-keyword-arguments (package-arguments busybox)
+       ((#:tests? _ #t) #f)
+       ((#:phases phases)
+        #~(modify-phases #$phases
+            (replace 'configure
+              (lambda* (#:key make-flags #:allow-other-keys)
+                (apply invoke "make" "defconfig" make-flags)
+                (substitute* ".config"
+                  (("# CONFIG_STATIC is not set") "CONFIG_STATIC=y"))))))))))
+
 (define-public layerfs
   (package
     (name "layerfs")
-    (version "2.0.0")
+    (version %layerfs-version)
     (source
      (origin
        (method git-fetch)
@@ -4386,7 +4412,13 @@ updates and telemetry are off by default.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0z61c7473h1ljclb9xp0j8y5i2ws6s00jjwb8lkpp6imrmnx98xq"))))
+        (base32 "0z61c7473h1ljclb9xp0j8y5i2ws6s00jjwb8lkpp6imrmnx98xq"))
+       (patches
+        (list (local-file
+               (canonicalize-path
+                (search-path
+                 %load-path
+                 "jeans/patches/layerfs-df-from-path.patch")))))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -4411,23 +4443,72 @@ updates and telemetry are off by default.")
               ;; cargo-build-system 的 configure 导出了 pkg-config 开关；
               ;; 去掉后 libsqlite3-sys 才会编译 vendored 的 SQLite 3.53.2。
               (unsetenv "LIBSQLITE3_SYS_USE_PKG_CONFIG")))
+          (add-after 'build 'build-bundle-programs
+            (lambda _
+              ;; 与上游 seal 的 worker 构建一致：guest 里不跑 machine 适配器；
+              ;; 单独的 target 目录，免得覆盖 host CLI 的产物。
+              (invoke "cargo" "build" "--offline" "--release"
+                      "--target-dir" "target/bundle"
+                      "-p" "layerfs-cli" "--no-default-features"
+                      "--bin" "layerfs")
+              (invoke "cargo" "build" "--offline" "--release"
+                      "--target-dir" "target/bundle"
+                      "-p" "layerfs-sandbox" "--bin" "layerfs-sandbox-helper")))
           (replace 'install
-            (lambda* (#:key outputs #:allow-other-keys)
+            (lambda* (#:key inputs outputs #:allow-other-keys)
               (let* ((out (assoc-ref outputs "out"))
                      (bin (string-append out "/bin"))
-                     (bundle (string-append out "/bundle/linux-"
-                                            #$(car (string-split (%current-system) #\-)))))
+                     (arch (car (string-split #$(%current-system) #\-)))
+                     (machine (if (string=? arch "x86_64") "amd64" "arm64"))
+                     (bundle (string-append out "/bundle/linux-" arch))
+                     (glibc (assoc-ref inputs "glibc"))
+                     (bash-static (assoc-ref inputs "bash-static"))
+                     (busybox-static (assoc-ref inputs "busybox-static"))
+                     (python #$(file-append python "/bin/python3"))
+                     (assembler #$(local-file
+                                   (canonicalize-path
+                                    (search-path
+                                     %load-path
+                                     "jeans/build/layerfs-bundle.py")))))
                 (mkdir-p bin)
                 (mkdir-p bundle)
                 (install-file "target/release/layerfs" bin)
-                (copy-file "target/release/layerfs-daemon"
-                           (string-append bundle "/layerfs-daemon"))
-                (chmod (string-append bundle "/layerfs-daemon") #o755)))))))
+                (for-each (lambda (name)
+                            (copy-file (string-append "target/release/" name)
+                                       (string-append bundle "/" name))
+                            (chmod (string-append bundle "/" name) #o755))
+                          '("layerfs-daemon"))
+                (copy-file "target/bundle/release/layerfs"
+                           (string-append bundle "/layerfs"))
+                (copy-file "target/bundle/release/layerfs-sandbox-helper"
+                           (string-append bundle "/layerfs-sandbox-helper"))
+                (chmod (string-append bundle "/layerfs") #o755)
+                (chmod (string-append bundle "/layerfs-sandbox-helper") #o755)
+                (invoke python assembler "image" bundle
+                        (string-append busybox-static "/bin/busybox") machine)
+                (invoke python assembler "runtime" bundle
+                        (string-append glibc "/bin/ldd")
+                        (string-append bash-static "/bin/bash")
+                        (string-append busybox-static "/bin/busybox")
+                        (string-append glibc "/bin/getent")
+                        (string-append bundle "/layerfs-daemon")
+                        (string-append bundle "/layerfs"))
+                (invoke python assembler "check" bundle
+                        (string-append bundle "/layerfs-daemon")
+                        (string-append bundle "/runtime/bin/getent"))
+                (invoke python assembler "manifest" bundle
+                        #$%layerfs-version
+                        (string-append "linux-" arch)
+                        #$%layerfs-build-commit
+                        #$(package-version glibc))))))))
     (inputs
      (append (cargo-inputs 'layerfs #:module '(jeans packages rust-crates))
              (list openssl
-                   (list zstd "lib"))))
-    (native-inputs (list pkg-config))
+                   (list zstd "lib")
+                   glibc
+                   static-bash
+                   %layerfs-busybox-static)))
+    (native-inputs (list pkg-config python))
     (properties `((release-tag-prefix . "^v")))
     (home-page "https://github.com/Ephemeral-AI-Lab/layerfs")
     (synopsis "Ephemeral workspaces with durable shared history for coding agents")

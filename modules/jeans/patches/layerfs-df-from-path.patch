@@ -1,0 +1,29 @@
+From: BrokenShine <xchai404@gmail.com>
+Subject: [PATCH] home doctor: find df on the search path when /bin/df is absent
+
+Guix System's /bin holds only `sh`, so the doctor's `home.disk` probe
+spawned /bin/df, failed, and answered `lost` on every run.  A Guix
+profile has `df` on PATH; the probe now uses it when /bin/df is absent.
+
+Upstream-status: not submitted upstream; the probe is host code and
+/bin/df is the usual path elsewhere.
+
+diff --git a/control/crates/layerfs-inspect/src/doctor/probe/home/disk.rs b/control/crates/layerfs-inspect/src/doctor/probe/home/disk.rs
+--- a/control/crates/layerfs-inspect/src/doctor/probe/home/disk.rs
++++ b/control/crates/layerfs-inspect/src/doctor/probe/home/disk.rs
+@@ -43,7 +43,14 @@
+ /// reaped), `lost` when it gave no measurement.
+ fn measure(path: &Path, wait: Duration) -> Result<(String, u64), Reason> {
+     let started = Instant::now();
+-    let child = Command::new("/bin/df")
++    // /bin/df is the usual location; a system whose /bin holds only `sh`
++    // (Guix) keeps df on the search path, and a bare name is looked up there
++    let program = if Path::new("/bin/df").exists() {
++        "/bin/df"
++    } else {
++        "df"
++    };
++    let child = Command::new(program)
+         .args(["-Pk"])
+         .arg(path)
+         .env("LC_ALL", "C")
