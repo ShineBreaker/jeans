@@ -3036,9 +3036,11 @@ distribution itself is downloaded on first launch.")
 ;;; （prettier-bin 同款）。node_modules 里混着 win32/darwin/arm64/musl
 ;;; 的同名预编译（node-pty、koffi、sharp、sherpa、libreoffice-kit 的
 ;;; frame-forwarding 等），patchelf-plan 只列 linux-x64 路径，其余
-;;; 文件留置不 patch，在 x86_64-linux 上不会被加载。sharp 的 libvips
-;;; 靠 $ORIGIN 相对 RPATH 找兄弟目录，基座 kept-rpath-entries 会保留
-;;; 这类相对段。libreoffice-kit-linux-x64-glibc（约 244M）是
+;;; 文件留置不 patch，在 x86_64-linux 上不会被加载。sharp 的 @img/ 子树
+;;; (sharp 的 .node 与自带 libvips-cpp.so) 也整体跳过 patchelf：$ORIGIN 相对
+;;; RPATH 自足，而 libvips-cpp.so 的 .init 紧贴 ELF 头，patchelf 移位后
+;;; DT_INIT 仍指旧址（0x25c），加载即段错误，dsh web 上传图片解码会崩溃
+;;; （cindy-cn-bin 同款实证）。libreoffice-kit-linux-x64-glibc（约 244M）是
 ;;; @deepseek-ai/libreoffice-kit 的文档转换后端，整装。rg
 ;;; （@vscode/ripgrep）是 static-pie、landlock-run 是静态 ELF，都不进
 ;;; patchelf-plan（静态文件 --set-rpath 必炸）。
@@ -3072,6 +3074,8 @@ distribution itself is downloaded on first launch.")
       #~'(("./" "lib/deepseek-harness/node_modules/")
           ("../package.json" "lib/deepseek-harness/package.json"))
       #:app-dir "lib/deepseek-harness"
+      #:patchelf-exclude
+      #~'("lib/deepseek-harness/node_modules/@img/")
       #:patchelf-plan
       #~(list
          (string-append "lib/deepseek-harness/node_modules/"
@@ -3079,10 +3083,6 @@ distribution itself is downloaded on first launch.")
          (string-append "lib/deepseek-harness/node_modules/"
                         "node-addon-require-builtin-linux-x64-gnu"
                         "/prebuilt")
-         (string-append "lib/deepseek-harness/node_modules/"
-                        "@img/sharp-linux-x64/lib")
-         (string-append "lib/deepseek-harness/node_modules/"
-                        "@img/sharp-libvips-linux-x64/lib")
          (string-append "lib/deepseek-harness/node_modules/"
                         "node-pty/prebuilds/linux-x64")
          (string-append "lib/deepseek-harness/node_modules/"
