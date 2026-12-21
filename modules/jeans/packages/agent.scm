@@ -1590,7 +1590,7 @@ the browser engine is downloaded on first launch.")
 (define-public paseo-bin
   (package
     (name "paseo-bin")
-    (version "0.22.1")
+    (version "0.22.2")
     (source
      (origin
        (method url-fetch)
@@ -1598,7 +1598,7 @@ the browser engine is downloaded on first launch.")
              "https://github.com/getpaseo/paseo/releases/download/"
              "v" version "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "1camb1lc6sp9np9iacrd7c6chyrd7rqcsrv2szckr2yfjcw9j10p"))))
+        (base32 "12qzj3v6086a3xlrs12h3gbvsfvaf895z2kwwd8w3c23p8nnwpms"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2272,7 +2272,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.77.0")
+    (version "0.82.1")
     (source
      (origin
        (method url-fetch)
@@ -2281,7 +2281,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "1fgg95lkigw0vjjpqvjaipyp80ma12gd7ga5yl480xvc8xmm6cz9"))))
+        (base32 "1zdf1jwgk2c54xpkbl856490yi3ivs42im9gbicfahk3savdz6qf"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2403,7 +2403,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.6894")
+    (version "0.1.7026")
     (source
      (origin
        (method url-fetch)
@@ -2411,7 +2411,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "03jkj7vaf48smzi83i93fwkga4l14x296in1piqnm938jqp5w65d"))))
+        (base32 "14cvgasc2d0s15bavc3hshg9mcshlpjfx6fkap2q6x9gkpbg7bh8"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3420,7 +3420,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.2.0-rc.32")
+    (version "0.2.0-rc.33")
     (source
      (origin
        (method url-fetch)
@@ -3428,7 +3428,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "1gbidfs6s8x9px75xm20896x4lfjpwpd83i14agyw7cn86353zs7"))))
+        (base32 "1wl0lx6nyzbl2n6qsl6vqgcxc0mvb7n8gxc36jl9ag7kdfcp9ffg"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3608,7 +3608,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.315")
+    (version "1.4.316")
     (source
      (origin
        (method url-fetch)
@@ -3616,7 +3616,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "1f43jkanrabd9qqfp2c3h10mryw6v51f0d80yian9621n8n4s9rj"))))
+        (base32 "1x3n6p3rxy4xwybyrpd6226plgyldmfrg2792k37lnspnjm0ycdk"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
@@ -4089,7 +4089,7 @@ which would write this store path into your shell profile.")
 (define-public hermes-agent-bin
   (package
     (name "hermes-agent-bin")
-    (version "1.0.7")
+    (version "1.0.8")
     (source
      (origin
        (method url-fetch)
@@ -4097,7 +4097,7 @@ which would write this store path into your shell profile.")
              "https://hermes-assets.nousresearch.com/releases/tag/rc.3-v1.0.0/"
              "HermesBundled-" version "-linux-x86_64.AppImage"))
        (sha256
-        (base32 "0a8z55zqs6bbmjqrn754ayjaz1ihs7l1iv2lb46jfivyrgvhrzqw"))))
+        (base32 "1w5pi413y7d7p07hc5d23hqp6w3z0f6kn86mb8q1dvzy30731z0q"))))
     (build-system electron-build-system)
     ;; 2.3 GiB 的 llama.cpp GPU 后端单独成 output：默认安装只拿 out
     ;; （vulkan 41 MiB + cpu 62 MiB，本机 Intel Arc 自动选 vulkan），

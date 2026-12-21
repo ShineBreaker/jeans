@@ -1,3 +1,100 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "date": "2026-12-21",
+      "package": "ai-usagebar-bin",
+      "old_version": "1.61.0",
+      "new_version": "1.62.0"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "gocut",
+      "old_version": "0.2.6",
+      "new_version": "0.2.7"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "flclash-bin",
+      "old_version": "0.9.7-pre.2",
+      "new_version": "0.9.7"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "nosd-blur",
+      "old_version": "1.8.1",
+      "new_version": "1.8.2"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "nosd-helpers",
+      "old_version": "1.8.1",
+      "new_version": "1.8.2"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "nosd-theme",
+      "old_version": "1.8.1",
+      "new_version": "1.8.2"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "nosdshell",
+      "old_version": "1.8.1",
+      "new_version": "1.8.2"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "autolith-bin",
+      "old_version": "0.77.6",
+      "new_version": "0.77.7"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "lem-next-bin",
+      "old_version": "20261220-0358",
+      "new_version": "20261221-0424"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "openidea-bin",
+      "old_version": "0.1.61",
+      "new_version": "0.1.62"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "paseo-bin",
+      "old_version": "0.22.1",
+      "new_version": "0.22.2"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "cua-driver-bin",
+      "old_version": "0.77.0",
+      "new_version": "0.82.1"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "magpie-bin",
+      "old_version": "0.1.6894",
+      "new_version": "0.1.7026"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "eta-desktop-bin",
+      "old_version": "0.2.0-rc.32",
+      "new_version": "0.2.0-rc.33"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "orca-ide-bin",
+      "old_version": "1.4.315",
+      "new_version": "1.4.316"
+    },
+    {
+      "date": "2026-12-21",
+      "package": "hermes-agent-bin",
+      "old_version": "1.0.7",
+      "new_version": "1.0.8"
+    }
+  ]
 }

@@ -140,7 +140,7 @@ and Xorg.")
 (define-public ai-usagebar-bin
   (package
     (name "ai-usagebar-bin")
-    (version "1.61.0")
+    (version "1.62.0")
     (source
      (origin
        (method url-fetch)
@@ -148,7 +148,7 @@ and Xorg.")
              "https://github.com/akitaonrails/ai-usagebar/releases/download/"
              "v" version "/ai-usagebar-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "05lmhva46f91sqfczpqdwm2rbyi05sy75pkqrs9ym0lnaqifykb3"))))
+        (base32 "16b09gl8mcjrhm5v2q82j9c79snnf64a6y5cfwxxjjcd5vr18ykg"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1738,7 +1738,7 @@ action.")
 (define-public gocut
   (package
     (name "gocut")
-    (version "0.2.6")
+    (version "0.2.7")
     (source
      (origin
        (method url-fetch)
@@ -1746,7 +1746,7 @@ action.")
              "https://github.com/egoist/gocut-support/releases/download/"
              "v" version "/gocut_" version "_amd64.deb"))
        (sha256
-        (base32 "09ypiq5gck9z2qn80mk2hic5mlz1avh5vr8bzwi58n1nk4whs2j0"))))
+        (base32 "16n6ihm48fl576whjh09nqcldgbgrzbdwpn0dj3i8ashy93y2kgb"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1978,7 +1978,7 @@ here as runtime inputs.")
 (define-public flclash-bin
   (package
     (name "flclash-bin")
-    (version "0.9.7-pre.2")
+    (version "0.9.7")
     (source
      (origin
        (method url-fetch)
@@ -1986,7 +1986,7 @@ here as runtime inputs.")
              "https://github.com/concord-net/FlClash/releases/download/v"
              version "/FlClash-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "0bmzdi2zjr1f74y7yyvy1vsmhsc2cq0xnsvdjqj8gzvp9n6pdmkc"))))
+        (base32 "16d983kjvijh6xp0zpivyy52wq4h48ph2xc6r59qckgxfw7g99p4"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2318,14 +2318,14 @@ because the upstream script only handles Debian and Fedora trust layouts.")
 (define-public nosd-blur
   (package
     (name "nosd-blur")
-    (version "1.8.1")
+    (version "1.8.2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "1jayq7pnr78r5xqzxc6dkvkcm21sglzaisc8zn44p08i2b6qzmhi"))))
+       (sha256 (base32 "1hlp3108v0z69qxchnhlkrf9bgsqap731gfxa08r16d7wnm6ir74"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
@@ -2349,14 +2349,14 @@ menu) can skip a live blur pass and just draw the cached image.")
 (define-public nosd-helpers
   (package
     (name "nosd-helpers")
-    (version "1.8.1")
+    (version "1.8.2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "1jayq7pnr78r5xqzxc6dkvkcm21sglzaisc8zn44p08i2b6qzmhi"))))
+       (sha256 (base32 "1hlp3108v0z69qxchnhlkrf9bgsqap731gfxa08r16d7wnm6ir74"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
@@ -2413,14 +2413,14 @@ xdg-desktop-portal Settings backend.")
 (define-public nosd-theme
   (package
     (name "nosd-theme")
-    (version "1.8.1")
+    (version "1.8.2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "1jayq7pnr78r5xqzxc6dkvkcm21sglzaisc8zn44p08i2b6qzmhi"))))
+       (sha256 (base32 "1hlp3108v0z69qxchnhlkrf9bgsqap731gfxa08r16d7wnm6ir74"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
@@ -2443,14 +2443,14 @@ template rendering.")
 (define-public nosdshell
   (package
     (name "nosdshell")
-    (version "1.8.1")
+    (version "1.8.2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "1jayq7pnr78r5xqzxc6dkvkcm21sglzaisc8zn44p08i2b6qzmhi"))))
+       (sha256 (base32 "1hlp3108v0z69qxchnhlkrf9bgsqap731gfxa08r16d7wnm6ir74"))))
     (build-system copy-build-system)
     (arguments
      (list
