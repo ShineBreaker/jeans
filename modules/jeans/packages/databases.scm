@@ -592,7 +592,7 @@ the official archive.")
 (define-public dbx-bin
   (package
     (name "dbx-bin")
-    (version "0.6.83")
+    (version "0.6.84")
     (source
      (origin
        (method url-fetch)
@@ -600,7 +600,7 @@ the official archive.")
              "https://github.com/t8y2/dbx/releases/download/"
              "v" version "/DBX_" version "_amd64.deb"))
        (sha256
-        (base32 "1v1b341jnxkvi400c0627yn0fdzlb8pb1aarf3aydq32nksfipcm"))))
+        (base32 "0xx8cd7dx3qxkc96s0l2sfm3yppfck4kbrc44qyls0z7pkiscmnd"))))
     (build-system binary-build-system)
     (arguments
      (list

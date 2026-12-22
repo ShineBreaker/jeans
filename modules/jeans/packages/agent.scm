@@ -177,7 +177,7 @@ release.")
 (define-public pi-bin
   (package
     (name "pi-bin")
-    (version "1.10.0")
+    (version "1.11.0")
     (source
      (origin
        (method url-fetch)
@@ -185,7 +185,7 @@ release.")
              "https://github.com/earendil-works/pi/releases/download/v"
              version "/pi-linux-x64.tar.gz"))
        (sha256
-        (base32 "10mxlql4n8x0fk8icl4ahpjzcbhbyn96a83ba9s4p5zri0ybcflx"))))
+        (base32 "1fmnpk9gfcgwnylhhirl3yzp49r6m5z24zjqc25s1v1k5agjyzil"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -424,7 +424,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.192")
+    (version "0.1.198")
     (source
      (origin
        (method url-fetch)
@@ -432,7 +432,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "16ljskjkbr6g4kbav13a5mb4q8d5rnivm5ivn4iwhnk1wk0rbxkq"))))
+        (base32 "19v6h6pbj0jyppnz0zk3hvlmz9qbyx5ncyp2vdk072hqzbwm5n3i"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -759,7 +759,7 @@ shell command execution and web fetching.  Configuration lives in
             ("FORCE_AUTOUPDATE_PLUGINS" . "1")))))
     (package
      (name "claude-code")
-     (version "2.1.353")
+     (version "2.1.355")
      (source
       (origin
         (method url-fetch)
@@ -767,7 +767,7 @@ shell command execution and web fetching.  Configuration lives in
               "https://github.com/anthropics/claude-code/releases/download/"
               "v" version "/claude-linux-x64.tar.gz"))
         (sha256
-         (base32 "1m6a84wawx054ggwl469yyxw2hjp9yjil37y7f96lhpjv8p4i72v"))))
+         (base32 "0jl30wnfhcvqias3ghc11jalc0ljzf29p8n71pm06w6lmrh2b998"))))
      (build-system binary-build-system)
      (arguments
       (list
@@ -1590,7 +1590,7 @@ the browser engine is downloaded on first launch.")
 (define-public paseo-bin
   (package
     (name "paseo-bin")
-    (version "0.22.2")
+    (version "0.22.3")
     (source
      (origin
        (method url-fetch)
@@ -1598,7 +1598,7 @@ the browser engine is downloaded on first launch.")
              "https://github.com/getpaseo/paseo/releases/download/"
              "v" version "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "12qzj3v6086a3xlrs12h3gbvsfvaf895z2kwwd8w3c23p8nnwpms"))))
+        (base32 "1p1k3q9ywhp8kwlf5jnfc3aq3929ilsyrd6nydlah7915kk05d91"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2272,7 +2272,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.82.1")
+    (version "0.84.0")
     (source
      (origin
        (method url-fetch)
@@ -2281,7 +2281,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "1zdf1jwgk2c54xpkbl856490yi3ivs42im9gbicfahk3savdz6qf"))))
+        (base32 "0xjkicbp2avkgzqrxv7mdlw3i634wvlyg3m0wmvs0h48lgd9dx5z"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2403,7 +2403,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.7026")
+    (version "0.1.7049")
     (source
      (origin
        (method url-fetch)
@@ -2411,7 +2411,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "14cvgasc2d0s15bavc3hshg9mcshlpjfx6fkap2q6x9gkpbg7bh8"))))
+        (base32 "0q1yabv8gy745jfcf3lbgv38y036hr2ny3771spm9rwznima2hnn"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2927,7 +2927,7 @@ required for the hosted features.")
 (define-public deepseek-harness-desktop-bin
   (package
     (name "deepseek-harness-desktop-bin")
-    (version "0.38.1")
+    (version "0.39.0")
     (source
      (origin
        (method url-fetch)
@@ -2939,7 +2939,7 @@ required for the hosted features.")
              ;; bordeaux / ci 兜底再 Disarchive，全部 404 后才报失败。
              version ".deb"))
        (sha256
-        (base32 "03mzf17lyy9c3id8ijhg2zz2ccxq3210fcb50cg008dfkqhndy40"))))
+        (base32 "11y39b8rv5gg2xfnvvf22fpnp0v7vp1i4gi331y943hvsn0jmjji"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -3163,14 +3163,14 @@ desktop shell.")
 (define-public dsh-glance
   (package
     (name "dsh-glance")
-    (version "1.1.0")
+    (version "1.2.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "dsh-glance-v" version "/dsh-glance-" version ".tar.gz"))
-       (sha256 (base32 "1g71ifns58rbvr60mm40733xa8fkja07kbhrkszfz40krbi0qpwq"))))
+       (sha256 (base32 "06xbyqbabcnv9x33wxhj9qw5hz98lmhr581nnr84q26dm02y7m8n"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -3420,7 +3420,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.2.0-rc.33")
+    (version "0.2.0-rc.35")
     (source
      (origin
        (method url-fetch)
@@ -3428,7 +3428,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "1wl0lx6nyzbl2n6qsl6vqgcxc0mvb7n8gxc36jl9ag7kdfcp9ffg"))))
+        (base32 "1pkfhjipzzd52xbqvvzqy7pk5s1l7qc4gx1rm2rfb3ql3b8b792s"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3608,7 +3608,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.316")
+    (version "1.4.318")
     (source
      (origin
        (method url-fetch)
@@ -3616,7 +3616,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "1x3n6p3rxy4xwybyrpd6226plgyldmfrg2792k37lnspnjm0ycdk"))))
+        (base32 "0aadfjfnilj0wjfmwi79kg0gaichxi85i8am08bbzqawdyr9if7l"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
@@ -3959,7 +3959,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
 (define-public antigravity-cli
   (package
     (name "antigravity-cli")
-    (version "1.6.1-5833254750781440")
+    (version "1.6.2-5702762789470208")
     (source
      (origin
        (method url-fetch)
@@ -3967,7 +3967,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
              "https://storage.googleapis.com/antigravity-public/"
              "antigravity-cli/" version "/linux-x64/cli_linux_x64.tar.gz"))
        (sha256
-        (base32 "0fwn5zfy8k7yfanl23spbnllfckdnl0a3zq95r95v3flvimpwgbp"))))
+        (base32 "0skkj2ql5w9jc1p6214zhfjcpq75pl5rlba1pwajh54abyrb49sx"))))
     (build-system binary-build-system)
     (arguments
      (list

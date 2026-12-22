@@ -95,6 +95,96 @@
       "package": "hermes-agent-bin",
       "old_version": "1.0.7",
       "new_version": "1.0.8"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "dbx-bin",
+      "old_version": "0.6.83",
+      "new_version": "0.6.84"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "iterm2-color-schemes",
+      "old_version": "20261214-150734-5783bad",
+      "new_version": "20261221-150527-81b7607"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "cc-switch-bin",
+      "old_version": "4.0.59",
+      "new_version": "4.0.60"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "pi-bin",
+      "old_version": "1.10.0",
+      "new_version": "1.11.0"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "cindy-cn-bin",
+      "old_version": "0.1.192",
+      "new_version": "0.1.198"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "claude-code",
+      "old_version": "2.1.353",
+      "new_version": "2.1.355"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "paseo-bin",
+      "old_version": "0.22.2",
+      "new_version": "0.22.3"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "cua-driver-bin",
+      "old_version": "0.82.1",
+      "new_version": "0.84.0"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "magpie-bin",
+      "old_version": "0.1.7026",
+      "new_version": "0.1.7049"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "deepseek-harness-desktop-bin",
+      "old_version": "0.38.1",
+      "new_version": "0.39.0"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "dsh-glance",
+      "old_version": "1.1.0",
+      "new_version": "1.2.0"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "eta-desktop-bin",
+      "old_version": "0.2.0-rc.33",
+      "new_version": "0.2.0-rc.35"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "orca-ide-bin",
+      "old_version": "1.4.316",
+      "new_version": "1.4.318"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "antigravity-cli",
+      "old_version": "1.6.1-5833254750781440",
+      "new_version": "1.6.2-5702762789470208"
+    },
+    {
+      "date": "2026-12-22",
+      "package": "hermes-agent-bin",
+      "old_version": "1.0.8",
+      "new_version": "1.0.8"
     }
   ]
 }

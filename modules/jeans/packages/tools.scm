@@ -417,7 +417,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.59")
+    (version "4.0.60")
     (source
      (origin
        (method url-fetch)
@@ -425,7 +425,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "0rwipqhbdq08vnbya47rcis7d3f3q03ql8pvdpjq08b1mwkjn6xr"))))
+        (base32 "00lzs703mqj60133nr8vr8l9yc2nsgcx6dhipshmpr87p1mgvznk"))))
     (build-system gnu-build-system)
     (arguments
      (list
