@@ -855,7 +855,7 @@ JSON, YAML, Markdown and GraphQL.")
 (define-public officecli-bin
   (package
     (name "officecli-bin")
-    (version "1.0.165")
+    (version "1.0.166")
     (source
      (origin
        (method url-fetch)
@@ -864,7 +864,7 @@ JSON, YAML, Markdown and GraphQL.")
              version
              "/officecli-linux-x64"))
        (sha256
-        (base32 "15lk9q97saz3qhfb553v8qmihw92f6m21xwh6yy8qf122f0zi1nd"))))
+        (base32 "04j7nhk5wqnnzjil2zrvx0prsip201gjhpihkbl0pcd35vra275v"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -904,7 +904,7 @@ prebuilt Linux binary.")
 (define-public biome-bin
   (package
     (name "biome-bin")
-    (version "2.6.11")
+    (version "2.6.12")
     (source
      (origin
        (method url-fetch)
@@ -912,7 +912,7 @@ prebuilt Linux binary.")
              "https://github.com/biomejs/biome/releases/download/"
              "@biomejs/biome@" version "/biome-linux-x64"))
        (sha256
-        (base32 "0wri1ndp357jjj5zkaf6ly5iwcph7019j119xyz5pnr54z03wk69"))))
+        (base32 "0074vsrdv0px8a086qzlx6lm0k4mdyflbqwh1bfy3camfr31r3yj"))))
     (build-system binary-build-system)
     (arguments
      (list

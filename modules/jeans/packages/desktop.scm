@@ -2318,14 +2318,14 @@ because the upstream script only handles Debian and Fedora trust layouts.")
 (define-public nosd-blur
   (package
     (name "nosd-blur")
-    (version "1.8.2")
+    (version "1.8.3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "1hlp3108v0z69qxchnhlkrf9bgsqap731gfxa08r16d7wnm6ir74"))))
+       (sha256 (base32 "0sp0xgcb6ivwmq8s2qgh8092clf9dzfvr9hlnlv7j1ny3f1alcd1"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
@@ -2349,14 +2349,14 @@ menu) can skip a live blur pass and just draw the cached image.")
 (define-public nosd-helpers
   (package
     (name "nosd-helpers")
-    (version "1.8.2")
+    (version "1.8.3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "1hlp3108v0z69qxchnhlkrf9bgsqap731gfxa08r16d7wnm6ir74"))))
+       (sha256 (base32 "0sp0xgcb6ivwmq8s2qgh8092clf9dzfvr9hlnlv7j1ny3f1alcd1"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
@@ -2413,14 +2413,14 @@ xdg-desktop-portal Settings backend.")
 (define-public nosd-theme
   (package
     (name "nosd-theme")
-    (version "1.8.2")
+    (version "1.8.3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "1hlp3108v0z69qxchnhlkrf9bgsqap731gfxa08r16d7wnm6ir74"))))
+       (sha256 (base32 "0sp0xgcb6ivwmq8s2qgh8092clf9dzfvr9hlnlv7j1ny3f1alcd1"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
@@ -2443,14 +2443,14 @@ template rendering.")
 (define-public nosdshell
   (package
     (name "nosdshell")
-    (version "1.8.2")
+    (version "1.8.3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "1hlp3108v0z69qxchnhlkrf9bgsqap731gfxa08r16d7wnm6ir74"))))
+       (sha256 (base32 "0sp0xgcb6ivwmq8s2qgh8092clf9dzfvr9hlnlv7j1ny3f1alcd1"))))
     (build-system copy-build-system)
     (arguments
      (list

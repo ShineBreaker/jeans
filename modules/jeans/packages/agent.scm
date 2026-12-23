@@ -424,7 +424,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.198")
+    (version "0.1.200")
     (source
      (origin
        (method url-fetch)
@@ -432,7 +432,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "19v6h6pbj0jyppnz0zk3hvlmz9qbyx5ncyp2vdk072hqzbwm5n3i"))))
+        (base32 "026nr4isfd8ga67z3wnjccs765jgx9lgyq99gv6zv308g5qsh856"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -571,7 +571,7 @@ control, and a companion system.")
 (define-public codex-bin
   (package
     (name "codex-bin")
-    (version "0.179.0")
+    (version "0.180.0")
     (source
      (origin
        (method url-fetch)
@@ -580,7 +580,7 @@ control, and a companion system.")
              version
              "/codex-package-x86_64-unknown-linux-musl.tar.gz"))
        (sha256
-        (base32 "1kxk3v7p6whkyfvfmzfivzb0xkvg1f7zp1k9qda6v6wra88xsns1"))))
+        (base32 "1chcnw8dqcxgpaknnpd2mncx925x1wsxgfv7wwc5lzdbjb1vrf1c"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -759,7 +759,7 @@ shell command execution and web fetching.  Configuration lives in
             ("FORCE_AUTOUPDATE_PLUGINS" . "1")))))
     (package
      (name "claude-code")
-     (version "2.1.355")
+     (version "2.1.357")
      (source
       (origin
         (method url-fetch)
@@ -767,7 +767,7 @@ shell command execution and web fetching.  Configuration lives in
               "https://github.com/anthropics/claude-code/releases/download/"
               "v" version "/claude-linux-x64.tar.gz"))
         (sha256
-         (base32 "0jl30wnfhcvqias3ghc11jalc0ljzf29p8n71pm06w6lmrh2b998"))))
+         (base32 "1h9wgjacg2n922sby6hbc3frzic5k6chm5gbr2dsp79ar5z98zil"))))
      (build-system binary-build-system)
      (arguments
       (list
@@ -1590,7 +1590,7 @@ the browser engine is downloaded on first launch.")
 (define-public paseo-bin
   (package
     (name "paseo-bin")
-    (version "0.22.3")
+    (version "0.22.4")
     (source
      (origin
        (method url-fetch)
@@ -1598,7 +1598,7 @@ the browser engine is downloaded on first launch.")
              "https://github.com/getpaseo/paseo/releases/download/"
              "v" version "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "1p1k3q9ywhp8kwlf5jnfc3aq3929ilsyrd6nydlah7915kk05d91"))))
+        (base32 "0xawiwhxfl7zhkqhn87g461cx2fkd7h5qanbydr6j0b17g7w7rd1"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -1786,7 +1786,7 @@ telemetry or forced log-ins.")
 (define-public thinkrail-bin
   (package
     (name "thinkrail-bin")
-    (version "0.5.0")
+    (version "0.6.0")
     (source
      (origin
        (method url-fetch)
@@ -1794,7 +1794,7 @@ telemetry or forced log-ins.")
              "https://github.com/JetBrains/thinkrail/releases/download/"
              "v" version "/stable-linux-x64-ThinkRail-" version ".tar.zst"))
        (sha256
-        (base32 "16zwi28c95bb95anaqgqy2l5x4p3ib609zvjryd5hbg0qcsr4a29"))))
+        (base32 "0wihrjhw3ljgmkdq3p7yh8i9cw072b1z844sv7c3kfimlz4spl4n"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -2224,7 +2224,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.166")
+    (version "5.1.184")
     (source
      (origin
        (method url-fetch)
@@ -2232,7 +2232,7 @@ release and needs the @code{nix-ld} system service to run.")
              "https://github.com/code-yeongyu/oh-my-openagent/releases/download/"
              "v" version "/omo-linux-x64"))
        (sha256
-        (base32 "0j77dz87g2jvc5cb50crgkxhcpy65fk4mph4a4dc2jipxylfgscj"))))
+        (base32 "1vdq7q5a2nxn2b6rrgwz9zk53r13pvfizr1zyxjjpnpfs7w9jcxs"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2272,7 +2272,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.84.0")
+    (version "0.84.1")
     (source
      (origin
        (method url-fetch)
@@ -2281,7 +2281,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "0xjkicbp2avkgzqrxv7mdlw3i634wvlyg3m0wmvs0h48lgd9dx5z"))))
+        (base32 "0fhani42v85hvv03ki5g7y4adjs3y02gcqfk2x93ngfbkri2wji6"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2403,7 +2403,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.7049")
+    (version "0.1.7173")
     (source
      (origin
        (method url-fetch)
@@ -2411,7 +2411,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "0q1yabv8gy745jfcf3lbgv38y036hr2ny3771spm9rwznima2hnn"))))
+        (base32 "0zxjskgvi8qzkd5ks2sr9sqlpmnqqcw3iqlcqhgbd7f3rqkrgdv0"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3420,7 +3420,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.2.0-rc.35")
+    (version "0.2.0-rc.36")
     (source
      (origin
        (method url-fetch)
@@ -3428,7 +3428,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "1pkfhjipzzd52xbqvvzqy7pk5s1l7qc4gx1rm2rfb3ql3b8b792s"))))
+        (base32 "1bvv065l9dgv4m9dpl3mw5m7rl9dd62prgxj92345j1266k4c0rj"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3608,7 +3608,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.318")
+    (version "1.4.320")
     (source
      (origin
        (method url-fetch)
@@ -3616,7 +3616,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "0aadfjfnilj0wjfmwi79kg0gaichxi85i8am08bbzqawdyr9if7l"))))
+        (base32 "0ri8m4x2s97i05ph7qdn6kb7rzv2x4njz0464qp09ygdn1vv5hiw"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
@@ -3808,7 +3808,7 @@ prebuilt x86_64 Linux release.")
       (name "antigravity")
       ;; 存储桶目录名 = semver + 每次构建都变的构建号；只留 semver 会在上游
       ;; 重切同名版本时永远等不到重新钉 hash。
-      (version "2.42.0-6194469217894400")
+      (version "2.43.0-5263520628080640")
       (source
        (origin
          (method url-fetch)
@@ -3816,7 +3816,7 @@ prebuilt x86_64 Linux release.")
                "https://storage.googleapis.com/antigravity-public/"
                "antigravity-hub/" version "/linux-x64/Antigravity.tar.gz"))
          (sha256
-          (base32 "1cl7i6zpr0nj0vn0alypimpqimk2bgr187nqvn20aqpmp9jn6rrx"))))
+          (base32 "1xmiyfbv397clg2ma3hfqmghppxzlsvh08hjglargsy17c1v7frk"))))
       (build-system electron-build-system)
       (arguments
        (list
@@ -3959,7 +3959,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
 (define-public antigravity-cli
   (package
     (name "antigravity-cli")
-    (version "1.6.2-5702762789470208")
+    (version "1.6.3-6436761342181376")
     (source
      (origin
        (method url-fetch)
@@ -3967,7 +3967,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
              "https://storage.googleapis.com/antigravity-public/"
              "antigravity-cli/" version "/linux-x64/cli_linux_x64.tar.gz"))
        (sha256
-        (base32 "0skkj2ql5w9jc1p6214zhfjcpq75pl5rlba1pwajh54abyrb49sx"))))
+        (base32 "0za14zbif6pxlkdppjva30jwb88gfmvbmb0x8k9d7l9h2imdx5hq"))))
     (build-system binary-build-system)
     (arguments
      (list

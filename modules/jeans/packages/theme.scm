@@ -312,14 +312,14 @@ feel, and wallpaper components.")
 (define-public nosd-gtk-theme
   (package
     (name "nosd-gtk-theme")
-    (version "0.4.1")
+    (version "0.4.2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosd-gtk-theme-v" version "/nosd-gtk-theme-" version ".tar.gz"))
-       (sha256 (base32 "08apb782plids9a2ki1a0wiv9xc1vr0z4rmk2h2ppmjmn33s5i42"))))
+       (sha256 (base32 "1ysarmy0rz3b8fcv4a7965vmrhy3bzrnv5q190ckzfbbp6cp3z2g"))))
     (build-system copy-build-system)
     (arguments
      (list
@@ -347,7 +347,7 @@ palette without editing any theme file.  Shape tokens follow
 (define-public nosd-kvantum-theme
   (package
     (name "nosd-kvantum-theme")
-    (version "0.5.1")
+    (version "0.5.2")
     (source
      (origin
        (method url-fetch)
@@ -355,7 +355,7 @@ palette without editing any theme file.  Shape tokens follow
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosd-kvantum-theme-v" version "/"
              "nosd-kvantum-theme-" version ".tar.gz"))
-       (sha256 (base32 "09zdxvcfk0hjwykkmr1bqgzyii31pwhyzp4ajsq17kf7w0jiynb9"))))
+       (sha256 (base32 "1rzwqsrw6jf4xpckyg1zik5rqwk4wcs09gnjy883q9swihg9yqdw"))))
     (build-system copy-build-system)
     (arguments
      (list

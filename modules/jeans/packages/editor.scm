@@ -65,7 +65,7 @@
 (define-public lem-next-bin
   (package
     (name "lem-next-bin")
-    (version "20261221-0424")
+    (version "20261223-0514")
     (source
      (origin
        (method url-fetch)
@@ -73,7 +73,7 @@
              "https://github.com/lem-project/lem/releases/download/"
              "nightly-latest/Lem-x86_64.AppImage"))
        (sha256
-        (base32 "194j6744cb1c3cy176ny4sfxy676cflpwf4pfm8lh3agi5m4xxhc"))))
+        (base32 "0cx66j23n995n75fjbggg8rb7z56al7ikhc9m9ws8j6dc2qdnby1"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -684,7 +684,7 @@ package provides the prebuilt binary release.")
 (define-public wu-bin
   (package
     (name "wu-bin")
-    (version "1.8.0")
+    (version "1.8.1")
     (source
      (origin
        (method url-fetch)
@@ -692,7 +692,7 @@ package provides the prebuilt binary release.")
              "https://github.com/dstrml/wu/releases/download/v"
              version "/wu-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "0if9gvq8jh24kg328dqlivww2548f7bhi79c6v8vf3zfwm5hpkcd"))))
+        (base32 "1agdqvvc36hdh2k35ax2v6mfw95hyyn3m5mxkdg96w63i4kqrirz"))))
     (build-system binary-build-system)
     (arguments
      (list
