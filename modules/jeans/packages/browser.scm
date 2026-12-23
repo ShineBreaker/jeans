@@ -515,27 +515,25 @@ We care about your experience, not your data.")
 (define-public ardia-bin
   (package
     (name "ardia-bin")
-    (version "0.2.51")
+    (version "0.2.52")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ardia-browser/ardia/releases/download/v"
-             version "/Ardia-" version "-linux-x64.deb"))
+             version "/Ardia-" version "-linux-x64.tar.xz"))
        (sha256
-        (base32 "0ssa3v1gbjs8h0b00snkmil2v14hd8j6j80rzh6dafwxh383xnnk"))))
+        (base32 "0524kdm394iln6wir06d31jbxw5yijw8y6lafmybj3rcvwv75kg0"))))
     (build-system binary-build-system)
     (arguments
      (list
-      #:unpack-method 'deb-xz
+      #:unpack-method 'tar
       #:install-plan
-      #~'(("usr/lib/ardia/" "lib/ardia/")
-          ("usr/bin/ardia" "bin/ardia")
-          ("usr/share/applications/ardia.desktop"
-           "share/applications/ardia.desktop")
-          ("usr/share/icons/hicolor/256x256/apps/ardia.png"
-           "share/icons/hicolor/256x256/apps/ardia.png")
-          ("usr/share/doc/ardia/" "share/doc/ardia-bin/"))
+      #~'(("lib/ardia/" "lib/ardia/")
+          ("bin/ardia" "bin/ardia")
+          ("share/applications/" "share/applications/")
+          ("share/icons/hicolor/256x256/apps/ardia.png"
+           "share/icons/hicolor/256x256/apps/ardia.png"))
       #:patchelf-plan
       #~'(("lib/ardia"))
       #:patchelf-exclude
@@ -551,6 +549,7 @@ We care about your experience, not your data.")
                  (when (file-exists? file)
                    (delete-file file)))
                (list (string-append #$output "/lib/ardia/ardia-update")
+                     (string-append #$output "/lib/ardia/ardia-update-verify")
                      (string-append #$output "/lib/ardia/linux-update.pem"))))))))
     (inputs
      `(("alsa-lib" ,alsa-lib)

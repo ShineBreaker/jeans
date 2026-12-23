@@ -40,6 +40,7 @@ install-bin symlink（没有该 symlink 时退回 `#:program`）指向的解包�
 """
 
 import hashlib
+import gzip
 import io
 import json
 import lzma
@@ -182,7 +183,16 @@ def detect_format(path: str) -> str:
     if head[:8] == b"!<arch>\n":
         return "deb"
     if head[:2] == b"\x1f\x8b":
-        return "tar.gz"
+        # 同一个 gzip magic 既可能是 tar.gz，也可能是裸 gzip 制品（例如上游把
+        # 单个 ELF 压成 java-analyzer-linux-x86_64.gz；制品缓存路径没有后缀，
+        # 不能靠扩展名区分）。先按 tar 探测，失败才归为裸 gzip；后者的完整性
+        # 与 ELF 计数交给 extract_gzip + validate_artifact。
+        try:
+            with tarfile.open(path, "r:gz") as tf:
+                tf.next()
+            return "tar.gz"
+        except (tarfile.TarError, OSError, EOFError):
+            return "gzip"
     if head[:6] == b"\xfd7zXZ\x00":
         return "tar.xz"
     if head[:4] == b"\x28\xb5\x2f\xfd":
@@ -253,16 +263,51 @@ def extract_tar(path: str, dest: Path, fmt: str) -> None:
         _extract_tar_members(tf, dest)
 
 
+def _safe_data_filter(member: tarfile.TarInfo, dest: Path):
+    """data_filter 的包装：绝对路径链接不落地（验证不依赖它），其余安全规则照旧。
+
+    上游 .deb 里可能出现 `./usr/bin/foo -> /opt/...` 的绝对链接（crommacode
+    实证）。tarfile 的 data 过滤器会抛 AbsoluteLinkError；验证只为数 ELF /
+    检查入口，跳过该链接即可，不应把整个更新判死。真正解包到 store 时由
+    包定义的 install-plan 决定哪些路径需要排除。
+    """
+    try:
+        return tarfile.data_filter(member, dest)
+    except tarfile.AbsoluteLinkError:
+        return None
+
+
 def _extract_tar_members(tf: tarfile.TarFile, dest: Path) -> None:
     total = 0
     for member in tf.getmembers():
         total += member.size
         _check_extract_budget(total)
-    # filter="data" 防路径穿越（Python 3.12+ 默认 data）
+    # filter="data" 防路径穿越（Python 3.12+ 默认 data）；绝对链接安全跳过
     try:
-        tf.extractall(dest, filter="data")
+        tf.extractall(dest, filter=_safe_data_filter)
     except TypeError:
         tf.extractall(dest)
+
+
+def extract_gzip(path: str, dest: Path) -> None:
+    """裸 gzip（非 tar）解压为 dest 下单个文件；用于校验 ELF/入口。"""
+    name = Path(path).name
+    if name.endswith(".gz"):
+        name = name[:-3] or "payload"
+    else:
+        name = "payload"
+    target = dest / name
+    total = 0
+    with gzip.open(path, "rb") as source, open(target, "wb") as sink:
+        while True:
+            chunk = source.read(1 << 20)
+            if not chunk:
+                break
+            total += len(chunk)
+            _check_extract_budget(total)
+            sink.write(chunk)
+    if total == 0:
+        raise ExtractError("gzip 解压后为空")
 
 
 # ── .deb（ar 归档）纯 Python 解析 ─────────────────────────────────────────
@@ -533,6 +578,8 @@ def validate_artifact(
             extract_zip(artifact_path, tmpdir)
         elif fmt.startswith("tar"):
             extract_tar(artifact_path, tmpdir, fmt)
+        elif fmt == "gzip":
+            extract_gzip(artifact_path, tmpdir)
         elif fmt == "deb":
             extract_deb(artifact_path, tmpdir)
         else:

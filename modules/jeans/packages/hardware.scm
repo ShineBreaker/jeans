@@ -792,7 +792,7 @@ clients by signing their requests.")
     (properties `((release-tag-prefix . "^v")))
     (license license:gpl3+)))
 
-;;; tpm2-tss 3.0.3 的 ESYS 加密后端（esys_crypto_ossl.c）用旧 API
+;;; tpm2-tss 的 ESYS 加密后端（esys_crypto_ossl.c）用旧 API
 ;;; EVP_PKEY_new_mac_key 建 HMAC 密钥。openssl 3.5.9 上该 API 恒
 ;;; 返回 NULL（error:04000065 unknown nid），ESYS 的会话 HMAC
 ;;; 本地计算随即失败（Esys_CreatePrimary 报 0x70001），
@@ -807,21 +807,21 @@ clients by signing their requests.")
 ;;; --with-crypto 只支持 ossl/mbed，mbed 还要关 FAPI，故不换后端。
 ;;; 本通道提供的 tpm2-tools 与 tpm2-abrmd 都改链这份修好的
 ;;; tpm2-tss；clevis 的 wrapper PATH 指到本通道的 tpm2-tools。
-(define tpm2-tss/openssl3-source
-  ;; 与主仓 tpm2-tss 相同版本，只是构建期的一行替换
-  (origin
-    (method url-fetch)
-    (uri (string-append "https://github.com/tpm2-software/tpm2-tss"
-                        "/releases/download/3.0.3/tpm2-tss-3.0.3.tar.gz"))
-    (sha256
-     (base32 "05xynpwq851fp8f5fy7ac0blvz8mr5m5cbqj3gslgbwv63kjnfbq"))))
-
 (define-public tpm2-tss/openssl3
   (package
     (inherit tpm2-tss)
     (name "tpm2-tss-openssl3")
-    (version "3.0.3")
-    (source tpm2-tss/openssl3-source)
+    (version "4.2.3")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://github.com/tpm2-software/tpm2-tss"
+                           "/releases/download/" version "/tpm2-tss-" version ".tar.gz"))
+       (sha256
+        (base32 "1rfsr1kq7zg909yj6s29pmimdbdzx087pk1y2323f76c7k53yf4c"))))
+    (inputs
+     (modify-inputs (package-inputs tpm2-tss)
+       (append (list util-linux "lib"))))
     (arguments
      (substitute-keyword-arguments (package-arguments tpm2-tss)
        ((#:phases phases '%standard-phases)
@@ -839,7 +839,14 @@ clients by signing their requests.")
   (package
     (inherit tpm2-tools)
     (name "tpm2-tools-openssl3")
-    (version "5.7")
+    (version "5.8")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://github.com/tpm2-software/tpm2-tools"
+                           "/releases/download/" version "/tpm2-tools-" version ".tar.gz"))
+       (sha256
+        (base32 "0wzg9gwfv4pxl5b42pvp92phyr1dchi0nbbwbkhv8578ra2k3dqw"))))
     ;; 主仓 tpm2-tools 的 inputs 是空的（inputs 字段里没有条目），
     ;; tpm2-tss 只在 native-inputs 里；链接探测时用的就是那一份。
     ;; label 必须与包名一致，故先删旧 label，再以新 label 追加，

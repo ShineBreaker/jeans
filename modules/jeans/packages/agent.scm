@@ -2815,7 +2815,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.0.57")
+    (version "1.0.60")
     (source
      (origin
        (method url-fetch)
@@ -2823,7 +2823,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "02l4xrr7ki1px0jhxvsrq98sdg0a5sspkblh8h33gvjlg1h23vh5"))))
+        (base32 "17gylzkafz0yh3pkgmd24la7j39nv3ipnxkjizs7nb6hyp271x2b"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2927,7 +2927,7 @@ required for the hosted features.")
 (define-public deepseek-harness-desktop-bin
   (package
     (name "deepseek-harness-desktop-bin")
-    (version "0.39.0")
+    (version "0.39.2")
     (source
      (origin
        (method url-fetch)
@@ -2939,7 +2939,7 @@ required for the hosted features.")
              ;; bordeaux / ci 兜底再 Disarchive，全部 404 后才报失败。
              version ".deb"))
        (sha256
-        (base32 "11y39b8rv5gg2xfnvvf22fpnp0v7vp1i4gi331y943hvsn0jmjji"))))
+        (base32 "0kdi4pshppbwgf0h6r2f91ji4jlrmfqawck8qgxw59qa95309vhh"))))
     (build-system electron-build-system)
     (arguments
      (list

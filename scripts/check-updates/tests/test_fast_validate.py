@@ -4,6 +4,7 @@
 """fast_validate 回归测试：用构造的 zip/tar/deb 夹具验证格式探测、
 解包与 ELF 计数判定。不发网络请求、不用 guix。"""
 
+import gzip
 import io
 import os
 import sys
@@ -102,6 +103,37 @@ def check_detect() -> None:
         unknown = os.path.join(tmp, "blob")
         Path(unknown).write_bytes(b"\x00" * 32)
         assert detect_format(unknown) == "unknown"
+
+
+def make_tar_with_absolute_link(path: str, entries: dict[str, bytes]) -> None:
+    """构造带绝对链接的 tar.gz（crommacode deb 的结构）。"""
+    with tarfile.open(path, "w:gz") as tf:
+        for name, data in entries.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+        link = tarfile.TarInfo("usr/bin/link")
+        link.type = tarfile.SYMTYPE
+        link.linkname = "/opt/app/tool"
+        tf.addfile(link)
+
+
+def check_gzip_and_absolute_link() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        # raw gzip ELF（制品缓存路径无扩展名，不能靠后缀探测）
+        raw = os.path.join(tmp, "cafebabe")
+        Path(raw).write_bytes(gzip.compress(FAKE_ELF))
+        assert detect_format(raw) == "gzip", detect_format(raw)
+        result = validate_artifact(raw, "tool-bin", expect_binary=True)
+        assert result["verdict"] == "pass", result
+        assert result["elf_count"] >= 1, result
+
+        # tar.gz 里的绝对软链应被跳过，不能把更新判死
+        tar_path = os.path.join(tmp, "abs.tar.gz")
+        make_tar_with_absolute_link(tar_path, {"usr/bin/tool": FAKE_ELF})
+        assert detect_format(tar_path) == "tar.gz", detect_format(tar_path)
+        result = validate_artifact(tar_path, "tool-bin", expect_binary=True)
+        assert result["verdict"] == "pass", result
 
 
 def check_zip_validation() -> None:
@@ -348,6 +380,7 @@ def check_pending_changes() -> None:
 def main() -> int:
     checks = [
         ("detect", check_detect),
+        ("gzip + absolute links", check_gzip_and_absolute_link),
         ("zip", check_zip_validation),
         ("tar", check_tar_validation),
         ("deb", check_deb_validation),
