@@ -4089,22 +4089,16 @@ which would write this store path into your shell profile.")
 (define-public hermes-agent-bin
   (package
     (name "hermes-agent-bin")
-    (version "1.0.8")
+    (version "1.1.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
-             "https://hermes-assets.nousresearch.com/releases/tag/rc.3-v1.0.0/"
+             "https://hermes-assets.nousresearch.com/releases/tag/rc.2-v1.1.0/"
              "HermesBundled-" version "-linux-x86_64.AppImage"))
        (sha256
-        (base32 "1w5pi413y7d7p07hc5d23hqp6w3z0f6kn86mb8q1dvzy30731z0q"))))
+        (base32 "095vj1xj6grxiy2mxs99i4pj9ab3hkx0r7ms0jdfyy575k17hpyq"))))
     (build-system electron-build-system)
-    ;; 2.3 GiB 的 llama.cpp GPU 后端单独成 output：默认安装只拿 out
-    ;; （vulkan 41 MiB + cpu 62 MiB，本机 Intel Arc 自动选 vulkan），
-    ;; CUDA/HIP 由用户按需 `guix install hermes-agent-bin:cuda` 取。
-    ;; out 不引用这两个 output（文件是移动而非软链），装 out 不会把它们
-    ;; 拖进闭包。
-    (outputs '("out" "cuda" "hip"))
     (arguments
      (list
       #:program "hermes-desktop"
@@ -4118,7 +4112,7 @@ which would write this store path into your shell profile.")
           ("extracted/com.nousresearch.hermes-bundled.desktop"
            "share/applications/"))
       ;; 整个 AppDir 递归过一遍：主程序、libffmpeg/libvulkan 等随包 .so、
-      ;; agent-payload 里的 node/python/ffmpeg/llama.cpp 与 venv 扩展模块。
+      ;; agent-payload 里的 node/python/ffmpeg 与 venv 扩展模块。
       #:patchelf-plan #~'(("lib/hermes-agent"))
       ;; 上游链接树的 $ORIGIN 依赖由 preserve 保留（python 的 $ORIGIN/../lib、
       ;; cua-driver 与 wheel 自带库都按它定位）。
@@ -4178,34 +4172,6 @@ which would write this store path into your shell profile.")
                   (invoke "unsquashfs" "-o" (number->string offset)
                           "-d" "extracted" "-no-progress" appimage)
                   (delete-file appimage)))))
-          ;; llama.cpp GPU 后端拆到独立 output。放在 patchelf 之后：这些
-          ;; .so 与其他 payload ELF 一样需要 interpreter/RPATH，先 patch
-          ;; 再移出，out 里不留任何指向 cuda/hip 的引用。目录布局保持
-          ;; resources/agent-payload/tools/<name>；用户把它软链进
-          ;; ~/.hermes/tools/（PM 的可写 store）即可被应用发现，或直接用
-          ;; 应用内 PM 下载安装。
-          (add-after 'patchelf 'split-gpu-backends
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let ((tools (string-append
-                            (assoc-ref outputs "out")
-                            "/lib/hermes-agent/resources/agent-payload/tools")))
-                (for-each
-                 (lambda (prefix output)
-                   (let ((matches (scandir tools
-                                           (lambda (name)
-                                             (string-prefix? prefix name)))))
-                     (unless (pair? matches)
-                       (error "hermes: 找不到 GPU 后端目录" prefix))
-                     (for-each
-                      (lambda (name)
-                        (let ((dst (string-append (assoc-ref outputs output)
-                                                  "/resources/agent-payload/tools/"
-                                                  name)))
-                          (mkdir-p (dirname dst))
-                          (rename-file (string-append tools "/" name) dst)))
-                      matches)))
-                 '("llamacpp-cuda-" "llamacpp-hip-")
-                 '("cuda" "hip")))))
           ;; stamp 改成 external（理由见包前注释），并清掉 bundle 里被
           ;; esbuild 内联成常量的同一份声明。
           (add-after 'install 'externalise-update-ownership
