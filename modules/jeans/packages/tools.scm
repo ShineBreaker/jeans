@@ -1883,3 +1883,51 @@ designs.  This package installs the upstream prebuilt bundle and runs it on the
 JetBrains Runtime, which uses the native Wayland toolkit in Wayland sessions
 instead of XWayland.")
     (license license:gpl3)))
+
+;;; 自更新按上游 Packaging mise 文档用 lib/.disable-self-update 标记文件关闭
+;;; （bin/mise 上两级即安装前缀）；上游 settings.toml 无自有遥测开关，
+;;; otel.enabled 默认 false、use_versions_host_track 已标注 no effect。
+(define-public mise-bin
+  (package
+    (name "mise-bin")
+    (version "2026.12.15")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/jdx/mise/releases/download/v"
+             version "/mise-v" version "-linux-x64.tar.xz"))
+       (sha256
+        (base32 "1brarrrjmr7qnr2c63gk597jdr4msxxw3w2jr84r9v21vb01wfcn"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'gnu-unpack
+      #:install-plan
+      #~'(("bin/mise" "bin/mise")
+          ("man/man1/mise.1" "share/man/man1/mise.1")
+          ("share/fish/vendor_conf.d/mise-activate.fish"
+           "share/fish/vendor_conf.d/mise-activate.fish"))
+      #:patchelf-plan
+      #~'(("bin/mise"))
+      #:modules '((jeans build binary)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'disable-self-update
+            (lambda _
+              (mkdir-p (string-append #$output "/lib"))
+              (call-with-output-file
+                  (string-append #$output "/lib/.disable-self-update")
+                (lambda (port) (display "" port))))))))
+    (inputs `(("gcc:lib" ,gcc "lib")))
+    (supported-systems '("x86_64-linux"))
+    (properties `((upstream-name . "mise")
+                  (release-tag-prefix . "^v")))
+    (home-page "https://mise.jdx.dev")
+    (synopsis "Front-end dev tools version manager")
+    (description "mise is a front-end dev tools version manager, task runner
+and environment switcher that replaces asdf.  It manages tool versions per
+project, exposes shims and shell activation, and runs project tasks.  This
+package installs the upstream prebuilt Linux binary.")
+    (license license:expat)))

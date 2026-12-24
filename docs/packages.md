@@ -289,11 +289,12 @@
 
 ### (jeans packages terminals)
 
-| Package                       | Description                                     |
-| ----------------------------- | ----------------------------------------------- |
-| `font-nerd-font-symbols-only` | Nerd Fonts symbols-only icon font               |
-| `ghostty-bin`                 | Fast, native, feature-rich terminal emulator    |
-| `iterm2-color-schemes`        | Color schemes for many TUI and GUI applications |
+| Package                       | Description                                                     |
+| ----------------------------- | --------------------------------------------------------------- |
+| `font-nerd-font-symbols-only` | Nerd Fonts symbols-only icon font                               |
+| `ghostty-bin`                 | Fast, native, feature-rich terminal emulator                    |
+| `iterm2-color-schemes`        | Color schemes for many TUI and GUI applications                 |
+| `nex-bin`                     | Cross-platform terminal emulator with sessions, tabs and splits |
 
 ### (jeans packages theme)
 
@@ -326,6 +327,7 @@
 | `gh`                       | GitHub command-line tool                                         |
 | `git-credential-keepassxc` | Use KeePassXC as a command-line credential store                 |
 | `logisim-evolution-bin`    | Digital logic design tool and simulator                          |
+| `mise-bin`                 | Front-end dev tools version manager                              |
 | `officecli-bin`            | Command-line tool for creating and editing Office documents      |
 | `peazip-bin`               | Cross-platform archive manager                                   |
 | `pnpm-bin`                 | Fast, disk space efficient package manager for Node.js           |
