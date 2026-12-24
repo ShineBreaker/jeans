@@ -255,6 +255,13 @@ def parse_package_definitions(content: str, _file_path: Path) -> list[dict[str, 
             end_pos = len(content)
 
         package_content = content[start_pos:end_pos]
+        # hidden-package 版本变体（如 Go 依赖钉版变体）：不可 install，也不能被
+        # guix build <包名> 解析；自动更新器不处理，由消费者与维护者手工同步。
+        is_hidden = any(
+            re.match(r"\(hidden-package\b", line.lstrip())
+            for line in package_content.splitlines()
+            if not line.lstrip().startswith(";")
+        )
 
         # 提取版本号
         version_match = re.search(r'\(version\s+"([^"]+)"', package_content)
@@ -382,6 +389,7 @@ def parse_package_definitions(content: str, _file_path: Path) -> list[dict[str, 
                 "shared_source_var": shared_source_var,
                 "shared_commit_value": shared_commit_value,
                 "content": package_content,
+                "hidden": is_hidden,
                 "start_pos": start_pos,
                 "end_pos": end_pos,
             }

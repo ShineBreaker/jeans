@@ -129,6 +129,13 @@ def scan_package(ctx: ScanContext, scm_file: Path, package: Dict[str, Any]) -> T
     if package_name in ctx.skip_packages and ctx.only_set:
         print(f"     ⚠️  在跳过列表中，但 --only 显式点名，继续检查")
 
+    # hidden-package 版本变体（Go 钉版变体等）：guix build 按包名解析不到，
+    # 且版本跟随消费者 go.mod；全量轮扫描 .scm 时会看到它们，这里直接跳过。
+    if package.get("hidden"):
+        print("     ⏭️  hidden-package 版本变体，已跳过")
+        finish("skipped")
+        return package_report, None
+
     # --- 特殊源包：版本信号不在 GitHub 上，走专属处理器 ---
     if package_name in SPECIAL_UPDATERS:
         print(f"     🔧 使用特殊源处理器: {package_name}")
