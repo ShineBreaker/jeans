@@ -417,7 +417,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.60")
+    (version "4.0.61")
     (source
      (origin
        (method url-fetch)
@@ -425,7 +425,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "00lzs703mqj60133nr8vr8l9yc2nsgcx6dhipshmpr87p1mgvznk"))))
+        (base32 "0y29224d2gk5qcv0r5c5p57s6n6nmj9zg658acnhd10crgaa0kyz"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1187,7 +1187,7 @@ a PIN.  This package provides the prebuilt AppImage release.")
 (define-public easytier-bin
   (package
     (name "easytier-bin")
-    (version "2.6.4")
+    (version "2.7.2")
     (source
      (origin
        (method url-fetch)
@@ -1195,7 +1195,7 @@ a PIN.  This package provides the prebuilt AppImage release.")
              "https://github.com/EasyTier/EasyTier/releases/download/v"
              version "/easytier-linux-x86_64-v" version ".zip"))
        (sha256
-        (base32 "1mnz15y3bd3v8knmz89gs3jpgpbc8bhifzg4dyk8yrdsxpm5kdk1"))))
+        (base32 "17rjn4216mnk8ii31jcpwplj0zdvg3sjdg4w07sq7z0mx9794y2p"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1247,7 +1247,7 @@ root (or CAP_NET_ADMIN); to run a network at boot, use
 (define-public easytier-gui-bin
   (package
     (name "easytier-gui-bin")
-    (version "2.6.4")
+    (version "2.7.2")
     (source
      (origin
        (method url-fetch)
@@ -1255,7 +1255,7 @@ root (or CAP_NET_ADMIN); to run a network at boot, use
              "https://github.com/EasyTier/EasyTier/releases/download/v"
              version "/easytier-gui_" version "_amd64.deb"))
        (sha256
-        (base32 "1rfy68vb87nxzy7d414kai5mkil7yaxidig9rkhx9nqa89l6m48d"))))
+        (base32 "0iwqvd2zzdwrj1rc4k0igaxfiaj2phfvlq7nn01hlbxcscrhy86g"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1521,7 +1521,7 @@ with git and your code.")
 (define-public zellij-bin
   (package
     (name "zellij-bin")
-    (version "0.46.1")
+    (version "0.46.2")
     (source
      (origin
        (method url-fetch)
@@ -1529,7 +1529,7 @@ with git and your code.")
              "https://github.com/zellij-org/zellij/releases/download/v"
              version "/zellij-x86_64-unknown-linux-musl.tar.gz"))
        (sha256
-        (base32 "193zn6hyr729bqqqgq78m8dgfzrzq8an9bnia4xhadn2aw9j2cqn"))))
+        (base32 "0f78q2pz5s7r6rj7qayyah4y5qcnz94hwixwnq2xsi5vik0mifgj"))))
     (build-system binary-build-system)
     (arguments
      (list

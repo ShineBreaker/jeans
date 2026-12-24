@@ -329,6 +329,138 @@
       "package": "biome-bin",
       "old_version": "2.6.11",
       "new_version": "2.6.12"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "msime-bin",
+      "old_version": "0.19.0",
+      "new_version": "0.20.0"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "autolith-bin",
+      "old_version": "0.78.1",
+      "new_version": "0.79.0"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "zen-browser-bin",
+      "old_version": "1.27.1b",
+      "new_version": "1.28b"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "osu-lazer-bin",
+      "old_version": "2026.1215.0-lazer",
+      "new_version": "2026.1223.1-lazer"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "java-analyzer-bin",
+      "old_version": "0.3.33",
+      "new_version": "0.3.34"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "cc-switch-bin",
+      "old_version": "4.0.60",
+      "new_version": "4.0.61"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "easytier-bin",
+      "old_version": "2.6.4",
+      "new_version": "2.7.2"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "easytier-gui-bin",
+      "old_version": "2.6.4",
+      "new_version": "2.7.2"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "zellij-bin",
+      "old_version": "0.46.1",
+      "new_version": "0.46.2"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "cindy-cn-bin",
+      "old_version": "0.1.200",
+      "new_version": "0.1.202"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "claude-code",
+      "old_version": "2.1.357",
+      "new_version": "2.1.358"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "thinkrail-bin",
+      "old_version": "0.6.0",
+      "new_version": "0.6.1"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "cua-driver-bin",
+      "old_version": "0.84.1",
+      "new_version": "0.85.0"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "magpie-bin",
+      "old_version": "0.1.7173",
+      "new_version": "0.1.7392"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "qoder-cn",
+      "old_version": "0.6.11",
+      "new_version": "0.6.12"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "crommacode",
+      "old_version": "1.0.60",
+      "new_version": "1.1.2"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "deepseek-harness-bin",
+      "old_version": "0.3.0-rc.4",
+      "new_version": "0.4.0-alpha.1"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "eta-desktop-bin",
+      "old_version": "0.2.0-rc.36",
+      "new_version": "0.2.0-rc.37"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "orca-ide-bin",
+      "old_version": "1.4.320",
+      "new_version": "1.4.321"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "antigravity",
+      "old_version": "2.43.0-5263520628080640",
+      "new_version": "2.43.1-4643048328658944"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "antigravity-cli",
+      "old_version": "1.6.3-6436761342181376",
+      "new_version": "1.6.4-4620199824064512"
+    },
+    {
+      "date": "2026-12-24",
+      "package": "hermes-agent-bin",
+      "old_version": "1.0.8",
+      "new_version": "1.1.0"
     }
   ]
 }
