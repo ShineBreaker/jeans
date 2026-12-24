@@ -640,7 +640,7 @@ same Guix profile is enough for Waywallen to discover the plugin.")
 (define-public msime-bin
   (package
     (name "msime-bin")
-    (version "0.19.0")
+    (version "0.20.0")
     (source
      (origin
        (method url-fetch)
@@ -649,7 +649,7 @@ same Guix profile is enough for Waywallen to discover the plugin.")
              "linux-v" version "/msime-linux-" version
              "-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "1fqx25fwy96hl0x6wbazz6pdccrilgl5kbnziksqp2fajxg9ygjw"))))
+        (base32 "1yw96nm3nv0g9hd7y9zypjarc13khswgsk0ygv6r485i0sczl6rw"))))
     (build-system binary-build-system)
     (arguments
      (list

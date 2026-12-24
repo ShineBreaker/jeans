@@ -424,7 +424,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.200")
+    (version "0.1.202")
     (source
      (origin
        (method url-fetch)
@@ -432,7 +432,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "026nr4isfd8ga67z3wnjccs765jgx9lgyq99gv6zv308g5qsh856"))))
+        (base32 "0h96vp73zjg6bcalja0vin4yp470qgysa4gmd36h366kmgkc290d"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -759,7 +759,7 @@ shell command execution and web fetching.  Configuration lives in
             ("FORCE_AUTOUPDATE_PLUGINS" . "1")))))
     (package
      (name "claude-code")
-     (version "2.1.357")
+     (version "2.1.358")
      (source
       (origin
         (method url-fetch)
@@ -767,7 +767,7 @@ shell command execution and web fetching.  Configuration lives in
               "https://github.com/anthropics/claude-code/releases/download/"
               "v" version "/claude-linux-x64.tar.gz"))
         (sha256
-         (base32 "1h9wgjacg2n922sby6hbc3frzic5k6chm5gbr2dsp79ar5z98zil"))))
+         (base32 "0xm4b7fxv79shp84dv4hlzyvg392x035n7h1fjclxhh54na07w6b"))))
      (build-system binary-build-system)
      (arguments
       (list
@@ -1786,7 +1786,7 @@ telemetry or forced log-ins.")
 (define-public thinkrail-bin
   (package
     (name "thinkrail-bin")
-    (version "0.6.0")
+    (version "0.6.1")
     (source
      (origin
        (method url-fetch)
@@ -1794,7 +1794,7 @@ telemetry or forced log-ins.")
              "https://github.com/JetBrains/thinkrail/releases/download/"
              "v" version "/stable-linux-x64-ThinkRail-" version ".tar.zst"))
        (sha256
-        (base32 "0wihrjhw3ljgmkdq3p7yh8i9cw072b1z844sv7c3kfimlz4spl4n"))))
+        (base32 "1gjxqhgmdkifw1k9lrfzhv2k8isw0jg1i342mcsn64p1zd68r8pf"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -2272,7 +2272,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.84.1")
+    (version "0.85.0")
     (source
      (origin
        (method url-fetch)
@@ -2281,7 +2281,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "0fhani42v85hvv03ki5g7y4adjs3y02gcqfk2x93ngfbkri2wji6"))))
+        (base32 "1b714raixlxzwmwv2vpb43hwqlpsiav3ci8s8zlqcn9zn9v7klkz"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2403,7 +2403,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.7173")
+    (version "0.1.7392")
     (source
      (origin
        (method url-fetch)
@@ -2411,7 +2411,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "0zxjskgvi8qzkd5ks2sr9sqlpmnqqcw3iqlcqhgbd7f3rqkrgdv0"))))
+        (base32 "13w14rxjf2hnmssbjx9vpsr3xslv8nhlb9a7cvzqw4kza1l1jz7v"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2683,7 +2683,7 @@ Tencent account.")
 (define-public qoder-cn
   (package
     (name "qoder-cn")
-    (version "0.6.11")
+    (version "0.6.12")
     (source
      (origin
        (method url-fetch)
@@ -2691,7 +2691,7 @@ Tencent account.")
              "https://static.qoder.com.cn/qoder-app/releases/"
              version "/Qoder-CN-linux-amd64.deb"))
        (sha256
-        (base32 "1acs964lz4pfjjh4cc7y0s90gndfaarpi063sf6r7ra1lvvl2l6k"))))
+        (base32 "13v6l5nhnkik0h8819sgcnl594j7kcafz0sbz4nmzbx3zhlwxm69"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2815,7 +2815,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.0.60")
+    (version "1.1.2")
     (source
      (origin
        (method url-fetch)
@@ -2823,7 +2823,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "17gylzkafz0yh3pkgmd24la7j39nv3ipnxkjizs7nb6hyp271x2b"))))
+        (base32 "03vwm07wy7vd71frcwcbvv4ckqhjpff2n1kbshy39jhk2b9srgzg"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3054,16 +3054,16 @@ distribution itself is downloaded on first launch.")
 (define-public deepseek-harness-bin
   (package
     (name "deepseek-harness-bin")
-    (version "0.3.0-rc.4")
+    (version "0.4.0-alpha.1")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/dsh-tauri/deepseek-harness-pkg/releases/"
-             "download/dsh-" version "-50163377213/"
+             "download/dsh-" version "-51505007664/"
              "deepseek-harness-pkg-linux.zip"))
        (sha256
-        (base32 "0fvwdxhxg0kgc5zlk77308ri626rplmb1q5qmphgk6i18krhh4vn"))))
+        (base32 "0f7c6lsmynaw91iawdy40bfq9d5dpy9n3nsyacjsmwvi5n6fhhgf"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3420,7 +3420,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.2.0-rc.36")
+    (version "0.2.0-rc.37")
     (source
      (origin
        (method url-fetch)
@@ -3428,7 +3428,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "1bvv065l9dgv4m9dpl3mw5m7rl9dd62prgxj92345j1266k4c0rj"))))
+        (base32 "1f5zd23010i64s0gq2hsw8y6faidw4k79mz5mcijcjdpqnhj3p8c"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3608,7 +3608,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.320")
+    (version "1.4.321")
     (source
      (origin
        (method url-fetch)
@@ -3616,7 +3616,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "0ri8m4x2s97i05ph7qdn6kb7rzv2x4njz0464qp09ygdn1vv5hiw"))))
+        (base32 "0s6l5m2y40kvbkfbc5y4gd89k5g3ih6swcy60md8snl2px6ik4xm"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
@@ -3808,7 +3808,7 @@ prebuilt x86_64 Linux release.")
       (name "antigravity")
       ;; 存储桶目录名 = semver + 每次构建都变的构建号；只留 semver 会在上游
       ;; 重切同名版本时永远等不到重新钉 hash。
-      (version "2.43.0-5263520628080640")
+      (version "2.43.1-4643048328658944")
       (source
        (origin
          (method url-fetch)
@@ -3816,7 +3816,7 @@ prebuilt x86_64 Linux release.")
                "https://storage.googleapis.com/antigravity-public/"
                "antigravity-hub/" version "/linux-x64/Antigravity.tar.gz"))
          (sha256
-          (base32 "1xmiyfbv397clg2ma3hfqmghppxzlsvh08hjglargsy17c1v7frk"))))
+          (base32 "0jp4riqijkz5gkl0d1l0gpbwqgc7kfkhnl5pngv0vig8bfy5kv9a"))))
       (build-system electron-build-system)
       (arguments
        (list
@@ -3959,7 +3959,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
 (define-public antigravity-cli
   (package
     (name "antigravity-cli")
-    (version "1.6.3-6436761342181376")
+    (version "1.6.4-4620199824064512")
     (source
      (origin
        (method url-fetch)
@@ -3967,7 +3967,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
              "https://storage.googleapis.com/antigravity-public/"
              "antigravity-cli/" version "/linux-x64/cli_linux_x64.tar.gz"))
        (sha256
-        (base32 "0za14zbif6pxlkdppjva30jwb88gfmvbmb0x8k9d7l9h2imdx5hq"))))
+        (base32 "1w3z876kcdhhb84ap6zf6f9az97qmv13242a8yzm16nqzf84q0v7"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -4089,7 +4089,7 @@ which would write this store path into your shell profile.")
 (define-public hermes-agent-bin
   (package
     (name "hermes-agent-bin")
-    (version "1.0.8")
+    (version "1.1.0")
     (source
      (origin
        (method url-fetch)
@@ -4097,7 +4097,7 @@ which would write this store path into your shell profile.")
              "https://hermes-assets.nousresearch.com/releases/tag/rc.3-v1.0.0/"
              "HermesBundled-" version "-linux-x86_64.AppImage"))
        (sha256
-        (base32 "1w5pi413y7d7p07hc5d23hqp6w3z0f6kn86mb8q1dvzy30731z0q"))))
+        (base32 "095vj1xj6grxiy2mxs99i4pj9ab3hkx0r7ms0jdfyy575k17hpyq"))))
     (build-system electron-build-system)
     ;; 2.3 GiB 的 llama.cpp GPU 后端单独成 output：默认安装只拿 out
     ;; （vulkan 41 MiB + cpu 62 MiB，本机 Intel Arc 自动选 vulkan），

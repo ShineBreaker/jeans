@@ -640,8 +640,8 @@ fonts, IR jars, and other assets at runtime.  The game requires OpenGL
 ;; osu!lazer 本体。release tag 无 v 前缀，资产名 osu.AppImage。
 (define-public osu-lazer-bin
   (osu-lazer-appimage-package
-   "osu-lazer-bin" "2026.1215.0-lazer"
-   "13d7wvwmj7zkg3slkzkiix94a2d5a6b0rpczgkz9g45ng3jbqy13"
+   "osu-lazer-bin" "2026.1223.1-lazer"
+   "0gcrx21hzpkmv64hqvic64cbhywjzj3kp1l09kvh1kpf69sqafdq"
    #:repo "https://github.com/ppy/osu"
    #:tag-prefix ""
    #:asset "osu.AppImage"
