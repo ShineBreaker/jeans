@@ -515,7 +515,7 @@ We care about your experience, not your data.")
 (define-public ardia-bin
   (package
     (name "ardia-bin")
-    (version "0.2.52")
+    (version "0.2.53")
     (source
      (origin
        (method url-fetch)
@@ -523,7 +523,7 @@ We care about your experience, not your data.")
              "https://github.com/ardia-browser/ardia/releases/download/v"
              version "/Ardia-" version "-linux-x64.tar.xz"))
        (sha256
-        (base32 "0524kdm394iln6wir06d31jbxw5yijw8y6lafmybj3rcvwv75kg0"))))
+        (base32 "1ngbnbpz329s2ijh17sxbmq8caypfq60fwlzxi87nyrhs9nkipnp"))))
     (build-system binary-build-system)
     (arguments
      (list

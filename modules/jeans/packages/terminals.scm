@@ -243,7 +243,7 @@ for Linux; upstream itself publishes no Linux binaries.")
 (define-public nex-bin
   (package
     (name "nex-bin")
-    (version "0.3.1")
+    (version "0.4.0")
     (source
      (origin
        (method url-fetch)
@@ -251,7 +251,7 @@ for Linux; upstream itself publishes no Linux binaries.")
              "https://github.com/huacnlee/nex/releases/download/v"
              version "/nex-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "15gibyjb4il0acmf6w18di90fm7zpnii9y3pdwnhvk6h0lwzh10s"))))
+        (base32 "072gi6cy8ac5zy3apnzi07v0gvbg7c9h67504ib01rfwqi9rdn7p"))))
     (build-system binary-build-system)
     (arguments
      (list

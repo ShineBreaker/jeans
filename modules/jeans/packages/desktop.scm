@@ -140,7 +140,7 @@ and Xorg.")
 (define-public ai-usagebar-bin
   (package
     (name "ai-usagebar-bin")
-    (version "1.62.0")
+    (version "1.63.0")
     (source
      (origin
        (method url-fetch)
@@ -148,7 +148,7 @@ and Xorg.")
              "https://github.com/akitaonrails/ai-usagebar/releases/download/"
              "v" version "/ai-usagebar-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "16b09gl8mcjrhm5v2q82j9c79snnf64a6y5cfwxxjjcd5vr18ykg"))))
+        (base32 "1zhg51fn0g4yhxysnf6c3njjzyskj79cwivgkpar2mldfrzms66p"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -782,7 +782,7 @@ package provides the prebuilt upstream Linux release.")
 (define-public flea-bin
   (package
     (name "flea-bin")
-    (version "0.5.2")
+    (version "0.6.1")
     (source
      (origin
        (method url-fetch)
@@ -790,7 +790,7 @@ package provides the prebuilt upstream Linux release.")
              "https://github.com/thisisgm/flea/releases/download/v" version
              "/flea-v" version "-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "1cx8yvzxx8rif8h5pkgz984mv85hcgc1vfx5kadl6xirzn85rrzs"))))
+        (base32 "1avsxcqiilmh3shzfi2nlvl9cpsknb4jrqn3k2lmmsly3hgggy2i"))))
     (build-system binary-build-system)
     (arguments
      (let ((python-version
