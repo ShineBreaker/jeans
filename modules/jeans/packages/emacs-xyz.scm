@@ -898,7 +898,7 @@ x86_64 release.")
 ;;; neomacs-bin; see the comment block above it.  GStreamer plugins are not
 ;;; wired into the package: like the release artifacts, video playback uses
 ;;; whatever the profile's GST_PLUGIN_SYSTEM_PATH provides.
-(define %neomacs-next-base-version "0.0.21")
+(define %neomacs-next-base-version "0.0.22")
 
 ;; The Guix autoloads glue neomacs-bin ships (see its comment block), as one
 ;; directory input: cargo-build-system probes every non-directory input with
@@ -913,37 +913,36 @@ x86_64 release.")
 ;; The seven forked repositories Cargo.toml patches crates onto, each at the
 ;; revision the source pins.  Labels are (git-file-name ...) values, which is
 ;; what `patch-rust-forks' looks up in INPUTS.  Upstream moved these forks
-;; from the eval-exec to the neomacs-deps organization (2026-12-08); commits
-;; are content-addressed, so only the URL and the winit revision changed.
+;; from the eval-exec to the neomacs-deps organization (2026-12-08).
 (define %neomacs-next-winit-fork
   (origin
     (method git-fetch)
     (uri (git-reference
           (url "https://github.com/neomacs-deps/winit")
-          (commit "5a3420e71a9efda74e46b40cfd98e884b6c21a83")))
-    (file-name (git-file-name "winit" "0.31.0-beta.3"))
+          (commit "a0985aeda26d95824a25a4d41e75affd88cf253d")))
+    (file-name (git-file-name "winit" "0.31.0-beta.5"))
     (sha256
-     (base32 "0l849ivxfxy5ma8zyy56gpsk55sx22hf5zycw9f1w24r4rshz6vp"))))
+     (base32 "084qv7vma2jrbcxji2f71gcxa58wnslmbmv35zvlr4v33046hldc"))))
 
 (define %neomacs-next-wgpu-fork
   (origin
     (method git-fetch)
     (uri (git-reference
           (url "https://github.com/neomacs-deps/wgpu")
-          (commit "d8bf664393b1b964959d5afe94c6c1c4092e243d")))
+          (commit "c77c2cc6480cb8f2b7f83174ad7404a3e5ba6073")))
     (file-name (git-file-name "wgpu" "30.0.1"))
     (sha256
-     (base32 "0gm8hx8c3fmx93j239p1z769mnk4bpsdzs8xmyzmrdxahrf5nllz"))))
+     (base32 "0z82j5d2r4ax5lf1hw58h81m3w93ms7q9pl0h40279zfv7mycn2g"))))
 
 (define %neomacs-next-cosmic-text-fork
   (origin
     (method git-fetch)
     (uri (git-reference
           (url "https://github.com/neomacs-deps/cosmic-text")
-          (commit "5951ae9b0a4c794e594c56f596ba04e5f57416a1")))
+          (commit "4d03b839bfbaf87c1a8426059b17208826c88b7f")))
     (file-name (git-file-name "cosmic-text" "0.18.2"))
     (sha256
-     (base32 "15zsmn1z419c55l4x7325mnpa57vhzjf4zps7kdlyrvvca62bbm3"))))
+     (base32 "0zdh7gsr9b8ca652phcqd44rz7jkzga4gkwlzgc9qijq3md45r7c"))))
 
 (define %neomacs-next-freetype-sys-fork
   (origin
@@ -983,10 +982,10 @@ x86_64 release.")
     (method git-fetch)
     (uri (git-reference
           (url "https://github.com/neomacs-deps/arboard")
-          (commit "ec7cdd607fa24ee7b16a705faf7ad6d7300051f4")))
-    (file-name (git-file-name "arboard" "3.6.1"))
+          (commit "488ee7bb9d546f1e4d20eff8b3509115a742acaa")))
+    (file-name (git-file-name "arboard" "3.7.0"))
     (sha256
-     (base32 "1xyf1fnn4dqqkyj009ghb751y045q17xplqybg7p678qa42k1lzb"))))
+     (base32 "14jv00mhkmyrakhak0dzs47lrr8qi9msm3nhhn37f1rnvg3a4plj"))))
 
 ;; The inputs whose /lib directories the built editor links, or dlopen's at
 ;; runtime; `add-runtime-runpath' puts exactly these on RUNPATH.  Keep in step
@@ -997,8 +996,8 @@ x86_64 release.")
     "libxi" "libxcursor" "vulkan-loader" "gcc:lib"))
 
 (define-public neomacs-next
-  (let ((commit "a112f33bd9bced6b7e0da270265e66f37bfe5239")
-        (revision "3"))
+  (let ((commit "3ac3376bcf515815813b693ef743e36d1e2d011d")
+        (revision "0"))
     (package
       (name "neomacs-next")
       (version (git-version %neomacs-next-base-version revision commit))
@@ -1010,7 +1009,7 @@ x86_64 release.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1a647cmgxx97xbr4jv0a7jzhhc9dk72wk42bqgvybirgv26aiscs"))))
+          (base32 "0yx5fsknkawg10gn767mhcng96z1c8xn6fwkqnb07c92x9l25jhv"))))
       (build-system cargo-build-system)
       (arguments
        (list
@@ -1041,7 +1040,7 @@ x86_64 release.")
                                      " rev = \"[0-9a-f]+\" \\}"))
                      (string-append crate " = { path = \"" path "\" }"))))
                 (rewrite "winit" "winit"
-                         (string-append (fork "winit-0.31.0-beta.3-checkout")
+                         (string-append (fork "winit-0.31.0-beta.5-checkout")
                                         "/winit"))
                 (rewrite "sctk-adwaita" "sctk-adwaita"
                          (fork "sctk-adwaita-0.12.0-checkout"))
@@ -1059,7 +1058,7 @@ x86_64 release.")
                          (string-append (fork "zune-image-0.5.3-checkout")
                                         "/crates/zune-core"))
                 (rewrite "arboard" "arboard"
-                         (fork "arboard-3.6.1-checkout"))))
+                         (fork "arboard-3.7.0-checkout"))))
             (add-after 'configure 'merge-cargo-config
               (lambda _
                 ;; Cargo reads .cargo/config.toml in preference to the
@@ -1242,13 +1241,13 @@ x86_64 release.")
        ;; <gcc-lib>/bin/gcc, which does not exist.  The vendored crates are
        ;; labelled the way the (list ...) form labels them, by their
        ;; <crate>-<version>.tar.gz file name.
-       `(("winit-0.31.0-beta.3-checkout" ,%neomacs-next-winit-fork)
+       `(("winit-0.31.0-beta.5-checkout" ,%neomacs-next-winit-fork)
          ("wgpu-30.0.1-checkout" ,%neomacs-next-wgpu-fork)
          ("cosmic-text-0.18.2-checkout" ,%neomacs-next-cosmic-text-fork)
          ("freetype-sys-0.23.0-checkout" ,%neomacs-next-freetype-sys-fork)
          ("sctk-adwaita-0.12.0-checkout" ,%neomacs-next-sctk-adwaita-fork)
          ("zune-image-0.5.3-checkout" ,%neomacs-next-zune-image-fork)
-         ("arboard-3.6.1-checkout" ,%neomacs-next-arboard-fork)
+         ("arboard-3.7.0-checkout" ,%neomacs-next-arboard-fork)
          ;; Runtime dependencies.  gst-plugins-base and gstreamer are hard
          ;; NEEDED entries once the video capability is on; glib, dbus and
          ;; fontconfig likewise; freetype and ncurses (ncursesw) are linked
