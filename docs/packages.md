@@ -11,6 +11,7 @@
 
 | Package                        | Description                                                           |
 | ------------------------------ | --------------------------------------------------------------------- |
+| `alma-bin`                     | AI agent harness and GUI client for herdr                             |
 | `antigravity`                  | Google's agent-first desktop workspace                                |
 | `antigravity-cli`              | Terminal front end for Google Antigravity's coding agents             |
 | `cindy-browser-native`         | Native messaging host for the Cindy Chrome extension                  |

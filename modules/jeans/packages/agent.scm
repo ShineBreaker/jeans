@@ -1344,6 +1344,227 @@ release.")
     (license license:asl2.0)
     (supported-systems '("x86_64-linux"))))
 
+;;; Alma：AI agent harness 与 herdr 的 GUI 客户端（Go + mygo 原生窗口）。
+;;;
+;;; 源码 MIT，公开在 yetone/alma；GitHub Release 资产不在源码仓，而由
+;;; yetone/alma-releases 发布（v<版本>，同仓另有 Android 的 android-v* tag，
+;;; tag 不以数字或 v 开头，github updater 的 release->version 会跳过）。
+;;; 本包分发上游预编译的 Linux amd64 .deb，按命名规则加 -bin。
+;;;
+;;; 布局：deb 的 opt/alma/ 是完整应用树——alma 主程序（mygo，91 MB）与同目录的
+;;; alma-server/（Go 后端 63 MB、自带 Node runtime 122 MB、node_modules 209 MB、
+;;; resources 214 MB）。主程序按自身 exe 目录找资源与 sidecar（mygo
+;;; PathResources / sidecar BundleDir），故整树装进 lib/alma/；bin/alma 是手写
+;;; 启动脚本（exec 原二进制，不做 wrap-program 改名）。
+;;;
+;;; 依赖加载：主程序 NEEDED 只有 libc/libdl/libpthread，GTK 3、WebKit2GTK 4.1、
+;;; libappindicator、gtk-layer-shell、libsecret、alsa/pulse、GStreamer、X11 等
+;;; 全是 purego 按裸 soname dlopen（deb 的 Depends 只写 libgtk-3-0 与
+;;; libwebkit2gtk-4.1-0）。所以全部以 inputs 传入，由基座 patchelf 把各
+;;; inputs/lib 写进 RPATH，launcher 再把裸 soname 目录前置进 LD_LIBRARY_PATH。
+;;; 版本门槛：二进制内报 WebKitGTK 需 ≥ 2.42；Guix 现为 2.50.3。
+;;; 自带 Node runtime 与 native .node（whisper、onnxruntime、sharp、
+;;; better-sqlite3、node-pty 等）需要 libstdc++/libgcc_s（gcc:lib）和 glibc。
+;;;
+;;; patchelf 加 #:preserve-rpath? #t：sharp 的 sharp-linux-x64.node 与
+;;; libvips-cpp.so.8.17.3、onnxruntime 的 .so 用 $ORIGIN 相对 RUNPATH 从
+;;; node_modules/@img/... 互相找，丢了会断。
+;;;
+;;; GStreamer：WebKitGTK 的媒体播放走 GStreamer 插件，wrapper 以 prefix 语义
+;;; 把 gstreamer + base/good/bad/ugly/libav 的 /lib/gstreamer-1.0 拼进
+;;; GST_PLUGIN_SYSTEM_PATH（Debian 侧由 webkit2gtk-4.1-0 的依赖拉起同一组）。
+;;;
+;;; 自更新：nupdate.Load 读 exe 目录的 app-update.yml，但 Enabled() 的
+;;; DisabledReason 会在 exe 目录试建临时目录（nupdate/config.go）——store 只读
+;;; 目录判否，与 deb 装进 /opt 时「由包管理器更新」同路径，无需伪造开关；
+;;; 基座注入的通用 auto-update 变量对 nupdate 无消费者。
+;;;
+;;; 遥测：PostHog key 编译进二进制（-ldflags -X gb1PHKey，strings 可见 phc_…），
+;;; general.analyticsEnabled 缺省按开处理（gb1_analytics.go gb1OnSettings 的
+;;; on 默认 #t）。上游没有关闭开关；gb1_posthog.go 的 gb1PHConfig 允许用非空
+;;; ALMA_POSTHOG_KEY 覆盖编译期 key，随后 strings.TrimSpace 归空 → gb1NewPH
+;;; 返回 nil、全部 capture 变 no-op 且不发请求。launcher 设成单个空格关闭；
+;;; 基座默认注入的通用遥测关闭变量照常保留。
+;;;
+;;; 许可证：Alma 本体 MIT；发行包内第三方资产见 THIRD_PARTY_NOTICES.md（Strudel
+;;; AGPL-3.0+、Twemoji CC-BY-4.0、elkjs EPL-2.0、PDF.js/pprof Apache-2.0、
+;;; mammoth/entities/sourcemap BSD-2-Clause），故并列。
+(define-public alma-bin
+  (package
+    (name "alma-bin")
+    (version "0.4.3030")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/yetone/alma-releases/releases/download/v"
+             version "/alma-" version "-linux-amd64.deb"))
+       (sha256
+        (base32 "0lx0y0jslaambdacnyng3iss9pizsqf8vdnndw5wdrksaljjxr3h"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      ;; data.tar.gz 是 gzip，'deb 走 ar x + tar xzf。
+      #:unpack-method 'deb
+      ;; 资源根是上游名 lib/alma：主程序 exe 同目录找 alma-server/ 与 resources。
+      #:app-dir "alma"
+      #:install-plan
+      #~'(("opt/alma/" "lib/alma/")
+          ("usr/share/applications/" "share/applications/")
+          ("usr/share/icons/" "share/icons/"))
+      ;; sharp/libvips 与 onnxruntime 的 $ORIGIN 相对 RUNPATH 不能丢。
+      #:preserve-rpath? #t
+      #:desktop-files
+      #~'(("share/applications/alma.desktop" "bin/alma" "alma"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-launcher
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((out #$output)
+                     (bundle (string-append out "/lib/alma"))
+                     (wrapper (string-append out "/bin/alma"))
+                     (input (lambda (label)
+                              (string-append (assoc-ref inputs label) "/")))
+                     (sh (string-append (assoc-ref inputs "bash-minimal")
+                                        "/bin/sh"))
+                     (gtk (assoc-ref inputs "gtk+"))
+                     (webkitgtk (assoc-ref inputs "webkitgtk-for-gtk3"))
+                     (gdk-pixbuf (assoc-ref inputs "gdk-pixbuf"))
+                     (mime (assoc-ref inputs "shared-mime-info"))
+                     (hicolor (assoc-ref inputs "hicolor-icon-theme"))
+                     (gsettings (assoc-ref inputs
+                                          "gsettings-desktop-schemas")))
+                (mkdir-p (dirname wrapper))
+                (with-output-to-file wrapper
+                  (lambda ()
+                    (display (string-append "#!" sh "\n"))
+                    (display
+                     (string-append
+                      "export FONTCONFIG_FILE=\"${FONTCONFIG_FILE:-"
+                      (input "fontconfig-minimal")
+                      "etc/fonts/fonts.conf}\"\n"))
+                    ;; 保留会话原有 XDG_DATA_DIRS（桌面主题、字体等）；
+                    ;; shared-mime-info 决定 gdk-pixbuf 对 PNG/JPEG 的格式
+                    ;; 识别（缺了连 GTK 的 image-missing.png 都打不开、启动即
+                    ;; SIGABRT），hicolor 给桌面图标主题兜底。
+                    (display
+                     (string-append
+                      "export XDG_DATA_DIRS=\"" out "/share:"
+                      gtk "/share:" webkitgtk "/share:"
+                      mime "/share:" hicolor "/share:"
+                      gsettings "/share"
+                      "${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}\"\n"))
+                    (display
+                     (string-append
+                      "export GSETTINGS_SCHEMA_DIR=\""
+                      gsettings "/share/glib-2.0/schemas"
+                      "${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}\"\n"))
+                    (display
+                     (string-append
+                      "export GI_TYPELIB_PATH=\""
+                      (input "glib") "lib/girepository-1.0:"
+                      (input "gtk+") "lib/girepository-1.0:"
+                      (input "webkitgtk-for-gtk3") "lib/girepository-1.0:"
+                      (input "gdk-pixbuf") "lib/girepository-1.0:"
+                      (input "at-spi2-core") "lib/girepository-1.0"
+                      "${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}\"\n"))
+                    (display
+                     (string-append
+                      "export GIO_EXTRA_MODULES=\""
+                      (input "glib-networking") "lib/gio/modules"
+                      "${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}\"\n"))
+                    (display
+                     (string-append
+                      "export WEBKIT_EXEC_PATH=\""
+                      webkitgtk "/libexec/webkit2gtk-4.1"
+                      "${WEBKIT_EXEC_PATH:+:$WEBKIT_EXEC_PATH}\"\n"))
+                    (display
+                     (string-append
+                      "export GST_PLUGIN_SYSTEM_PATH=\""
+                      (input "gstreamer") "lib/gstreamer-1.0:"
+                      (input "gst-plugins-base") "lib/gstreamer-1.0:"
+                      (input "gst-plugins-good") "lib/gstreamer-1.0:"
+                      (input "gst-plugins-bad") "lib/gstreamer-1.0:"
+                      (input "gst-plugins-ugly") "lib/gstreamer-1.0:"
+                      (input "gst-libav") "lib/gstreamer-1.0"
+                      "${GST_PLUGIN_SYSTEM_PATH:+:$GST_PLUGIN_SYSTEM_PATH}\"\n"))
+                    ;; dlopen 的裸 soname（gtk/webkit/gtk-layer-shell/secret…）
+                    ;; 只认 LD_LIBRARY_PATH 与调用方 RUNPATH；bundle 目录在最前。
+                    (display
+                     (string-append
+                      "export LD_LIBRARY_PATH=\"" bundle ":"
+                      (string-join
+                       (map (lambda (label)
+                              (string-append (input label) "lib"))
+                            '("glib" "gtk+" "webkitgtk-for-gtk3"
+                              "at-spi2-core" "cairo" "pango" "harfbuzz"
+                              "gdk-pixbuf" "glib-networking" "libsoup"
+                              "gstreamer" "gst-plugins-base"
+                              "gst-plugins-good" "gst-plugins-bad"
+                              "gst-plugins-ugly" "gst-libav"
+                              "alsa-lib" "pulseaudio" "libx11"
+                              "libxext" "libxfixes" "libxscrnsaver"
+                              "libsecret" "libappindicator"
+                              "gtk-layer-shell" "fontconfig-minimal"
+                              "gcc:lib"))
+                       ":")
+                      "${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\"\n"))
+                    (display
+                     (string-append
+                      "export SSL_CERT_DIR=\"${SSL_CERT_DIR:-"
+                      (input "nss-certs") "etc/ssl/certs}\"\n"))
+                    ;; 关闭编译进二进制的 PostHog key（见上）。
+                    (display "export ALMA_POSTHOG_KEY=\" \"\n")
+                    (display (string-append "exec " bundle "/alma \"$@\"\n"))))
+                (chmod wrapper #o755)))))))
+    (inputs
+     `(("alsa-lib" ,alsa-lib)
+       ("at-spi2-core" ,at-spi2-core)
+       ("bash-minimal" ,bash-minimal)
+       ("cairo" ,cairo)
+       ("fontconfig-minimal" ,fontconfig)
+       ("gcc:lib" ,gcc "lib")
+       ("gdk-pixbuf" ,gdk-pixbuf)
+       ("glib" ,glib)
+       ("glib-networking" ,glib-networking)
+       ("glibc" ,glibc)
+       ("gsettings-desktop-schemas" ,gsettings-desktop-schemas)
+       ("gst-libav" ,gst-libav)
+       ("gst-plugins-bad" ,gst-plugins-bad)
+       ("gst-plugins-base" ,gst-plugins-base)
+       ("gst-plugins-good" ,gst-plugins-good)
+       ("gst-plugins-ugly" ,gst-plugins-ugly)
+       ("gstreamer" ,gstreamer)
+       ("gtk+" ,gtk+)
+       ("gtk-layer-shell" ,gtk-layer-shell)
+       ("harfbuzz" ,harfbuzz)
+       ("hicolor-icon-theme" ,hicolor-icon-theme)
+       ("libappindicator" ,libappindicator)
+       ("libsecret" ,libsecret)
+       ("libsoup" ,libsoup)
+       ("libx11" ,libx11)
+       ("libxext" ,libxext)
+       ("libxfixes" ,libxfixes)
+       ("libxscrnsaver" ,libxscrnsaver)
+       ("nss-certs" ,nss-certs)
+       ("pango" ,pango)
+       ("pulseaudio" ,pulseaudio)
+       ("shared-mime-info" ,shared-mime-info)
+       ("webkitgtk-for-gtk3" ,webkitgtk-for-gtk3)))
+    (home-page "https://alma.now")
+    (synopsis "AI agent harness and GUI client for herdr")
+    (description
+     "Alma is an AI agent harness and the graphical client for herdr.  It
+shows Claude Code, Codex and pi agents as chats, surfaces the ones that need
+attention and provides its own agent with model providers, skills, MCP, a
+built-in browser and local memory.  This package provides the prebuilt
+upstream Linux x86_64 release with its bundled @code{alma-server} backend
+and Node runtime.")
+    (properties `((upstream-name . "alma")))
+    (license (list license:expat license:agpl3+ license:cc-by4.0
+                   license:epl2.0 license:asl2.0 license:bsd-2))
+    (supported-systems '("x86_64-linux"))))
+
 ;;; MiniMax Code: open-source AI coding agent for the terminal
 ;;; (MiniMax-AI/minimax-code, MIT).
 ;;;
