@@ -939,14 +939,14 @@
       "scope": "source"
     },
     {
-      "build_system": "python",
-      "name": "python-jieba",
+      "build_system": "pyproject",
+      "name": "python-pywayland",
       "scope": "source"
     },
     {
       "build_system": "pyproject",
-      "name": "python-pywayland",
-      "scope": "source"
+      "name": "python-rjieba-bin",
+      "scope": "prebuilt"
     },
     {
       "build_system": "jeans-electron",
@@ -1155,7 +1155,7 @@
     }
   ],
   "packages_total": 227,
-  "prebuilt": 159,
+  "prebuilt": 160,
   "prebuilt_packages": [
     "amber-pm",
     "colloid-gtk-theme",
@@ -1186,5 +1186,5 @@
     "sbcl-webview",
     "webview"
   ],
-  "source": 53
+  "source": 52
 }

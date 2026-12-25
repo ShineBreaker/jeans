@@ -21,7 +21,7 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages python-build) ; python-hatchling
   #:use-module (jeans build-system binary)
-  #:use-module (jeans packages python-xyz) ; python-jieba
+  #:use-module (jeans packages python-xyz) ; python-rjieba-bin
   #:use-module (gnu packages rdesktop)
   #:use-module (gnu packages gtk)      ; gtk+, cairo, gdk-pixbuf
   #:use-module (gnu packages java)     ; jbr25 (Wayland AWT toolkit)
@@ -724,9 +724,10 @@ It requires a writable @file{/var/lib/apm} directory at runtime; run the
 ;;;
 ;;; A pure-stdlib Python CLI (hatchling build backend) that manages a shared
 ;;; knowledge base of experience cards, memory, curation and workflow
-;;; distillation across multiple AI coding agents.  The @code{jieba} extra
-;;; (Chinese segmentation for the @code{dream} sub-command) is optional and
-;;; not packaged here.
+;;; distillation across multiple AI coding agents.  Since 0.2.9 the
+;;; @code{dream} sub-command's Chinese segmentation comes from
+;;; @code{rjieba} (jieba-rs Python binding), packaged as
+;;; python-rjieba-bin; the vendored 2-gram heuristic is the fallback.
 ;;;
 ;;; The CLI source lives in apps/agents/agenote/packages/agenote of
 ;;; ShineBreaker/monorepo (ADR 0005) and releases are tagged per component
@@ -741,14 +742,14 @@ It requires a writable @file{/var/lib/apm} directory at runtime; run the
 (define-public agenote
   (package
     (name "agenote")
-    (version "0.2.8")
+    (version "0.2.9")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "agenote-v" version "/agenote-" version "-src.tar.gz"))
-       (sha256 (base32 "1y8pacy4jvywm36wyj7f4gr5siqq6a5n4g189qahp9jkmqd63j05"))))
+       (sha256 (base32 "1n4dpbxi4v2497qfvgvxf3zzcrndy3bik4mb8kxy48qgyrbnprk3"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -763,12 +764,12 @@ It requires a writable @file{/var/lib/apm} directory at runtime; run the
                      (lambda _
                        (chdir "apps/agents/agenote/packages/agenote"))))))
     (native-inputs (list python-hatchling))
-    ;; jieba (Chinese segmentation) is a hard runtime dependency since
-    ;; 0.1.2: the @code{dream} sub-command imports it for real word
-    ;; boundaries.  Propagated so it enters the profile of anything
-    ;; depending on agenote; only the missing/corrupt case falls back
-    ;; to the bundled 2-gram heuristic.
-    (propagated-inputs (list python-jieba))
+    ;; rjieba (jieba-rs Python binding, Chinese segmentation) is a hard
+    ;; runtime dependency since 0.2.9: the @code{dream} sub-command imports
+    ;; it for real word boundaries.  Propagated so it enters the profile of
+    ;; anything depending on agenote; only the missing/corrupt case falls
+    ;; back to the bundled 2-gram heuristic.
+    (propagated-inputs (list python-rjieba-bin))
     (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/agents/agenote")
     (synopsis "Cross-agent experience platform CLI")
     (description

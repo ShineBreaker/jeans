@@ -283,10 +283,10 @@
 
 ### (jeans packages python-xyz)
 
-| Package            | Description                              |
-| ------------------ | ---------------------------------------- |
-| `python-jieba`     | Chinese text segmentation library        |
-| `python-pywayland` | Python bindings for the Wayland protocol |
+| Package             | Description                                                   |
+| ------------------- | ------------------------------------------------------------- |
+| `python-pywayland`  | Python bindings for the Wayland protocol                      |
+| `python-rjieba-bin` | Python bindings for the jieba-rs Chinese segmentation library |
 
 ### (jeans packages terminals)
 

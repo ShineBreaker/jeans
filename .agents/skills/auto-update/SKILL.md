@@ -53,7 +53,7 @@ scope 双口径：
 - 枚举靠 `GUIX_PACKAGE_PATH`，不是 `-L`（见上面的命令块）。判断枚举是否读到了工作区，看探针 stderr 的 `working-tree module dirs:` 那行。
 - probe 覆盖率低于 90% 时 `package_scope.py` 直接退出 2（模块加载失败、`-L` 写错会让全部包被当成源码包）。CI 里还有一层：枚举结果少于 100 个包就 fail。
 - 空 scope 也会退出 2。`update_versions.py --only` 收空串会退化成「不过滤」，那是全通道重跑——这正是空列表必须变成硬失败的原因。
-- 枚举用 `guix repl` + `package-scope.scm`，不用 `guix package -A` + awk：`-A` 按包名去重，通道里与 Guix 同名的包（`python-jieba`/`python-pywayland`）不会出现在它的输出里。
+- 枚举用 `guix repl` + `package-scope.scm`，不用 `guix package -A` + awk：`-A` 按包名去重，通道里与 Guix 同名的包（如 `python-pywayland`）不会出现在它的输出里。
 - 包「完全不更新」时先查它落在哪一轮：`package_scope.py --report` 的 `packages[].scope`，再查 `skip_packages`/`refresh_exclude`（那两处优先于 scope）。
 - 给 Python 兜底的是**第二份**名单（`--out-python`）：`update_versions.py` 把 `--only` 里的包名当人工显式点名，会绕过 `skip_packages` 把冻结包重新拉起来，所以那份要再剔除冻结包；refresh 侧仍用全量 scope 列表（冻结包的 refresh 覆盖由 `refresh_exclude` 负责）。
 

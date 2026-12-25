@@ -251,7 +251,7 @@ jobs:
           # hidden-package 之后的值，文本解析不可靠）。
           #
           # 不用 `guix package -A' + awk：它按包名去重，通道里与 Guix 同名的
-          # 包（python-jieba / python-pywayland）不会出现在它的输出里，那些包
+          # 包（python-pywayland）不会出现在它的输出里，那些包
           # 就既收不到 refresh 也不会进任何 scope。
           #
           # GUIX_PACKAGE_PATH 是 load-bearing：`guix repl -L` 只改 %load-path，

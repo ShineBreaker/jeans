@@ -42,6 +42,7 @@
   #:use-module (gnu packages pkg-config)   ; pkg-config
   #:use-module (gnu packages pulseaudio)   ; pulseaudio
   #:use-module (gnu packages python)       ; python (asar 定长替换, layerfs bundle)
+  #:use-module (gnu packages regex)        ; oniguruma
   #:use-module (gnu packages rust)         ; rust
   #:use-module (gnu packages rust-apps)    ; ripgrep
   #:use-module (gnu packages sqlite)       ; sqlite-next
@@ -3362,19 +3363,20 @@ desktop shell.")
 ;;; dsh-glance --- DeepSeek Harness 的原生 GTK4 桌面伴侣与按需 WebKitGTK
 ;;; 主窗口（ShineBreaker/monorepo 的 apps/agents/dsh-glance，MIT，Rust）。
 ;;;
-;;; 源码包留存四准则核对（2026-12-21，1.1.0）：本人项目（ShineBreaker/*），
-;;; 无预编译发行，符合第 2 条「自属/自 fork」；上游也只以源码发布，故不加 -bin。
+;;; 源码包留存四准则核对（2026-12-25，1.3.0）：本人项目（ShineBreaker/*），
+;;; 符合第 2 条「自属/自 fork」；本通道从源码构建，故不加 -bin。
 ;;;
 ;;; 打包要点（不进 description）：
 ;;; - 取源是 Release 附带的源码包 dsh-glance-<版本>.tar.gz（发版 workflow 用
 ;;;   git archive 切出项目目录，归档根即项目根），不克隆整个 monorepo；版本
 ;;;   跟踪由 Python updater 按 release-tag-prefix 属性认领 dsh-glance-v* 这条
 ;;;   发版线（config.json 的 always_update 名单）。
-;;; - 245 个 crate 依赖由 guix import crate --lockfile 导入 rust-crates.scm，
+;;; - 415 个 crate 依赖由 guix import crate --lockfile 导入 rust-crates.scm，
 ;;;   经 merge_crate_inputs.py 合并为 dsh-glance 的 input 列表。
 ;;; - 系统库：gtk4、webkitgtk 6.0、gtk4-layer-shell、gstreamer（桌宠
 ;;;   VP9-alpha 解码）、glib-networking（WebKit TLS 走 GIO 模块）、
-;;;   librsvg/gdk-pixbuf loader cache。
+;;;   librsvg/gdk-pixbuf loader cache、oniguruma（syntect 的 onig 后端）、
+;;;   zstd:lib（zstd-sys 的 .pc 在 lib 输出）。
 ;;; - wrapper 经 glib-or-gtk-build-system 的 wrap 阶段补 XDG_DATA_DIRS /
 ;;;   GTK_PATH / GIO_EXTRA_MODULES，另加 GUIX_LOCPATH（用真实目录，避免
 ;;;   bwrap 拒绝符号链接）、GUIX_GDK_PIXBUF_MODULE_FILES 与
@@ -3384,14 +3386,14 @@ desktop shell.")
 (define-public dsh-glance
   (package
     (name "dsh-glance")
-    (version "1.2.0")
+    (version "1.3.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "dsh-glance-v" version "/dsh-glance-" version ".tar.gz"))
-       (sha256 (base32 "06xbyqbabcnv9x33wxhj9qw5hz98lmhr581nnr84q26dm02y7m8n"))))
+       (sha256 (base32 "1hrvixlgcgryd07gb4rbh4cjbycg4gd5s94aj1hdlxvhg074gm6n"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -3483,6 +3485,8 @@ desktop shell.")
                    gst-plugins-base
                    gst-plugins-good
                    gst-plugins-bad
+                   oniguruma
+                   (list zstd "lib")
                    bash-minimal
                    glibc-utf8-locales)))
     (properties '((release-tag-prefix . "^dsh-glance-v")))

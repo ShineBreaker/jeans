@@ -27,7 +27,7 @@
 ;;;
 ;;; `guix package -A' cannot be used instead: it prints one entry per package
 ;;; name, so a channel package shadowing a same-named upstream package
-;;; (python-jieba, python-pywayland) is missing from its output.
+;;; (python-pywayland) is missing from its output.
 
 (use-modules (gnu packages)
              (guix build-system)

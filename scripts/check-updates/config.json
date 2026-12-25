@@ -70,6 +70,7 @@
     "antigravity-cli": "GCS 桶上的单文件 CLI，版本信号是官方 installer 用的 manifests/linux_amd64.json；refresh 无 updater，由 SPECIAL_UPDATERS 的 antigravity_cli 处理器负责",
     "mysql-workbench-community-classic-bin": "预编译 .deb 只存在于 CDN 归档目录，无版本清单可查；refresh 无 updater",
     "python-gbinder": "上游无 release，tags 接口按字节序把 upstream/1.1.1 排前面；Python 兜底已跳过，版本人工跟分支",
+    "python-rjieba-bin": "取源是 PyPI 预编译 manylinux wheel，URL 含随文件变化的 /packages/<hash>/... 目录，guix refresh 的 pypi updater 会把 source 改成 pypi-uri 源码包并重写定义；手动按 PyPI 新版本改 version/URL/base32（见 stale_watch）",
     "temurin8-bin": "tag 首字符非数字（如 jdk8u514-b01）github updater 不识别，+/%2B/_ 的 URL 编码也无法重建；由 SPECIAL_UPDATERS temurin handler 负责",
     "temurin17-bin": "tag 首字符非数字（如 jdk-17.0.21.1+2）github updater 不识别，+/%2B/_ 的 URL 编码也无法重建；由 SPECIAL_UPDATERS temurin handler 负责",
     "temurin21-bin": "tag 首字符非数字（如 jdk-21.0.13.1+2）github updater 不识别，+/%2B/_ 的 URL 编码也无法重建；由 SPECIAL_UPDATERS temurin handler 负责",
@@ -136,12 +137,17 @@
   },
   "stale_days": 14,
   "stale_watch": {
-    "python-pywayland": "上游是 PyPI 源（pypi-uri），无 GitHub/GitLab release 可跟；guix refresh 的 pypi updater 会重写 inputs（2026-11-20 实测删掉 wayland/pkg-config 等构建输入），不能加白名单。手动按 PyPI 新版本改 version + base32"
+    "python-pywayland": "上游是 PyPI 源（pypi-uri），无 GitHub/GitLab release 可跟；guix refresh 的 pypi updater 会重写 inputs（2026-11-20 实测删掉 wayland/pkg-config 等构建输入），不能加白名单。手动按 PyPI 新版本改 version + base32",
+    "python-rjieba-bin": "上游是 PyPI 预编译 wheel，无 GitHub/GitLab release 可跟；guix refresh 的 pypi updater 会重写 source 为源码包，且 wheel URL 含随文件哈希变化的 /packages/<hash>/... 目录，不能跑刷新。手动按 PyPI 新版本改 version、wheel 文件名、URL 与 base32"
   },
   "stale_probe": {
     "python-pywayland": {
       "type": "pypi",
       "project": "pywayland"
+    },
+    "python-rjieba-bin": {
+      "type": "pypi",
+      "project": "rjieba"
     }
   },
   "always_update": [
