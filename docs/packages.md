@@ -23,7 +23,6 @@
 | `crush-bin`                    | AI-powered coding assistant that runs in the terminal                 |
 | `cua-driver-bin`               | Cross-platform computer-use automation driver                         |
 | `deepseek-harness-bin`         | DeepSeek Harness CLI                                                  |
-| `deepseek-harness-desktop-bin` | Desktop application for DeepSeek Harness                              |
 | `dsh-glance`                   | Native GTK4 companion and on-demand WebKit shell for DeepSeek Harness |
 | `eta-desktop-bin`              | Native desktop client for the Eta multi-agent workspace               |
 | `eta-host-bin`                 | Always-on host for the Eta multi-agent workspace                      |
