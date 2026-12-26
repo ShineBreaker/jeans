@@ -425,7 +425,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.202")
+    (version "0.1.204")
     (source
      (origin
        (method url-fetch)
@@ -433,7 +433,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "0h96vp73zjg6bcalja0vin4yp470qgysa4gmd36h366kmgkc290d"))))
+        (base32 "09dq2m7j72nw2sqaq4bz9wdvhpfjiqk6rjpli2lihl6ngprd9crj"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -661,7 +661,7 @@ package installs the upstream prebuilt Linux binary.")
 (define-public crush-bin
   (package
     (name "crush-bin")
-    (version "1.1.0")
+    (version "1.2.1")
     (source
      (origin
        (method url-fetch)
@@ -669,7 +669,7 @@ package installs the upstream prebuilt Linux binary.")
              "https://github.com/charmbracelet/crush/releases/download/v"
              version "/crush_" version "_amd64.deb"))
        (sha256
-        (base32 "1xf7lcvjslx4vqgkxvsziyyn2k4wmkjhjch4f3by5wp4x5klj39g"))))
+        (base32 "0ganr7jwx6ipkyx8pkgnxsq8sr1g58xhbhcif9m5ja6rfbap5bzv"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1393,7 +1393,7 @@ release.")
 (define-public alma-bin
   (package
     (name "alma-bin")
-    (version "0.4.3030")
+    (version "0.4.3050")
     (source
      (origin
        (method url-fetch)
@@ -1401,7 +1401,7 @@ release.")
              "https://github.com/yetone/alma-releases/releases/download/v"
              version "/alma-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "0lx0y0jslaambdacnyng3iss9pizsqf8vdnndw5wdrksaljjxr3h"))))
+        (base32 "0jfg5a2vgmlgkrnbi022if5c7lss887ls1fx6lb8cnqm3lass3ri"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2446,7 +2446,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.184")
+    (version "5.1.192")
     (source
      (origin
        (method url-fetch)
@@ -2454,7 +2454,7 @@ release and needs the @code{nix-ld} system service to run.")
              "https://github.com/code-yeongyu/oh-my-openagent/releases/download/"
              "v" version "/omo-linux-x64"))
        (sha256
-        (base32 "1vdq7q5a2nxn2b6rrgwz9zk53r13pvfizr1zyxjjpnpfs7w9jcxs"))))
+        (base32 "0ch199vlj1b5nvl9sfcnq0ang7i0r1v2ijlmgiryhkc2n3j6q57x"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2494,7 +2494,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.85.0")
+    (version "0.86.0")
     (source
      (origin
        (method url-fetch)
@@ -2503,7 +2503,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "1b714raixlxzwmwv2vpb43hwqlpsiav3ci8s8zlqcn9zn9v7klkz"))))
+        (base32 "1zxgfwr5q1vhb4jmzdpzxj9yza7h05gd43pmc16rypxhq69rxd07"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2625,7 +2625,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.7392")
+    (version "0.1.7592")
     (source
      (origin
        (method url-fetch)
@@ -2633,7 +2633,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "13w14rxjf2hnmssbjx9vpsr3xslv8nhlb9a7cvzqw4kza1l1jz7v"))))
+        (base32 "03x1pa2mz1cahd65jqg0v66jhmx4hwi43p9xsv7bri531mr057in"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3037,7 +3037,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.1.2")
+    (version "1.1.5")
     (source
      (origin
        (method url-fetch)
@@ -3045,7 +3045,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "03vwm07wy7vd71frcwcbvv4ckqhjpff2n1kbshy39jhk2b9srgzg"))))
+        (base32 "05wp5lzldlgm6b5qjh0734ryxn8cd5gizagaghg5bh23k00wrhy0"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3512,7 +3512,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.2.0-rc.37")
+    (version "0.2.0-rc.40")
     (source
      (origin
        (method url-fetch)
@@ -3520,7 +3520,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "1f5zd23010i64s0gq2hsw8y6faidw4k79mz5mcijcjdpqnhj3p8c"))))
+        (base32 "0c624iwfm52ahns0wdgvjwffs4191vj7rjkzxblf267frn6jpzbf"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3700,7 +3700,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.321")
+    (version "1.4.322")
     (source
      (origin
        (method url-fetch)
@@ -3708,7 +3708,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "0s6l5m2y40kvbkfbc5y4gd89k5g3ih6swcy60md8snl2px6ik4xm"))))
+        (base32 "0a303xib9wx05b5fkdinl31zzpp04jkzxvqsnay71gq0mjjqssd2"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
@@ -4181,7 +4181,7 @@ which would write this store path into your shell profile.")
 (define-public hermes-agent-bin
   (package
     (name "hermes-agent-bin")
-    (version "1.1.0")
+    (version "1.1.1")
     (source
      (origin
        (method url-fetch)
@@ -4189,7 +4189,7 @@ which would write this store path into your shell profile.")
              "https://hermes-assets.nousresearch.com/releases/tag/rc.2-v1.1.0/"
              "HermesBundled-" version "-linux-x86_64.AppImage"))
        (sha256
-        (base32 "095vj1xj6grxiy2mxs99i4pj9ab3hkx0r7ms0jdfyy575k17hpyq"))))
+        (base32 "1kv3ihawiqqj1h70z3wqwh0s2cv1f463m0p946h0bxlw48w0kb3f"))))
     (build-system electron-build-system)
     (arguments
      (list

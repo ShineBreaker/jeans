@@ -579,8 +579,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "7a82c7a02357b9f98fcd8bc5d6f8aebc694e05c6")
-        (revision "16"))
+  (let ((commit "27d48c551b4d485765edfb665d47247d894c3cd6")
+        (revision "17"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -592,7 +592,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0fw5ki0x7f4bg7xsn2mhpkchzfjj4fdzx4v863vjgk8v5cp4pgzn"))))
+          (base32 "1q633ywv78ihsr5s3hi7ww5f3bn9wg03zmmf5m77i29l4py5rbn6"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -1891,7 +1891,7 @@ instead of XWayland.")
 (define-public mise-bin
   (package
     (name "mise-bin")
-    (version "2026.12.15")
+    (version "2026.12.17")
     (source
      (origin
        (method url-fetch)
@@ -1899,7 +1899,7 @@ instead of XWayland.")
              "https://github.com/jdx/mise/releases/download/v"
              version "/mise-v" version "-linux-x64.tar.xz"))
        (sha256
-        (base32 "1brarrrjmr7qnr2c63gk597jdr4msxxw3w2jr84r9v21vb01wfcn"))))
+        (base32 "0ygpasydmffwil5aadsrbbjhbmpdm3xkgayy9da9cy00swhsymq4"))))
     (build-system binary-build-system)
     (arguments
      (list

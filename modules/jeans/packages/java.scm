@@ -464,7 +464,7 @@ upstream prebuilt server distribution.")
 (define-public java-analyzer-bin
   (package
     (name "java-analyzer-bin")
-    (version "0.3.34")
+    (version "0.3.36")
     (source
      (origin
        (method url-fetch)
@@ -472,7 +472,7 @@ upstream prebuilt server distribution.")
              "https://github.com/l0ng-ai/java-analyzer/releases/download/v"
              version "/java-analyzer-linux-x86_64.gz"))
        (sha256
-        (base32 "1h2i1ddv22byv9q6w4hc7wwvr0lkjlbdb5zhwnn9fhn8jj2cvs0i"))))
+        (base32 "1rfpg8p8ywrbqd4mwc4wywlc6kw8wiaa3n83mx8dji96y2j0d591"))))
     (build-system binary-build-system)
     (arguments
      (list

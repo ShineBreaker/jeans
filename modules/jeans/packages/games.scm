@@ -657,8 +657,8 @@ than cutting-edge."))
 ;; g0v0! —— osu!lazer 社区 fork（GooGuTeam）。
 (define-public g0v0-bin
   (osu-lazer-appimage-package
-   "g0v0-bin" "2026.1205.0-g0v0"
-   "01jf2y9dd4ryama8s7pbqlj9cx3q3jd83a06d3vfa68rbdxihqif"
+   "g0v0-bin" "2026.1224.1-g0v0"
+   "0fp2ys74j3d8ni4jl22y3h0v2qvjllhyk06d9ssmgg1nk23ni164"
    #:repo "https://github.com/GooGuTeam/g0v0"
    #:tag-prefix "v"
    #:asset "g0v0.AppImage"
@@ -1060,7 +1060,7 @@ them.")
                           "neomod.png")))
     (package
       (name "neomod-bin")
-      (version "45.04")
+      (version "45.05")
       (source
        (origin
          (method url-fetch)
@@ -1068,7 +1068,7 @@ them.")
                "https://github.com/neomodnet/neomod/releases/download/"
                "v" version "/neomod-linux-x64.tar.gz"))
          (sha256
-          (base32 "0limf8xnpxxiwvlcfavmfibq5pas8nzk3dypnxywfz9cgkmbnbb8"))))
+          (base32 "01k1l5wyi2psfb4mizn365bylvcrgrrrvb9cdj1s68kqyl8n5509"))))
       (build-system binary-build-system)
       (arguments
        (list
