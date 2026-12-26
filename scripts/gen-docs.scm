@@ -49,6 +49,7 @@
     (jeans packages java)
     (jeans packages lisp)
     (jeans packages nix-ld)
+    (jeans packages npu)
     (jeans packages python-xyz)
     (jeans packages terminals)
     (jeans packages theme)

@@ -276,6 +276,16 @@
 | -------- | ------------------------------------------------- |
 | `nix-ld` | Run unpatched dynamic binaries on non-FHS systems |
 
+### (jeans packages npu)
+
+| Package                          | Description                                                 |
+| -------------------------------- | ----------------------------------------------------------- |
+| `intel-npu-driver-bin`           | Intel NPU user-space driver libraries                       |
+| `python-openvino-bin`            | OpenVINO inference engine (Python bindings, prebuilt wheel) |
+| `python-openvino-genai-bin`      | OpenVINO GenAI pipelines (WhisperPipeline and friends)      |
+| `python-openvino-telemetry-bin`  | Telemetry library used by OpenVINO                          |
+| `python-openvino-tokenizers-bin` | OpenVINO tokenizers and detokenizers                        |
+
 ### (jeans packages python-xyz)
 
 | Package             | Description                                                   |

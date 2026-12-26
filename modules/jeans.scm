@@ -29,6 +29,7 @@
                   (jeans packages rust-crates)
                   (jeans packages theme)
                   (jeans packages nix-ld)
+                  (jeans packages npu)
                   (jeans packages python-xyz)
                   (jeans packages terminals)
                   (jeans packages tools)
