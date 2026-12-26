@@ -417,7 +417,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.61")
+    (version "4.0.62")
     (source
      (origin
        (method url-fetch)
@@ -425,7 +425,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "0y29224d2gk5qcv0r5c5p57s6n6nmj9zg658acnhd10crgaa0kyz"))))
+        (base32 "12s7nnbjpbqc1xzbq5lfmcyjb7wyb5gvr496402srydrrzf0fgka"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -579,8 +579,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "27d48c551b4d485765edfb665d47247d894c3cd6")
-        (revision "17"))
+  (let ((commit "dfcc8b55384d720432a86e156494d6d8cf08bf75")
+        (revision "18"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -592,7 +592,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1q633ywv78ihsr5s3hi7ww5f3bn9wg03zmmf5m77i29l4py5rbn6"))))
+          (base32 "0fhgid8xav01vqp66kql9d797wlf1qy3rfms4nmdsbivbx9ws1m1"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -742,14 +742,14 @@ It requires a writable @file{/var/lib/apm} directory at runtime; run the
 (define-public agenote
   (package
     (name "agenote")
-    (version "0.2.9")
+    (version "0.3.1")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "agenote-v" version "/agenote-" version "-src.tar.gz"))
-       (sha256 (base32 "1n4dpbxi4v2497qfvgvxf3zzcrndy3bik4mb8kxy48qgyrbnprk3"))))
+       (sha256 (base32 "0vlrh95hbcfbm40418w247xj2dyf3rxbqwcq45n194h0snkdab1q"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1001,7 +1001,7 @@ prebuilt binary.")
 (define-public pnpm-bin
   (package
     (name "pnpm-bin")
-    (version "12.30.1")
+    (version "12.31.0")
     (source
       (origin
         (method url-fetch)
@@ -1009,7 +1009,7 @@ prebuilt binary.")
               "https://github.com/pnpm/pnpm/releases/download/v"
               version "/pnpm-linux-x64.tar.gz"))
         (sha256
-          (base32 "1hm27i1nqagm6pfmggvl5jqj0vq1mi2d0iipffz3hd97pipm5fs9"))))
+          (base32 "0skwl16d5912045kr3ynqk9mkzsjpz7zzs3h5grzwqnpbwgb0i6r"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1891,7 +1891,7 @@ instead of XWayland.")
 (define-public mise-bin
   (package
     (name "mise-bin")
-    (version "2026.12.17")
+    (version "2026.12.18")
     (source
      (origin
        (method url-fetch)
@@ -1899,7 +1899,7 @@ instead of XWayland.")
              "https://github.com/jdx/mise/releases/download/v"
              version "/mise-v" version "-linux-x64.tar.xz"))
        (sha256
-        (base32 "0ygpasydmffwil5aadsrbbjhbmpdm3xkgayy9da9cy00swhsymq4"))))
+        (base32 "0f7z1j3r0ym4q8pwjh6aiksgvi911xg4fh3b3ly6j3681v7mkddh"))))
     (build-system binary-build-system)
     (arguments
      (list

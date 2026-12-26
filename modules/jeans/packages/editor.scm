@@ -65,7 +65,7 @@
 (define-public lem-next-bin
   (package
     (name "lem-next-bin")
-    (version "20261225-0458")
+    (version "20261226-0455")
     (source
      (origin
        (method url-fetch)
@@ -73,7 +73,7 @@
              "https://github.com/lem-project/lem/releases/download/"
              "nightly-latest/Lem-x86_64.AppImage"))
        (sha256
-        (base32 "1wrad1lmfxh1hlvwkdrkbga0w90adgvmi1l8rrk3bxl53nhnijwm"))))
+        (base32 "0pgjhcxr3bhj9hxml13bibldfwrpa7n9zg5gz2pgjkzf8sxfy5fa"))))
     (build-system binary-build-system)
     (arguments
      (list

@@ -178,7 +178,7 @@ release.")
 (define-public pi-bin
   (package
     (name "pi-bin")
-    (version "1.11.0")
+    (version "1.12.0")
     (source
      (origin
        (method url-fetch)
@@ -186,7 +186,7 @@ release.")
              "https://github.com/earendil-works/pi/releases/download/v"
              version "/pi-linux-x64.tar.gz"))
        (sha256
-        (base32 "1fmnpk9gfcgwnylhhirl3yzp49r6m5z24zjqc25s1v1k5agjyzil"))))
+        (base32 "0rh939qp22y3cvpvwjvyj50g7w8sa91z6azaws80p6mlz2g56glr"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -425,7 +425,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.204")
+    (version "0.1.206")
     (source
      (origin
        (method url-fetch)
@@ -433,7 +433,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "09dq2m7j72nw2sqaq4bz9wdvhpfjiqk6rjpli2lihl6ngprd9crj"))))
+        (base32 "13wd398ksf1zbx696la44gp0725b6b2msaqcpfhhx6mil6n1wymn"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -1393,7 +1393,7 @@ release.")
 (define-public alma-bin
   (package
     (name "alma-bin")
-    (version "0.4.3050")
+    (version "0.4.3089")
     (source
      (origin
        (method url-fetch)
@@ -1401,7 +1401,7 @@ release.")
              "https://github.com/yetone/alma-releases/releases/download/v"
              version "/alma-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "0jfg5a2vgmlgkrnbi022if5c7lss887ls1fx6lb8cnqm3lass3ri"))))
+        (base32 "1ys6aa6i7z3xk8lf1l5rysjwkf0a33wm7s17q33bcmsyyplp1vjh"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2446,7 +2446,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.192")
+    (version "5.1.193")
     (source
      (origin
        (method url-fetch)
@@ -2454,7 +2454,7 @@ release and needs the @code{nix-ld} system service to run.")
              "https://github.com/code-yeongyu/oh-my-openagent/releases/download/"
              "v" version "/omo-linux-x64"))
        (sha256
-        (base32 "0ch199vlj1b5nvl9sfcnq0ang7i0r1v2ijlmgiryhkc2n3j6q57x"))))
+        (base32 "1is26jwhc3wxdfsaaf84bj3skxpjzc13ybpanpivgadpni4g2knp"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2625,7 +2625,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.7592")
+    (version "0.1.7738")
     (source
      (origin
        (method url-fetch)
@@ -2633,7 +2633,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "03x1pa2mz1cahd65jqg0v66jhmx4hwi43p9xsv7bri531mr057in"))))
+        (base32 "1ijx52zdwbdvzahc434f8ybq9idh76dryi4p5af5af21qmh9qbyv"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3037,7 +3037,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.1.5")
+    (version "1.1.6")
     (source
      (origin
        (method url-fetch)
@@ -3045,7 +3045,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "05wp5lzldlgm6b5qjh0734ryxn8cd5gizagaghg5bh23k00wrhy0"))))
+        (base32 "1k7y2wpwjk0vq4bib9flakxlabghmm16w3yadnc3pqrn6d27faml"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3394,7 +3394,7 @@ on-demand WebKitGTK main window for a local DeepSeek Harness web service.")
 (define-public eta-host-bin
   (package
     (name "eta-host-bin")
-    (version "0.5.1")
+    (version "0.6.0")
     (source
      (origin
        (method url-fetch)
@@ -3402,7 +3402,7 @@ on-demand WebKitGTK main window for a local DeepSeek Harness web service.")
              "https://github.com/0xfe-project/eta/releases/download/"
              "v" version "/eta-host-linux-x64"))
        (sha256
-        (base32 "1ccdxbpgxpxv5jl2ryk6hj2ck1nmslhvxqfa7zm46659x9krwic6"))))
+        (base32 "1adp9x5agk81v6jq2yyi6vm9aalc52w6vi7k4vf6dx2r8zqknbw9"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3512,7 +3512,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.2.0-rc.40")
+    (version "0.2.0")
     (source
      (origin
        (method url-fetch)
@@ -3520,7 +3520,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "0c624iwfm52ahns0wdgvjwffs4191vj7rjkzxblf267frn6jpzbf"))))
+        (base32 "0v5y4lyyyqa3l3rph7c7fr9vfp1d7kjf68lzp5gybjxb3fj3kxv7"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3700,7 +3700,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.322")
+    (version "1.4.323")
     (source
      (origin
        (method url-fetch)
@@ -3708,7 +3708,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "0a303xib9wx05b5fkdinl31zzpp04jkzxvqsnay71gq0mjjqssd2"))))
+        (base32 "0s29yss83di52isqwzi1zz8vfxizgrmk5hjgs9sxy9am7wsdpfg9"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))

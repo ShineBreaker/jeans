@@ -747,8 +747,8 @@ Ez2Lazer's framework-dependent apphost.")
 
 (define-public ez2lazer-bin
   (osu-lazer-appimage-package
-   "ez2lazer-bin" "2026.1218.0-ez2lazer"
-   "116vhvj8ddh495vr9rvga6isgxjrxbbjmhh9w4hpkqi4yap20wvv"
+   "ez2lazer-bin" "2026.1225.0-ez2lazer"
+   "1m8s36fkfrcca042rbhz4m8lhj2hwywmrkgj5bx1f98gjgg8cway"
    #:repo "https://github.com/SK-la/Ez2Lazer"
    #:tag-prefix ""
    #:asset "ez2lazer.AppImage"
