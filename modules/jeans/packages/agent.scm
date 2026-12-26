@@ -3230,7 +3230,7 @@ desktop shell.")
 ;;; dsh-glance --- DeepSeek Harness 的原生 GTK4 桌面伴侣与按需 WebKitGTK
 ;;; 主窗口（ShineBreaker/monorepo 的 apps/agents/dsh-glance，MIT，Rust）。
 ;;;
-;;; 源码包留存四准则核对（2026-12-26，1.3.1）：本人项目（ShineBreaker/*），
+;;; 源码包留存四准则核对（2026-12-26，1.3.2）：本人项目（ShineBreaker/*），
 ;;; 符合第 2 条「自属/自 fork」；本通道从源码构建，故不加 -bin。
 ;;;
 ;;; 打包要点（不进 description）：
@@ -3249,18 +3249,19 @@ desktop shell.")
 ;;;   bwrap 拒绝符号链接）、GUIX_GDK_PIXBUF_MODULE_FILES 与
 ;;;   GST_PLUGIN_SYSTEM_PATH。
 ;;; - 无应用内更新器（更新由 channel 管理）；DSH 设置插件是纯 JS，构建期
-;;;   不跑 Node，原样装到 share/dsh-glance/plugin。
+;;;   不跑 Node，原样装到 share/dsh-glance/plugin 与
+;;;   share/dsh-glance/dsbot-plugin。
 (define-public dsh-glance
   (package
     (name "dsh-glance")
-    (version "1.3.1")
+    (version "1.3.2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "dsh-glance-v" version "/dsh-glance-" version ".tar.gz"))
-       (sha256 (base32 "0gf7j54sj5v9197r825a9i5fk5z0p9kkylgpypmz1bfdyqylfrl8"))))
+       (sha256 (base32 "1ljrxgshpcwms70gfsw3gcq5r9fvn2j2nz1rx9ab7k307pzy34iv"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -3310,6 +3311,18 @@ desktop shell.")
                                        (string-append plugin "/" file)))
                           '("cordis.patch.yml" "package.json"))
                 (copy-recursively "dsh-glance-plugin/lib"
+                                  (string-append plugin "/lib")))))
+          ;; DS Bot 适配是包内附带的第二个 DSH 插件：只装运行时文件，测试留在仓库里。
+          (add-after 'install-dsh-glance-plugin 'install-dsh-glance-dsbot-plugin
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (plugin (string-append out "/share/dsh-glance/dsbot-plugin")))
+                (mkdir-p (string-append plugin "/lib"))
+                (for-each (lambda (file)
+                            (copy-file (string-append "dsh-glance-dsbot-plugin/" file)
+                                       (string-append plugin "/" file)))
+                          '("cordis.patch.yml" "package.json"))
+                (copy-recursively "dsh-glance-dsbot-plugin/lib"
                                   (string-append plugin "/lib")))))
           (add-after 'install 'glib-or-gtk-compile-schemas
             (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-compile-schemas))
