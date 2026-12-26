@@ -3230,7 +3230,7 @@ desktop shell.")
 ;;; dsh-glance --- DeepSeek Harness 的原生 GTK4 桌面伴侣与按需 WebKitGTK
 ;;; 主窗口（ShineBreaker/monorepo 的 apps/agents/dsh-glance，MIT，Rust）。
 ;;;
-;;; 源码包留存四准则核对（2026-12-25，1.3.0）：本人项目（ShineBreaker/*），
+;;; 源码包留存四准则核对（2026-12-26，1.3.1）：本人项目（ShineBreaker/*），
 ;;; 符合第 2 条「自属/自 fork」；本通道从源码构建，故不加 -bin。
 ;;;
 ;;; 打包要点（不进 description）：
@@ -3253,14 +3253,14 @@ desktop shell.")
 (define-public dsh-glance
   (package
     (name "dsh-glance")
-    (version "1.3.0")
+    (version "1.3.1")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "dsh-glance-v" version "/dsh-glance-" version ".tar.gz"))
-       (sha256 (base32 "1hrvixlgcgryd07gb4rbh4cjbycg4gd5s94aj1hdlxvhg074gm6n"))))
+       (sha256 (base32 "0gf7j54sj5v9197r825a9i5fk5z0p9kkylgpypmz1bfdyqylfrl8"))))
     (build-system cargo-build-system)
     (arguments
      (list
