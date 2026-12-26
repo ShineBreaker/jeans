@@ -7,6 +7,7 @@
 ;;; （44fbf88）。
 
 (define-module (jeans packages desktop)
+  #:use-module (srfi srfi-1)              ; delete-duplicates
   #:use-module (gnu packages)
   #:use-module (gnu packages admin)       ; fastfetch-minimal
   #:use-module (gnu packages algebra)     ; fftw
@@ -2258,19 +2259,16 @@ because the upstream script only handles Debian and Fedora trust layouts.")
 ;; (https://codeberg.org/hako/Rosenthal); moved to the nosd-pkgs channel and
 ;; brought back here from its guix/nosd/packages.scm (44fbf88).
 ;;
-;; The shell and its three helper crates are fetched from the nosdshell-v*
-;; release archive on ShineBreaker/monorepo: that archive is the
-;; packages/nosdshell subtree of the tagged commit (archive root = component
-;; root), so the tools/ sub-trees travel with the shell.  All four packages
-;; use the same URL; each carries its own version/hash literals so the Python
-;; updater can rewrite them (it follows the nosdshell-v* series through
-;; release-tag-prefix).  A shared (define %nosdshell-source ...) origin is
-;; not an option: the updater's shared-source path only understands
-;; git-fetch.  Keep all four in config.json's always_update, so that a new
-;; nosdshell-v* release is picked up by all four in the same daily run;
-;; outside the list the three cargo packages are excluded from it and would
-;; lag behind the shell.  The version string follows the baseVersion in
-;; Commons/Version.qml.  The one VCS-tracking package is quickshell-nosd-git.
+;; Everything the shell needs is fetched from the nosdshell-v* release archive
+;; on ShineBreaker/monorepo: that archive is the packages/nosdshell subtree of
+;; the tagged commit (archive root = component root), and it carries the three
+;; Rust helper crates under tools/ (nosd-blur, nosd-helpers, nosd-theme).  The
+;; single nosdshell package builds all of them: one archive, one version, one
+;; hash, one Python-updater entry (config.json's always_update).  The updater
+;; follows the nosdshell-v* series through release-tag-prefix and rewrites the
+;; version/hash literals below.  The version string follows the baseVersion in
+;; Commons/Version.qml.  The one VCS-tracking component is quickshell-nosd-git,
+;; a private package used only as a build input here.
 
 ;; Our quickshell fork (nosDshell/quickshell-nosd): upstream master
 ;; kept linear on top of the version 0.3.2 commit by a daily CI sync
@@ -2294,7 +2292,7 @@ because the upstream script only handles Debian and Fedora trust layouts.")
 ;; The fork carries no tags: this is the channel's one VCS-tracking package,
 ;; hence the -git suffix and a plain commit pin.  Bump it by hand together
 ;; with the commit hash in the wrapper's --version line below.
-(define-public quickshell-nosd-git
+(define quickshell-nosd-git
   (package
     (inherit quickshell)
     (name "quickshell-nosd-git")
@@ -2315,131 +2313,6 @@ because the upstream script only handles Debian and Fedora trust layouts.")
      (modify-inputs (package-inputs quickshell)
        (prepend gcr)))))
 
-(define-public nosd-blur
-  (package
-    (name "nosd-blur")
-    (version "1.8.3")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append
-             "https://github.com/ShineBreaker/monorepo/releases/download/"
-             "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "0sp0xgcb6ivwmq8s2qgh8092clf9dzfvr9hlnlv7j1ny3f1alcd1"))))
-    (build-system cargo-build-system)
-    (arguments
-     (list #:install-source? #f
-           ;; The crate lives in tools/nosd-blur inside the component archive.
-           #:phases #~(modify-phases %standard-phases
-                        (add-after 'unpack 'chdir
-                          (lambda _
-                            (chdir "tools/nosd-blur"))))))
-    (inputs
-     (cargo-inputs 'nosd-blur #:module '(jeans packages rust-crates)))
-    (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/linux/nosd")
-    (synopsis "Pre-blur wallpapers for nosDshell")
-    (description
-     "nosd-blur produces a cover-resized, blurred variant of a wallpaper at
-exact screen size, so nosDshell surfaces (lock screen, launcher, session
-menu) can skip a live blur pass and just draw the cached image.")
-    (properties `((upstream-name . "nosd")
-                  (release-tag-prefix . "^nosdshell-v")))
-    (license license:expat)))
-
-(define-public nosd-helpers
-  (package
-    (name "nosd-helpers")
-    (version "1.8.3")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append
-             "https://github.com/ShineBreaker/monorepo/releases/download/"
-             "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "0sp0xgcb6ivwmq8s2qgh8092clf9dzfvr9hlnlv7j1ny3f1alcd1"))))
-    (build-system cargo-build-system)
-    (arguments
-     (list #:install-source? #f
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'chdir
-                 (lambda _ (chdir "tools/nosd-helpers")))
-               ;; `portal run` is a darkman-compatible portal Settings
-               ;; backend; shipping the activatable name plus the portal
-               ;; descriptor makes `Settings=nosdshell` work out of the box
-               ;; for any consumer that installs this package.
-               (add-after 'install 'install-portal-files
-                 (lambda _
-                   (let ((services (in-vicinity
-                                    #$output "share/dbus-1/services"))
-                         (portals (in-vicinity
-                                   #$output
-                                   "share/xdg-desktop-portal/portals"))
-                         (dbus-name
-                          "org.freedesktop.impl.portal.desktop.nosdshell"))
-                     (mkdir-p services)
-                     (call-with-output-file
-                         (in-vicinity services
-                                      (string-append dbus-name ".service"))
-                       (lambda (p)
-                         (format p "[D-BUS Service]~%\
-Name=org.freedesktop.impl.portal.desktop.nosdshell~%\
-Exec=~a/bin/nosd-helpers portal run~%"
-                                 #$output)))
-                     (mkdir-p portals)
-                     (call-with-output-file
-                         (in-vicinity portals "nosdshell.portal")
-                       (lambda (p)
-                         (format p "[portal]~%\
-DBusName=org.freedesktop.impl.portal.desktop.nosdshell~%\
-Interfaces=org.freedesktop.impl.portal.Settings~%\
-UseIn=niri;sway;Hyprland;labwc;scroll;mangowc;~%")))))))))
-    (inputs
-     (cargo-inputs 'nosd-helpers #:module '(jeans packages rust-crates)))
-    (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/linux/nosd")
-    (synopsis "Small helper tools for nosDshell")
-    (description
-     "nosd-helpers is the single Rust binary behind nosDshell's helper
-subcommands (vscode-themes, kde-apply-scheme, gtk-refresh, khal-events,
-bluetooth-pair, eds-check, eds-calendars, eds-events, apply, wl-probe,
-vinput, portal).  QML callers require it; the Scripts/python and
-Scripts/bash helpers were removed after the ports reached parity.  The
-portal subcommand additionally ships a darkman-compatible
-xdg-desktop-portal Settings backend.")
-    (properties `((upstream-name . "nosd")
-                  (release-tag-prefix . "^nosdshell-v")))
-    (license license:gpl3+)))
-
-(define-public nosd-theme
-  (package
-    (name "nosd-theme")
-    (version "1.8.3")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append
-             "https://github.com/ShineBreaker/monorepo/releases/download/"
-             "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "0sp0xgcb6ivwmq8s2qgh8092clf9dzfvr9hlnlv7j1ny3f1alcd1"))))
-    (build-system cargo-build-system)
-    (arguments
-     (list #:install-source? #f
-           #:phases #~(modify-phases %standard-phases
-                        (add-after 'unpack 'chdir
-                          (lambda _
-                            (chdir "tools/nosd-theme"))))))
-    (inputs
-     (cargo-inputs 'nosd-theme #:module '(jeans packages rust-crates)))
-    (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/linux/nosd")
-    (synopsis "Material theme processor for nosDshell")
-    (description
-     "nosd-theme is the Rust port of the former nosDshell theming tree:
-wallpaper color extraction, Material tonal schemes and Matugen-compatible
-template rendering.")
-    (properties `((upstream-name . "nosd")
-                  (release-tag-prefix . "^nosdshell-v")))
-    (license license:gpl3+)))
-
 (define-public nosdshell
   (package
     (name "nosdshell")
@@ -2451,23 +2324,107 @@ template rendering.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
        (sha256 (base32 "0sp0xgcb6ivwmq8s2qgh8092clf9dzfvr9hlnlv7j1ny3f1alcd1"))))
-    (build-system copy-build-system)
+    (build-system cargo-build-system)
     (arguments
      (list
-      #:install-plan
-      #~'(("." "etc/xdg/quickshell/nosdshell"))
+      #:install-source? #f
+      ;; The three Rust helper crates live under tools/ in the release archive.
+      #:cargo-install-paths
+      ''("tools/nosd-blur" "tools/nosd-helpers" "tools/nosd-theme")
       #:imported-modules
       `((guix build qt-utils)
-        ,@%copy-build-system-modules)
+        ,@%cargo-build-system-modules)
       #:modules
       '((srfi srfi-26)
-        (guix build copy-build-system)
+        (ice-9 ftw)
+        (guix build cargo-build-system)
         (guix build qt-utils)
         (guix build utils))
       ;; 归档根就是 shell 组件（unpack 已进入其中）；文档截图在发版打包时
       ;; 就被排除（nosd 的 tools/release/build.py），整棵树原样安装。
       #:phases
       #~(modify-phases %standard-phases
+          ;; 三个 crate 共用根目录的 target，build 阶段编出的二进制在
+          ;; install 阶段直接复制，不再重跑 cargo install。
+          (add-after 'configure 'set-target-dir
+            (lambda _
+              (setenv "CARGO_TARGET_DIR"
+                      (string-append (getcwd) "/target"))))
+          ;; 各 crate 的 Cargo.lock 不一定与 cargo-inputs 里的 vendored
+          ;; crate 版本一致：删掉 lock，让 cargo 从 vendored 源重新解析
+          ;; （原来三个包各自在 configure 阶段删 lock，行为不变）。
+          (add-after 'configure 'remove-cargo-lockfiles
+            (lambda _
+              (for-each delete-file
+                        '("tools/nosd-blur/Cargo.lock"
+                          "tools/nosd-helpers/Cargo.lock"
+                          "tools/nosd-theme/Cargo.lock"))))
+          ;; cargo-build-system 的默认 check 在根目录跑 cargo test，而根目录
+          ;; 没有 Cargo.toml；逐个 crate 跑。
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (for-each
+                 (lambda (path)
+                   (invoke "cargo" "test" "--offline"
+                           "--manifest-path"
+                           (string-append path "/Cargo.toml")))
+                 '("tools/nosd-blur"
+                   "tools/nosd-helpers"
+                   "tools/nosd-theme")))))
+          ;; 先把三个 Rust 工具和整棵 shell 树装进 output，其余（completions、
+          ;; portal 文件、wrapper）由后面各阶段补齐。
+          (replace 'install
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (bindir (string-append out "/bin"))
+                     (nosd-dir (string-append
+                                out "/etc/xdg/quickshell/nosdshell")))
+                (mkdir-p bindir)
+                (for-each (lambda (name)
+                            (copy-file (string-append "target/release/" name)
+                                       (string-append bindir "/" name)))
+                          '("nosd-blur" "nosd-helpers" "nosd-theme"))
+                ;; shell 树原样安装，刨掉构建期在根目录生成的目录。
+                (mkdir-p nosd-dir)
+                (for-each (lambda (entry)
+                            (unless (member entry
+                                            '("." ".." ".cargo"
+                                              "guix-vendor" "target"))
+                              (copy-recursively
+                               entry
+                               (string-append nosd-dir "/" entry))))
+                          (scandir ".")))))
+          ;; `nosd-helpers portal run` is a darkman-compatible portal Settings
+          ;; backend; shipping the activatable name plus the portal descriptor
+          ;; makes `Settings=nosdshell` work out of the box for any consumer
+          ;; that installs this package.
+          (add-after 'install 'install-portal-files
+            (lambda _
+              (let ((services (in-vicinity
+                               #$output "share/dbus-1/services"))
+                    (portals (in-vicinity
+                              #$output
+                              "share/xdg-desktop-portal/portals"))
+                    (dbus-name
+                     "org.freedesktop.impl.portal.desktop.nosdshell"))
+                (mkdir-p services)
+                (call-with-output-file
+                    (in-vicinity services
+                                 (string-append dbus-name ".service"))
+                  (lambda (p)
+                    (format p "[D-BUS Service]~%\
+Name=org.freedesktop.impl.portal.desktop.nosdshell~%\
+Exec=~a/bin/nosd-helpers portal run~%"
+                            #$output)))
+                (mkdir-p portals)
+                (call-with-output-file
+                    (in-vicinity portals "nosdshell.portal")
+                  (lambda (p)
+                    (format p "[portal]~%\
+DBusName=org.freedesktop.impl.portal.desktop.nosdshell~%\
+Interfaces=org.freedesktop.impl.portal.Settings~%\
+UseIn=niri;sway;Hyprland;labwc;scroll;mangowc;~%"))))))
           (add-after 'install 'embed-rfkill-path
             (lambda* (#:key inputs #:allow-other-keys)
               ;; rfkill lives in util-linux/sbin, which the wrapper PATH
@@ -2531,36 +2488,34 @@ exec ~a --config ~a/etc/xdg/quickshell/nosdshell \"$@\"~%"
                 (wrap-script script
                   `("PATH"
                     suffix
-                    ,(map (compose dirname
-                                   (cut search-input-file inputs <>))
-                          '("bin/bluetoothctl"
-                            "bin/brightnessctl"
-                            "bin/cava"
-                            "bin/cliphist"
-                            "bin/convert"
-                            "bin/ddcutil"
-                            "bin/dbus-send"
-                            "bin/elogind-inhibit"
-                            "bin/fastfetch"
-                            "bin/fc-list"
-                            "bin/find"
-                            "bin/getent"
-                            "bin/git"
-                            "bin/grep"
-                            "bin/khal"
-                            "bin/ls"
-                            "bin/nmcli"
-                            "bin/nosd-blur"
-                            "bin/nosd-helpers"
-                            "bin/nosd-theme"
-                            "bin/pgrep"
-                            "bin/pkill"
-                            "bin/python3"
-                            "bin/sh"
-                            "bin/which"
-                            "bin/wl-paste"
-                            "bin/wlsunset"
-                            "bin/wtype"))))
+                    ,(cons (string-append #$output "/bin")
+                           (map (compose dirname
+                                         (cut search-input-file inputs <>))
+                                '("bin/bluetoothctl"
+                                  "bin/brightnessctl"
+                                  "bin/cava"
+                                  "bin/cliphist"
+                                  "bin/convert"
+                                  "bin/ddcutil"
+                                  "bin/dbus-send"
+                                  "bin/elogind-inhibit"
+                                  "bin/fastfetch"
+                                  "bin/fc-list"
+                                  "bin/find"
+                                  "bin/getent"
+                                  "bin/git"
+                                  "bin/grep"
+                                  "bin/khal"
+                                  "bin/ls"
+                                  "bin/nmcli"
+                                  "bin/pgrep"
+                                  "bin/pkill"
+                                  "bin/python3"
+                                  "bin/sh"
+                                  "bin/which"
+                                  "bin/wl-paste"
+                                  "bin/wlsunset"
+                                  "bin/wtype")))))
                 (chmod script #o555))))
           (add-after 'make-wrapper 'qt-wrap
             (lambda args
@@ -2568,40 +2523,44 @@ exec ~a --config ~a/etc/xdg/quickshell/nosdshell \"$@\"~%"
                      #:qtbase #$(this-package-input "qtbase")
                      args))))))
     (inputs
-     (list bash-minimal
-           bluez
-           brightnessctl
-           cava
-           cliphist
-           coreutils-minimal
-           ddcutil
-           dbus
-           elogind
-           fastfetch-minimal
-           findutils
-           fontconfig
-           git-minimal
-           glibc
-           grep
-           guile-3.0
-           imagemagick
-           khal
-           network-manager
-           nosd-blur
-           nosd-helpers
-           nosd-theme
-           procps
-           python-minimal
-           qtbase
-           qtdeclarative
-           qtmultimedia
-           qtwayland
-           quickshell-nosd-git
-           util-linux
-           which
-           wl-clipboard
-           wlsunset
-           wtype))
+     (append
+      (list bash-minimal
+            bluez
+            brightnessctl
+            cava
+            cliphist
+            coreutils-minimal
+            ddcutil
+            dbus
+            elogind
+            fastfetch-minimal
+            findutils
+            fontconfig
+            git-minimal
+            glibc
+            grep
+            guile-3.0
+            imagemagick
+            khal
+            network-manager
+            procps
+            python-minimal
+            qtbase
+            qtdeclarative
+            qtmultimedia
+            qtwayland
+            quickshell-nosd-git
+            util-linux
+            which
+            wl-clipboard
+            wlsunset
+            wtype)
+      ;; Rust crate inputs for the three helper crates under tools/; the
+      ;; tables live in (jeans packages rust-crates).
+      (delete-duplicates
+       (append (cargo-inputs 'nosd-blur #:module '(jeans packages rust-crates))
+               (cargo-inputs 'nosd-helpers #:module '(jeans packages rust-crates))
+               (cargo-inputs 'nosd-theme #:module '(jeans packages rust-crates))))))
     (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/linux/nosd")
     (properties `((upstream-name . "nosd")
                   (release-tag-prefix . "^nosdshell-v")))
@@ -2611,5 +2570,10 @@ exec ~a --config ~a/etc/xdg/quickshell/nosdshell \"$@\"~%"
 framework, derived from Noctalia v4.  It renders every part of the shell —
 taskbar, launcher, control center, notifications, OSD, lock screen — in the
 visual language of deepin 15 (DDE 15).  It supports compositors like
-@code{niri}, @code{hyprland}, and @code{sway}.")
+@code{niri}, @code{hyprland}, and @code{sway}.
+
+The package also builds the shell's bundled Rust helper tools:
+@command{nosd-blur} (cached blurred wallpapers), @command{nosd-helpers}
+(theming, calendar, system and portal helpers) and @command{nosd-theme}
+(wallpaper color extraction and Material template rendering).")
     (license license:gpl3+)))

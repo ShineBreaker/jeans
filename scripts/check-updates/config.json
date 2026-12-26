@@ -128,9 +128,6 @@
     "pesign": "钉在 116：117 起需要 NSS>=3.118 的 ML-DSA 符号（SEC_OID_ML_DSA_*），Guix nss 3.112.5 尚不提供，升版必构建失败；等 Guix 更新 nss 后再 bump 并移出此表",
     "deepseek-harness-bin": "tag 带不可推导的 run id（dsh-<version>-<runid>，如 dsh-0.3.0-rc.1-48976353676），guix refresh 只换版本号、重建出的 URL 必然 404；由 SPECIAL_UPDATERS 的 deepseek_harness_bin handler 按 release 列表首条资产更新",
     "nosdshell": "取源是 ShineBreaker/monorepo 的 Release 源码包，guix refresh 没有 updater；由 Python updater 按 release-tag-prefix ^nosdshell-v 更新",
-    "nosd-blur": "与 nosdshell 取同一份 Release 源码包，guix refresh 没有 updater；由 Python updater 更新",
-    "nosd-helpers": "与 nosdshell 取同一份 Release 源码包，guix refresh 没有 updater；由 Python updater 更新",
-    "nosd-theme": "与 nosdshell 取同一份 Release 源码包，guix refresh 没有 updater；由 Python updater 更新",
     "nosd-gtk-theme": "取源是 ShineBreaker/monorepo 的 Release 源码包，guix refresh 没有 updater；由 Python updater 按 release-tag-prefix 更新",
     "nosd-kvantum-theme": "取源是 ShineBreaker/monorepo 的 Release 源码包，guix refresh 没有 updater；由 Python updater 按 release-tag-prefix 更新",
     "fcitx5-theme-nosd": "取源是 ShineBreaker/monorepo 的 Release 源码包，guix refresh 没有 updater；由 Python updater 按 release-tag-prefix 更新"
@@ -159,11 +156,8 @@
     "guix-center",
     "lzsync",
     "niricapture",
-    "nosd-blur",
     "nosd-gtk-theme",
-    "nosd-helpers",
     "nosd-kvantum-theme",
-    "nosd-theme",
     "nosdshell",
     "waydroid-helper-se"
   ],
