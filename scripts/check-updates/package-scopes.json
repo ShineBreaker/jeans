@@ -1,9 +1,10 @@
 {
-  "always": 15,
+  "always": 16,
   "always_update": [
     "agenote",
+    "bot-glance",
     "distrobox-se",
-    "dsh-glance",
+    "dsh-tui",
     "emacs-agenote",
     "fcitx5-theme-nosd",
     "guix-center",
@@ -67,6 +68,11 @@
       "build_system": "jeans-binary",
       "name": "biome-bin",
       "scope": "prebuilt"
+    },
+    {
+      "build_system": "cargo",
+      "name": "bot-glance",
+      "scope": "always"
     },
     {
       "build_system": "jeans-binary",
@@ -165,7 +171,7 @@
     },
     {
       "build_system": "cargo",
-      "name": "dsh-glance",
+      "name": "dsh-tui",
       "scope": "always"
     },
     {
@@ -1154,7 +1160,7 @@
       "scope": "prebuilt"
     }
   ],
-  "packages_total": 227,
+  "packages_total": 228,
   "prebuilt": 160,
   "prebuilt_packages": [
     "amber-pm",
@@ -1164,9 +1170,9 @@
     "winapps"
   ],
   "probe_coverage": 1.0,
-  "python_selected": 210,
+  "python_selected": 211,
   "scope": "all",
-  "selected": 227,
+  "selected": 228,
   "skip_packages": [
     "emacs-ghostel",
     "font-sarasa-gothic-nerd",

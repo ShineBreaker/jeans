@@ -14,6 +14,7 @@
 | `alma-bin`             | AI agent harness and GUI client for herdr                             |
 | `antigravity`          | Google's agent-first desktop workspace                                |
 | `antigravity-cli`      | Terminal front end for Google Antigravity's coding agents             |
+| `bot-glance`           | Native GTK4 companion and on-demand WebKit shell for DeepSeek Harness |
 | `cindy-browser-native` | Native messaging host for the Cindy Chrome extension                  |
 | `cindy-cn-bin`         | Open-source AI agent desktop client                                   |
 | `claude-code`          | Anthropic's agentic coding tool that runs in the terminal             |
@@ -23,7 +24,7 @@
 | `crush-bin`            | AI-powered coding assistant that runs in the terminal                 |
 | `cua-driver-bin`       | Cross-platform computer-use automation driver                         |
 | `deepseek-harness-bin` | DeepSeek Harness CLI                                                  |
-| `dsh-glance`           | Native GTK4 companion and on-demand WebKit shell for DeepSeek Harness |
+| `dsh-tui`              | Terminal client for DeepSeek Harness Workspace and DS-Bot             |
 | `eta-desktop-bin`      | Native desktop client for the Eta multi-agent workspace               |
 | `eta-host-bin`         | Always-on host for the Eta multi-agent workspace                      |
 | `github-copilot`       | Agent-native GitHub Copilot desktop application                       |
