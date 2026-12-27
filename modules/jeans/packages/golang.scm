@@ -306,7 +306,7 @@ the text stack of the mygo native user interface.")
 (define-public go-github-com-egoist-mygo
   (package
     (name "go-github-com-egoist-mygo")
-    (version "1.0.0-beta.14")
+    (version "1.0.0-beta.16")
     (source
      (origin
        (method git-fetch)
@@ -315,7 +315,7 @@ the text stack of the mygo native user interface.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1qcc3lyyjqk1lcm3asmgs4nnm3apa4sy9bssn4qqmyqn298wbmby"))))
+        (base32 "0lms0pf60xwhzxkkczzigdah0wz4z73b5x01h7i74fl2fsai5g77"))))
     (build-system go-build-system)
     (arguments
      (list #:import-path "github.com/egoist/mygo"

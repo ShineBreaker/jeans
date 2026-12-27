@@ -1490,7 +1490,7 @@ Linux release.")
 (define-public guix-center
   (package
     (name "guix-center")
-    (version "1.7.0")
+    (version "1.8.0")
     (source
      (origin
        (method url-fetch)
@@ -1498,7 +1498,7 @@ Linux release.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "guix-center-v" version "/guix-center-" version "-src.tar.gz"))
        (sha256
-        (base32 "06anajfs5kh7rgrrv9bjycp7hi6fa4fdls201v790hjg0xyw7ja2"))))
+        (base32 "0cb4szayn94wadfiq9hqwnbafzvi6w1hrs42zdhwp0q5lvn89fhl"))))
     (build-system go-build-system)
     (arguments
      (list
