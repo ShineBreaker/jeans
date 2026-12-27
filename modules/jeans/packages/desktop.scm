@@ -2316,14 +2316,14 @@ because the upstream script only handles Debian and Fedora trust layouts.")
 (define-public nosdshell
   (package
     (name "nosdshell")
-    (version "1.8.3")
+    (version "1.8.4")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "nosdshell-v" version "/nosdshell-" version ".tar.gz"))
-       (sha256 (base32 "0sp0xgcb6ivwmq8s2qgh8092clf9dzfvr9hlnlv7j1ny3f1alcd1"))))
+       (sha256 (base32 "04p701xicc1i25zx9z24px5xxl12s78g1hrxsg16hl623pxamddh"))))
     (build-system cargo-build-system)
     (arguments
      (list

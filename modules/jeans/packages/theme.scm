@@ -404,29 +404,3 @@ installed under @file{share/fcitx5/themes/}.")
     (properties `((upstream-name . "nosd")
                   (release-tag-prefix . "^fcitx5-theme-nosd-v")))
     (license license:gpl3+)))
-
-;;; Union of all theme components — the one-stop install matching the old
-;;; nosd-app-themes package's coverage (plus the fcitx5 skins).
-(define-public nosd-themes
-  (package
-    (name "nosd-themes")
-    (version (package-version nosd-gtk-theme))
-    (source #f)
-    (build-system trivial-build-system)
-    (arguments
-     (list
-      #:modules '((guix build union))
-      #:builder
-      #~(begin
-          (use-modules (guix build union))
-          (union-build #$output
-                       (list #$nosd-gtk-theme
-                             #$nosd-kvantum-theme
-                             #$fcitx5-theme-nosd)))))
-    (inputs (list nosd-gtk-theme nosd-kvantum-theme fcitx5-theme-nosd))
-    (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/linux/nosd")
-    (synopsis "All nosd themes (GTK + Kvantum + fcitx5)")
-    (description
-     "Union package installing every nosd theme component at once:
-nosd-gtk-theme, nosd-kvantum-theme and fcitx5-theme-nosd.")
-    (license license:gpl3+)))

@@ -313,7 +313,6 @@
 | `kvantum-qt5`          | SVG-based theme engine for Qt5                                              |
 | `nosd-gtk-theme`       | DDE 15-style GTK themes for the nosDshell desktop                           |
 | `nosd-kvantum-theme`   | nosd Kvantum theme for Qt applications                                      |
-| `nosd-themes`          | All nosd themes (GTK + Kvantum + fcitx5)                                    |
 | `orchis-kde-themes`    | Orchis themes for KDE Plasma                                                |
 | `vimix-gtk-themes`     | Vimix is a flat Material Design theme for GTK 3, GTK 2 and Gnome-Shell etc. |
 | `vimix-kvantum-themes` | Vimix Kvantum themes for KDE Plasma                                         |
