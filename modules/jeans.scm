@@ -10,6 +10,7 @@
              (define %public-modules
                 '((gnu)
                   (guix utils)
+                  (jeans licenses)
                   (jeans telemetry)
                   (jeans packages agent)
                   (jeans packages android)

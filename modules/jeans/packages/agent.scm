@@ -67,6 +67,7 @@
   #:use-module (guix packages)
   #:use-module (jeans build-system binary)
   #:use-module (jeans build-system electron)
+  #:use-module (jeans licenses)
   #:use-module (jeans packages rust-crates) ; bot-glance、dsh-tui 等 cargo inputs
   #:use-module (jeans telemetry)
   #:use-module ((guix licenses)
@@ -3410,7 +3411,7 @@ desktop shell.")
     (description
      "bot-glance provides a lightweight native GTK4 floating widget and an
 on-demand WebKitGTK main window for a local DeepSeek Harness web service.")
-    (license (license:nonfree "https://github.com/the-shop/mitnc/blob/main/LICENSE"))
+    (license mitnc-1.0)
     (supported-systems '("x86_64-linux"))))
 
 ;;; dsh-tui --- DeepSeek Harness Workspace 与 DS-Bot 的纯终端客户端
@@ -3474,7 +3475,7 @@ on-demand WebKitGTK main window for a local DeepSeek Harness web service.")
      "dsh-tui is a self-contained terminal client for a local DeepSeek Harness
 web workspace and the DS-Bot local API.  It renders an opencode-style terminal
 interface and has no GTK, WebKit, GStreamer, or Wayland dependencies.")
-    (license (license:nonfree "https://github.com/the-shop/mitnc/blob/main/LICENSE"))))
+    (license mitnc-1.0)))
 
 ;;; Eta Host：Eta 的常驻宿主（MIT，0xfe-project/eta）。桌面端与移动端都只是
 ;;; 客户端。agent loop、会话、插件与代码工作区都在宿主里跑，宿主对外

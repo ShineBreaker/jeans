@@ -1,5 +1,5 @@
 {
-  "always": 16,
+  "always": 13,
   "always_update": [
     "agenote",
     "bot-glance",
@@ -10,11 +10,8 @@
     "guix-center",
     "lzsync",
     "niricapture",
-    "nosd-blur",
     "nosd-gtk-theme",
-    "nosd-helpers",
     "nosd-kvantum-theme",
-    "nosd-theme",
     "nosdshell",
     "waydroid-helper-se"
   ],
@@ -27,6 +24,11 @@
     {
       "build_system": "jeans-binary",
       "name": "ai-usagebar-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "alma-bin",
       "scope": "prebuilt"
     },
     {
@@ -147,11 +149,6 @@
     {
       "build_system": "jeans-binary",
       "name": "deepseek-harness-bin",
-      "scope": "prebuilt"
-    },
-    {
-      "build_system": "jeans-electron",
-      "name": "deepseek-harness-desktop-bin",
       "scope": "prebuilt"
     },
     {
@@ -600,6 +597,11 @@
       "scope": "prebuilt"
     },
     {
+      "build_system": "jeans-binary",
+      "name": "gocut",
+      "scope": "prebuilt"
+    },
+    {
       "build_system": "go",
       "name": "go-github-com-egoist-mygo",
       "scope": "source"
@@ -611,23 +613,18 @@
     },
     {
       "build_system": "go",
-      "name": "go-github-com-go-text-typesetting",
+      "name": "go-github-com-google-go-attestation",
       "scope": "source"
     },
     {
       "build_system": "go",
-      "name": "go-github-com-google-go-attestation",
+      "name": "go-github-com-go-text-typesetting",
       "scope": "source"
     },
     {
       "build_system": "go",
       "name": "go-go-mozilla-org-pkcs7",
       "scope": "source"
-    },
-    {
-      "build_system": "jeans-binary",
-      "name": "gocut",
-      "scope": "prebuilt"
     },
     {
       "build_system": "go",
@@ -671,7 +668,17 @@
     },
     {
       "build_system": "copy",
+      "name": "intel-npu-driver-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "copy",
       "name": "iterm2-color-schemes",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "java-analyzer-bin",
       "scope": "prebuilt"
     },
     {
@@ -755,6 +762,11 @@
       "scope": "prebuilt"
     },
     {
+      "build_system": "jeans-binary",
+      "name": "mise-bin",
+      "scope": "prebuilt"
+    },
+    {
       "build_system": "gnu",
       "name": "mokutil",
       "scope": "source"
@@ -790,6 +802,11 @@
       "scope": "prebuilt"
     },
     {
+      "build_system": "jeans-binary",
+      "name": "nex-bin",
+      "scope": "prebuilt"
+    },
+    {
       "build_system": "cmake",
       "name": "niricapture",
       "scope": "always"
@@ -800,18 +817,8 @@
       "scope": "source"
     },
     {
-      "build_system": "cargo",
-      "name": "nosd-blur",
-      "scope": "always"
-    },
-    {
       "build_system": "copy",
       "name": "nosd-gtk-theme",
-      "scope": "always"
-    },
-    {
-      "build_system": "cargo",
-      "name": "nosd-helpers",
       "scope": "always"
     },
     {
@@ -821,18 +828,13 @@
     },
     {
       "build_system": "cargo",
-      "name": "nosd-theme",
+      "name": "nosdshell",
       "scope": "always"
     },
     {
       "build_system": "trivial",
       "name": "nosd-themes",
       "scope": "prebuilt"
-    },
-    {
-      "build_system": "copy",
-      "name": "nosdshell",
-      "scope": "always"
     },
     {
       "build_system": "jeans-binary",
@@ -848,11 +850,6 @@
       "build_system": "cargo",
       "name": "oo7",
       "scope": "source"
-    },
-    {
-      "build_system": "jeans-binary",
-      "name": "open-wallpaper-engine-bin",
-      "scope": "prebuilt"
     },
     {
       "build_system": "jeans-binary",
@@ -882,6 +879,11 @@
     {
       "build_system": "gnu",
       "name": "opentabletdriver-udev-rules",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "open-wallpaper-engine-bin",
       "scope": "prebuilt"
     },
     {
@@ -946,6 +948,26 @@
     },
     {
       "build_system": "pyproject",
+      "name": "python-openvino-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "pyproject",
+      "name": "python-openvino-genai-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "pyproject",
+      "name": "python-openvino-telemetry-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "pyproject",
+      "name": "python-openvino-tokenizers-bin",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "pyproject",
       "name": "python-pywayland",
       "scope": "source"
     },
@@ -958,11 +980,6 @@
       "build_system": "jeans-electron",
       "name": "qoder-cn",
       "scope": "prebuilt"
-    },
-    {
-      "build_system": "qt",
-      "name": "quickshell-nosd-git",
-      "scope": "source"
     },
     {
       "build_system": "gnu",
@@ -1160,8 +1177,8 @@
       "scope": "prebuilt"
     }
   ],
-  "packages_total": 228,
-  "prebuilt": 160,
+  "packages_total": 232,
+  "prebuilt": 168,
   "prebuilt_packages": [
     "amber-pm",
     "colloid-gtk-theme",
@@ -1170,9 +1187,9 @@
     "winapps"
   ],
   "probe_coverage": 1.0,
-  "python_selected": 211,
+  "python_selected": 215,
   "scope": "all",
-  "selected": 228,
+  "selected": 232,
   "skip_packages": [
     "emacs-ghostel",
     "font-sarasa-gothic-nerd",
@@ -1192,5 +1209,5 @@
     "sbcl-webview",
     "webview"
   ],
-  "source": 52
+  "source": 51
 }
