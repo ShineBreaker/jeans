@@ -3260,7 +3260,7 @@ desktop shell.")
 (define-public bot-glance
   (package
     (name "bot-glance")
-    (version "0.1.0")
+    (version "0.1.2")
     (source
      (origin
        (method url-fetch)
@@ -3268,7 +3268,7 @@ desktop shell.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "bot-glance-v" version "/bot-glance-" version ".tar.gz"))
        (sha256
-        (base32 "19kq8xpl8p1nbzr8l6naaa0lwilgrl2h3yasnm66qdxk2dpizlvl"))))
+        (base32 "1qv0gs4wq3c6wnxyvhhcq6i00ivpa7a5yw91rkb1a92in7hqbvbi"))))
     (build-system cargo-build-system)
     (arguments
      (list
