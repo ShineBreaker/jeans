@@ -1394,7 +1394,7 @@ release.")
 (define-public alma-bin
   (package
     (name "alma-bin")
-    (version "0.4.3089")
+    (version "0.4.3128")
     (source
      (origin
        (method url-fetch)
@@ -1402,7 +1402,7 @@ release.")
              "https://github.com/yetone/alma-releases/releases/download/v"
              version "/alma-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "1ys6aa6i7z3xk8lf1l5rysjwkf0a33wm7s17q33bcmsyyplp1vjh"))))
+        (base32 "1fkhfs4yjq628rnp2g6bxxpmc10x3356nkcbpj35hm4fwrdlda75"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2447,7 +2447,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.193")
+    (version "5.1.196")
     (source
      (origin
        (method url-fetch)
@@ -2455,7 +2455,7 @@ release and needs the @code{nix-ld} system service to run.")
              "https://github.com/code-yeongyu/oh-my-openagent/releases/download/"
              "v" version "/omo-linux-x64"))
        (sha256
-        (base32 "1is26jwhc3wxdfsaaf84bj3skxpjzc13ybpanpivgadpni4g2knp"))))
+        (base32 "08lcc9vgs4f2krhgmp5nk4w5qzpjfcshmm2642p5lc9awp9b5cgf"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2626,7 +2626,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.7738")
+    (version "0.1.7838")
     (source
      (origin
        (method url-fetch)
@@ -2634,7 +2634,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "1ijx52zdwbdvzahc434f8ybq9idh76dryi4p5af5af21qmh9qbyv"))))
+        (base32 "1zyipxi9llnkr5ym0mhjhkka3hw0fjkm4hn1dy54a588czhzpvfg"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3038,7 +3038,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.1.6")
+    (version "1.1.7")
     (source
      (origin
        (method url-fetch)
@@ -3046,7 +3046,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "1k7y2wpwjk0vq4bib9flakxlabghmm16w3yadnc3pqrn6d27faml"))))
+        (base32 "0nkxq4l03ph78b02bdp5zj3hn86l13r2ll87arrm9jg7r7l3459m"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3624,7 +3624,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.2.0")
+    (version "0.2.1-rc.4")
     (source
      (origin
        (method url-fetch)
@@ -3632,7 +3632,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "0v5y4lyyyqa3l3rph7c7fr9vfp1d7kjf68lzp5gybjxb3fj3kxv7"))))
+        (base32 "1gcwsdl7qqrkshn0kp2p21c0dxgksrn3hkaf1a4hc5dbsfg6yl5a"))))
     (build-system binary-build-system)
     (arguments
      (list

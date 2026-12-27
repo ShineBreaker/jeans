@@ -417,7 +417,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.62")
+    (version "4.0.63")
     (source
      (origin
        (method url-fetch)
@@ -425,7 +425,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "12s7nnbjpbqc1xzbq5lfmcyjb7wyb5gvr496402srydrrzf0fgka"))))
+        (base32 "1f53bbcvpndcpxdzzgvb61yjcy9cr2gl92sdakadsn1s14638mn4"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -856,7 +856,7 @@ JSON, YAML, Markdown and GraphQL.")
 (define-public officecli-bin
   (package
     (name "officecli-bin")
-    (version "1.0.166")
+    (version "1.0.167")
     (source
      (origin
        (method url-fetch)
@@ -865,7 +865,7 @@ JSON, YAML, Markdown and GraphQL.")
              version
              "/officecli-linux-x64"))
        (sha256
-        (base32 "04j7nhk5wqnnzjil2zrvx0prsip201gjhpihkbl0pcd35vra275v"))))
+        (base32 "01955y8j3dai6p04igqdhvsv80axhdypfw6rysclmjr0rbhl1lwy"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1891,7 +1891,7 @@ instead of XWayland.")
 (define-public mise-bin
   (package
     (name "mise-bin")
-    (version "2026.12.18")
+    (version "2026.12.19")
     (source
      (origin
        (method url-fetch)
@@ -1899,7 +1899,7 @@ instead of XWayland.")
              "https://github.com/jdx/mise/releases/download/v"
              version "/mise-v" version "-linux-x64.tar.xz"))
        (sha256
-        (base32 "0f7z1j3r0ym4q8pwjh6aiksgvi911xg4fh3b3ly6j3681v7mkddh"))))
+        (base32 "0g76nlva00gd67dm7c6hcr6l7h219ynf4azmih77dv0l7ysbslk3"))))
     (build-system binary-build-system)
     (arguments
      (list

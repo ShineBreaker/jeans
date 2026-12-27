@@ -1389,7 +1389,7 @@ frontend and the CLI.")
 (define-public emacs-dsh
   (package
     (name "emacs-dsh")
-    (version "0.8.0")
+    (version "0.9.0")
     (source
      (origin
        (method git-fetch)
@@ -1398,7 +1398,7 @@ frontend and the CLI.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1gzy5xxm0p0gxl68d0cskn1w09l5w54567mfpcpirx38l596isrj"))))
+        (base32 "1jisk08iyc5pf2v9pcyh5m1c80sfs1qrs344z0gd64m9ka7x07hq"))))
     (build-system emacs-build-system)
     (arguments
      (list
@@ -1432,8 +1432,8 @@ install it on demand when it is missing.")
 ;;; replicated here in batch mode, which is all it ever needed.
 
 (define-public emacs-minibuffer-frame
-  (let ((commit "48d84b60773d194d3f896844f52c6cce7c325971")
-        (revision "1"))
+  (let ((commit "e42c0c4fe88a0f151d7999ee1a7bdd2da4c0d5a0")
+        (revision "2"))
     (package
       (name "emacs-minibuffer-frame")
       (version (git-version "1.0.0" revision commit))
@@ -1445,7 +1445,7 @@ install it on demand when it is missing.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0rfphkcm8h6avpkzg4338xj2bb4py6xppfj1i2450bilyabzidcr"))))
+          (base32 "09c5s2sxjpm166fdd0zv0aygr6r1v5r4h2sb953bb81d9jcmwmkw"))))
       (build-system emacs-build-system)
       (arguments
        (list #:test-command

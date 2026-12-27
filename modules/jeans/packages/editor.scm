@@ -214,8 +214,8 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
 ;;; e.g. tree-sitter-json and point LD_LIBRARY_PATH at its lib/ to
 ;;; enable syntax highlighting for that language.
 (define-public lem-next
-  (let ((commit "dbaaa28d2b6024d800bc81ebf511f1df8cb4d930")
-        (revision "26"))
+  (let ((commit "01022cf73155c2ca0d010a1f88506d6531811053")
+        (revision "27"))
     (package
       (inherit lem)
       (name "lem-next")
@@ -228,7 +228,7 @@ the webview (GTK/WebKitGTK) frontend with an ncurses fallback.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "16cy1jsn0b71c5z2574x1ly3gd8n4fc5cx7h9420qdnxrp41pkyy"))
+          (base32 "16ngaicj49y14w43z181bwg0lsxl2sbxwnd47r912xizmps3yimn"))
          (patches
           (map canonicalize-path
                (search-patches

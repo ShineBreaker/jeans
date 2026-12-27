@@ -451,7 +451,7 @@ and enable them through the udev service, or add the vendor's rule to
 (define-public scrcpy
   (package
     (name "scrcpy")
-    (version "5.1")
+    (version "5.2")
     (source
      (origin
        (method git-fetch)
@@ -460,7 +460,7 @@ and enable them through the udev service, or add the vendor's rule to
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0pa9iybpfrzmmnqc5yvsf7clvbkcdx74ryaqki319r9mhyl26vip"))))
+        (base32 "0in49w1qvqzwlp5vc33zar0q2z3bm8fkl65g33l9c688q5kgfw55"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -474,7 +474,7 @@ and enable them through the udev service, or add the vendor's rule to
                         version "/scrcpy-server-v" version))
                   (file-name (string-append "scrcpy-server-v" version))
                   (sha256
-                   (base32 "0f8pbkqlg3j3ds42lc2x5b6y9zd0l92fyzjdngrms0afcg4q5nvs"))))
+                   (base32 "0mkymqdcg1fyjvhp58gvk6lh2ljqc6jld7cyfpxaswjvcz5pgh14"))))
               ;; Look the server up under the store 'prefix' rather than
               ;; next to the executable.
               "-Dportable=false"

@@ -4,5 +4,20 @@
   },
   "python-rjieba-bin": {
     "last_checked": "2026-12-25"
+  },
+  "python-openvino-bin": {
+    "last_checked": "2026-12-27"
+  },
+  "python-openvino-tokenizers-bin": {
+    "last_checked": "2026-12-27"
+  },
+  "python-openvino-genai-bin": {
+    "last_checked": "2026-12-27"
+  },
+  "python-openvino-telemetry-bin": {
+    "last_checked": "2026-12-27"
+  },
+  "intel-npu-driver-bin": {
+    "last_checked": "2026-12-27"
   }
 }
