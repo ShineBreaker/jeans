@@ -3228,8 +3228,8 @@ desktop shell.")
     (license license:expat)
     (supported-systems '("x86_64-linux"))))
 
-;;; bot-glance --- DeepSeek Harness 的原生 GTK4 桌面伴侣与按需 WebKitGTK
-;;; 主窗口（ShineBreaker/monorepo 的 apps/agents/bot-glance，Rust）。0.1.0
+;;; bot-glance --- DeepSeek Harness 的原生 GTK4 桌面伴侣与可插拔 DSH 前端启动器
+;;; （ShineBreaker/monorepo 的 apps/agents/bot-glance，Rust）。0.1.0
 ;;; 起许可证改为 MIT + NO CLAUDE（LicenseRef-MITNC-1.0，source-available，
 ;;; 非 OSI 开源）。
 ;;;
@@ -3243,10 +3243,10 @@ desktop shell.")
 ;;;   发版线（config.json 的 always_update 名单）。
 ;;; - Cargo Workspace 根是虚拟清单，桌面二进制在成员包 crates/bot-glance，
 ;;;   必须用 #:cargo-install-paths 显式指定。
-;;; - 274 个 crate 依赖由 guix import crate --lockfile 导入 rust-crates.scm，
+;;; - 278 个 crate 依赖由 guix import crate --lockfile 导入 rust-crates.scm，
 ;;;   经 merge_crate_inputs.py 合并为 bot-glance 的 input 列表。
-;;; - 系统库：gtk4、webkitgtk 6.0、gtk4-layer-shell、gstreamer（桌宠
-;;;   VP9-alpha 解码）、glib-networking（WebKit TLS 走 GIO 模块）、
+;;; - 系统库：gtk4、gtk4-layer-shell、gstreamer（桌宠 VP9-alpha 解码）、
+;;;   glib-networking、
 ;;;   librsvg/gdk-pixbuf loader cache、oniguruma（syntect 的 onig 后端）、
 ;;;   zstd:lib（zstd-sys 的 .pc 在 lib 输出）；oniguruma/zstd 的 pkgconfig
 ;;;   目录写进 PKG_CONFIG_PATH，让 onig_sys 的 build.rs 能找到。
@@ -3254,13 +3254,13 @@ desktop shell.")
 ;;;   GTK_PATH / GIO_EXTRA_MODULES，另加 GUIX_LOCPATH（用真实目录，避免
 ;;;   bwrap 拒绝符号链接）、GUIX_GDK_PIXBUF_MODULE_FILES 与
 ;;;   GST_PLUGIN_SYSTEM_PATH。
-;;; - 无应用内更新器（更新由 channel 管理）；DSH 设置插件、DS Bot 适配插件
-;;;   与 Alma 桥接插件是纯 JS/TS，构建期不跑 Node，原样装到
-;;;   share/bot-glance/{plugin,dsbot-plugin,alma-plugin}。
+;;; - 无应用内更新器（更新由 channel 管理）；Alma 桥接插件是纯 JS/TS，
+;;;   构建期不跑 Node，原样装到 share/bot-glance/alma-plugin。DSH 外观插件
+;;;   与 DS Bot 适配插件已随前端迁到 dsh-glance 包。
 (define-public bot-glance
   (package
     (name "bot-glance")
-    (version "0.1.2")
+    (version "0.2.0")
     (source
      (origin
        (method url-fetch)
@@ -3268,7 +3268,7 @@ desktop shell.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "bot-glance-v" version "/bot-glance-" version ".tar.gz"))
        (sha256
-        (base32 "1qv0gs4wq3c6wnxyvhhcq6i00ivpa7a5yw91rkb1a92in7hqbvbi"))))
+        (base32 "0idm1cyaksbjhyy6k984h6dyxxfwfjvr2zdd8ci57f5l5ggddmmk"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -3321,34 +3321,8 @@ desktop shell.")
                 (mkdir-p (dirname png))
                 (copy-file "assets/bot-glance.svg" svg)
                 (copy-file "assets/bot-glance.png" png))))
-          ;; DSH 设置插件是纯 JS，不需要在构建期跑 Node；只安装运行时文件，测试留在仓库里。
-          (add-after 'install 'install-bot-glance-dsh-plugin
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (plugin (string-append out "/share/bot-glance/plugin")))
-                (mkdir-p (string-append plugin "/lib"))
-                (for-each (lambda (file)
-                            (copy-file (string-append
-                                        "plugins/bot-glance-dsh-plugin/" file)
-                                       (string-append plugin "/" file)))
-                          '("cordis.patch.yml" "package.json"))
-                (copy-recursively "plugins/bot-glance-dsh-plugin/lib"
-                                  (string-append plugin "/lib")))))
-          ;; DS Bot 适配是包内附带的第二个 DSH 插件：只装运行时文件，测试留在仓库里。
-          (add-after 'install-bot-glance-dsh-plugin 'install-bot-glance-dsbot-plugin
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (plugin (string-append out "/share/bot-glance/dsbot-plugin")))
-                (mkdir-p (string-append plugin "/lib"))
-                (for-each (lambda (file)
-                            (copy-file (string-append
-                                        "plugins/bot-glance-dsbot-plugin/" file)
-                                       (string-append plugin "/" file)))
-                          '("cordis.patch.yml" "package.json"))
-                (copy-recursively "plugins/bot-glance-dsbot-plugin/lib"
-                                  (string-append plugin "/lib")))))
           ;; Alma 桌宠桥接插件：纯 JS/TS 文件，不需要构建期 Node。
-          (add-after 'install-bot-glance-dsbot-plugin 'install-bot-glance-alma-plugin
+          (add-after 'install 'install-bot-glance-alma-plugin
             (lambda* (#:key outputs #:allow-other-keys)
               (let* ((out (assoc-ref outputs "out"))
                      (plugin (string-append out "/share/bot-glance/alma-plugin")))
@@ -3389,7 +3363,6 @@ desktop shell.")
      (append (cargo-inputs 'bot-glance
                            #:module '(jeans packages rust-crates))
              (list gtk
-                   webkitgtk
                    gtk4-layer-shell
                    wayland
                    librsvg
@@ -3407,10 +3380,148 @@ desktop shell.")
     (home-page
      (string-append "https://github.com/ShineBreaker/monorepo/tree/main/"
                     "apps/agents/bot-glance"))
-    (synopsis "Native GTK4 companion and on-demand WebKit shell for DeepSeek Harness")
+    (synopsis "Native GTK4 companion and pluggable DSH frontend launcher")
     (description
-     "bot-glance provides a lightweight native GTK4 floating widget and an
-on-demand WebKitGTK main window for a local DeepSeek Harness web service.")
+     "bot-glance provides a lightweight native GTK4 desktop companion, quick
+prompt, notifications and multi-backend bot management for Alma and DeepSeek
+Harness; the DSH WebKit frontend is provided by the separate dsh-glance package
+and opened through dsh:// deep links.")
+    (license mitnc-1.0)
+    (supported-systems '("x86_64-linux"))))
+
+;;; dsh-glance --- DeepSeek Harness Web 前端外壳（ShineBreaker/monorepo 的
+;;; apps/agents/dsh-glance，Rust）。2.0.0 起以独立大版本区分旧 1.x dsh-glance
+;;; 系列；许可证 MIT + NO CLAUDE（LicenseRef-MITNC-1.0）。
+;;;
+;;; 打包要点（不进 description）：
+;;; - 取源是 Release 附带的源码包 dsh-glance-<版本>.tar.gz；版本跟踪由 Python
+;;;   updater 按 release-tag-prefix 属性认领 dsh-glance-v* 这条发版线
+;;;   （config.json 的 always_update 名单）。
+;;; - 224 个 crate 依赖由 guix import crate --lockfile 导入 rust-crates.scm，
+;;;   经 merge_crate_inputs.py 合并为 dsh-glance 的 input 列表。
+;;; - 系统库：gtk4、webkitgtk 6.0、wayland、gstreamer（WebKit 媒体管线）、
+;;;   glib-networking（WebKit TLS 走 GIO 模块）、librsvg/gdk-pixbuf loader cache。
+;;; - 外观插件与 DS Bot 适配插件是纯 JS，构建期不跑 Node，装到
+;;;   share/dsh-glance/{plugin,dsbot-plugin}。
+(define-public dsh-glance
+  (package
+    (name "dsh-glance")
+    (version "2.0.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/ShineBreaker/monorepo/releases/download/"
+             "dsh-glance-v" version "/dsh-glance-" version ".tar.gz"))
+       (sha256
+        (base32 "06c9h6pganmmm706whmpjzjhinvl02rqwpdrmq1bbawz578kfjp8"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:tests? #f
+      #:rust rust
+      #:cargo-build-flags ''("--release")
+      #:imported-modules (append %cargo-build-system-modules
+                                 (source-module-closure
+                                  '((guix build glib-or-gtk-build-system))))
+      #:modules '((guix build cargo-build-system)
+                  ((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-desktop-file
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (desktop
+                      (string-append out "/share/applications"
+                                     "/dsh-glance.desktop")))
+                (mkdir-p (dirname desktop))
+                (copy-file "assets/dsh-glance.desktop" desktop)
+                (substitute* desktop
+                  (("@out@") out)))))
+          (add-after 'install-desktop-file 'install-icons
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (svg (string-append out "/share/icons/hicolor"
+                                         "/scalable/apps/dsh-glance.svg"))
+                     (png (string-append out "/share/icons/hicolor"
+                                         "/512x512/apps/dsh-glance.png")))
+                (mkdir-p (dirname svg))
+                (mkdir-p (dirname png))
+                (copy-file "assets/dsh-glance.svg" svg)
+                (copy-file "assets/dsh-glance.png" png))))
+          (add-after 'install 'install-dsh-glance-plugin
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (plugin (string-append out "/share/dsh-glance/plugin")))
+                (mkdir-p (string-append plugin "/lib"))
+                (for-each (lambda (file)
+                            (copy-file (string-append
+                                        "plugins/dsh-glance-plugin/" file)
+                                       (string-append plugin "/" file)))
+                          '("cordis.patch.yml" "package.json" "LICENSE"))
+                (copy-recursively "plugins/dsh-glance-plugin/lib"
+                                  (string-append plugin "/lib")))))
+          (add-after 'install-dsh-glance-plugin 'install-dsh-glance-dsbot-plugin
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (plugin (string-append out "/share/dsh-glance/dsbot-plugin")))
+                (mkdir-p (string-append plugin "/lib"))
+                (for-each (lambda (file)
+                            (copy-file (string-append
+                                        "plugins/dsh-glance-dsbot-plugin/" file)
+                                       (string-append plugin "/" file)))
+                          '("cordis.patch.yml" "package.json" "LICENSE"))
+                (copy-recursively "plugins/dsh-glance-dsbot-plugin/lib"
+                                  (string-append plugin "/lib")))))
+          (add-after 'install 'glib-or-gtk-compile-schemas
+            (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-compile-schemas))
+          (add-after 'install 'glib-or-gtk-wrap
+            (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap))
+          (add-after 'glib-or-gtk-wrap 'wrap-dsh-glance
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let ((bin (string-append (assoc-ref outputs "out")
+                                        "/bin/dsh-glance")))
+                (wrap-program bin
+                  `("GUIX_LOCPATH" ":" =
+                    (,(string-append #$glibc-utf8-locales "/lib/locale")))
+                  `("GUIX_GDK_PIXBUF_MODULE_FILES" ":" prefix
+                    (,(string-append #$gdk-pixbuf
+                                     "/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache")
+                     ,(string-append #$librsvg
+                                     "/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache")))
+                  `("GST_PLUGIN_SYSTEM_PATH" ":" prefix
+                    (,(string-append #$gstreamer "/lib/gstreamer-1.0")
+                     ,(string-append #$gst-plugins-base "/lib/gstreamer-1.0")
+                     ,(string-append #$gst-plugins-good "/lib/gstreamer-1.0")
+                     ,(string-append #$gst-plugins-bad "/lib/gstreamer-1.0"))))))))))
+    (native-inputs (list pkg-config wayland-protocols))
+    (inputs
+     (append (cargo-inputs 'dsh-glance
+                           #:module '(jeans packages rust-crates))
+             (list gtk
+                   webkitgtk
+                   wayland
+                   librsvg
+                   glib-networking
+                   gdk-pixbuf
+                   gstreamer
+                   gst-plugins-base
+                   gst-plugins-good
+                   gst-plugins-bad
+                   bash-minimal
+                   glibc-utf8-locales)))
+    (properties '((release-tag-prefix . "^dsh-glance-v")))
+    (home-page
+     (string-append "https://github.com/ShineBreaker/monorepo/tree/main/"
+                    "apps/agents/dsh-glance"))
+    (synopsis "Native GTK4 WebKit shell for the DeepSeek Harness web frontend")
+    (description
+     "dsh-glance is a standalone native GTK4 and WebKit6 shell for a local
+DeepSeek Harness web frontend.  It handles dsh:// deep links, ships the DSH
+appearance and DS-Bot adapter plugins, and keeps its own ~/.config/dsh-glance
+configuration namespace.")
     (license mitnc-1.0)
     (supported-systems '("x86_64-linux"))))
 
@@ -3430,6 +3541,7 @@ on-demand WebKitGTK main window for a local DeepSeek Harness web service.")
 ;;;   merge_crate_inputs.py 合并为 dsh-tui 的 input 列表。
 ;;; - 系统库：oniguruma（syntect 的 onig 后端）；pkg-config 供 onig_sys 探测，
 ;;;   其 .pc 目录写进 PKG_CONFIG_PATH。
+
 (define-public dsh-tui
   (package
     (name "dsh-tui")

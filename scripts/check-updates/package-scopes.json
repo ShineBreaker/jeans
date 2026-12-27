@@ -1,9 +1,10 @@
 {
-  "always": 13,
+  "always": 14,
   "always_update": [
     "agenote",
     "bot-glance",
     "distrobox-se",
+    "dsh-glance",
     "dsh-tui",
     "emacs-agenote",
     "fcitx5-theme-nosd",
@@ -164,6 +165,11 @@
     {
       "build_system": "go",
       "name": "distrobox-se",
+      "scope": "always"
+    },
+    {
+      "build_system": "cargo",
+      "name": "dsh-glance",
       "scope": "always"
     },
     {
@@ -597,6 +603,11 @@
       "scope": "prebuilt"
     },
     {
+      "build_system": "jeans-binary",
+      "name": "gocut",
+      "scope": "prebuilt"
+    },
+    {
       "build_system": "go",
       "name": "go-github-com-egoist-mygo",
       "scope": "source"
@@ -608,23 +619,18 @@
     },
     {
       "build_system": "go",
-      "name": "go-github-com-go-text-typesetting",
+      "name": "go-github-com-google-go-attestation",
       "scope": "source"
     },
     {
       "build_system": "go",
-      "name": "go-github-com-google-go-attestation",
+      "name": "go-github-com-go-text-typesetting",
       "scope": "source"
     },
     {
       "build_system": "go",
       "name": "go-go-mozilla-org-pkcs7",
       "scope": "source"
-    },
-    {
-      "build_system": "jeans-binary",
-      "name": "gocut",
-      "scope": "prebuilt"
     },
     {
       "build_system": "go",
@@ -827,11 +833,6 @@
       "scope": "always"
     },
     {
-      "build_system": "trivial",
-      "name": "nosd-themes",
-      "scope": "prebuilt"
-    },
-    {
       "build_system": "cargo",
       "name": "nosdshell",
       "scope": "always"
@@ -850,11 +851,6 @@
       "build_system": "cargo",
       "name": "oo7",
       "scope": "source"
-    },
-    {
-      "build_system": "jeans-binary",
-      "name": "open-wallpaper-engine-bin",
-      "scope": "prebuilt"
     },
     {
       "build_system": "jeans-binary",
@@ -884,6 +880,11 @@
     {
       "build_system": "gnu",
       "name": "opentabletdriver-udev-rules",
+      "scope": "prebuilt"
+    },
+    {
+      "build_system": "jeans-binary",
+      "name": "open-wallpaper-engine-bin",
       "scope": "prebuilt"
     },
     {
@@ -1178,7 +1179,7 @@
     }
   ],
   "packages_total": 232,
-  "prebuilt": 168,
+  "prebuilt": 167,
   "prebuilt_packages": [
     "amber-pm",
     "colloid-gtk-theme",
