@@ -614,6 +614,19 @@ of Emacs Lisp projects.  This package provides the prebuilt binary release.")
 ;;; NOTE: neomacs-bin 永不迁移到 binary-build-system：自定位二进制
 ;;; （按 current_exe/argv[0] 探测资源与运行模式，wrap 改名即破坏），且
 ;;; archlib 版本化布局 + local-file 输入需手写 phases，通用参数覆盖不了。
+
+;; Upstream's neomacs.desktop has no MimeType= line at all (never had;
+;; the etc/emacs*.desktop files it carries are GNU Emacs' own and stay
+;; under share/neomacs/etc, not share/applications), so the desktop
+;; database never lists NEO Emacs for any file type.  Register the same
+;; set GNU Emacs' etc/emacs.desktop and etc/emacsclient.desktop do.
+(define %emacs-desktop-mime-types
+  (string-append
+   "text/english;text/plain;text/x-makefile;text/x-c++hdr;text/x-c++src;"
+   "text/x-chdr;text/x-csrc;text/x-java;text/x-moc;text/x-pascal;"
+   "text/x-tcl;text/x-tex;application/x-shellscript;text/x-c;text/x-c++;"
+   "x-scheme-handler/org-protocol;"))
+
 (define-public neomacs-bin
   (package
     (name "neomacs-bin")
@@ -745,7 +758,10 @@ of Emacs Lisp projects.  This package provides the prebuilt binary release.")
                              (string-append apps "/neomacs.desktop"))
                   (substitute* (string-append apps "/neomacs.desktop")
                     (("Exec=neomacs")
-                     (string-append "Exec=" out "/bin/neomacs")))
+                     (string-append "Exec=" out "/bin/neomacs"))
+                    (("Categories=Development;TextEditor;")
+                     (string-append "Categories=Development;TextEditor;\n"
+                                    "MimeType=" #$%emacs-desktop-mime-types)))
                   (mkdir-p icons)
                   (copy-file "usr/share/icons/hicolor/scalable/apps/neomacs.svg"
                              (string-append icons "/neomacs.svg")))
@@ -1207,7 +1223,10 @@ x86_64 release.")
                      (string-append apps "/neomacs.desktop"))
                     (substitute* (string-append apps "/neomacs.desktop")
                       (("Exec=neomacs")
-                       (string-append "Exec=" bin "/neomacs")))
+                       (string-append "Exec=" bin "/neomacs"))
+                      (("Categories=Development;TextEditor;")
+                       (string-append "Categories=Development;TextEditor;\n"
+                                      "MimeType=" #$%emacs-desktop-mime-types)))
                     (copy-file
                      "crates/neomacs-display-runtime/assets/window-icon.svg"
                      (string-append icons "/neomacs.svg")))
