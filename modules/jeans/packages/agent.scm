@@ -423,6 +423,14 @@ installs Chromium and friends.")
                (search-path %load-path "jeans/build/asar-guix-paths.py"))
               "asar-guix-paths.py"))
 
+;;; 构建期从 app.asar 抽子树（并把 app.asar.unpacked 合并回来）。
+;;; 目前用它的是 deepseek-harness-bin：官方桌面 AppImage 把 dsh 运行时打在
+;;; app.asar 的 dsh/ 下，CLI 包需要把它还原成普通 node_modules 树。
+(define %asar-extract-script
+  (local-file (canonicalize-path
+               (search-path %load-path "jeans/build/extract-asar.py"))
+              "extract-asar.py"))
+
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
@@ -2330,10 +2338,6 @@ configure.  This package provides the prebuilt desktop release.")
               ("libxfixes" ,libxfixes)
               ("libxkbcommon" ,libxkbcommon)
               ("libxrandr" ,libxrandr)
-              ;; 与 deepseek-harness-desktop 共用同一组 input、同一顺序：两包
-              ;; 同为 Electron 44.7.0，上游主程序与 libffmpeg.so 逐字节相同，
-              ;; origin-rpath? 之后 RPATH 字符串一致，gc --optimise 才能把
-              ;; 229 MB 的主程序硬链接成一份。
               ("libappindicator" ,libappindicator)
               ("mesa" ,mesa)
               ("nss" ,nss)
@@ -3112,34 +3116,38 @@ required for the hosted features.")
     (license (license:nonfree "https://vibeloft.ai/terms"))
     (supported-systems '("x86_64-linux"))))
 
-;;; DeepSeek Harness CLI（dsh，MIT；第三方预编译 zip）。
+;;; DeepSeek Harness CLI（dsh，MIT；取自官方桌面 AppImage 的 dsh 运行时）。
 ;;;
-;;; 发行侧是 dsh-tauri/deepseek-harness-pkg 的 pnpm deploy 产物：整棵
-;;; node_modules（@deepseek-ai/dsh@0.3.0-rc.1 及其插件树）加根
-;;; package.json，无 ELF 入口——入口是
-;;; node_modules/@deepseek-ai/dsh/lib/bin.js（ESM，bin 名 dsh）。
-;;; 版本取 @deepseek-ai/dsh 本身；壳 package.json 的 0.3.0-alpha.1
-;;; 落后于依赖版本，不用。
+;;; 官方分发站（download.deepseek.com）的桌面 AppImage 在 app.asar 的 dsh/
+;;; 下打包了完整的 dsh 运行时（@deepseek-ai/dsh@<version> 及全部插件包，
+;;; 外加桌面壳用的 dsh-desktop-host）；原生模块在 app.asar.unpacked/dsh/。
+;;; 本包在构建期用 extract-asar.py 把 dsh/ 从 app.asar 抽出并合并
+;;; app.asar.unpacked，得到与运行时 asar 视图等价的 node_modules 树，
+;;; 入口仍是 node_modules/@deepseek-ai/dsh/lib/bin.js（由 Guix node 运行）。
+;;;
+;;; 上游此前的独立 CLI zip 来自第三方打包仓 dsh-tauri/deepseek-harness-pkg；
+;;; 改用官方 AppImage 里的同一棵 dsh 树更贴近上游，并与
+;;; deepseek-harness-desktop-bin 共用同一份 source（store 去重）。
 ;;;
 ;;; 布局：整树装 lib/deepseek-harness/（上游原名，不带 -bin 记号），
 ;;; bin/dsh 软链到入口后由 wrap-plan 注入 store node 的 PATH 运行
 ;;; （prettier-bin 同款）。node_modules 里混着 win32/darwin/arm64/musl
-;;; 的同名预编译（node-pty、koffi、sharp、sherpa、libreoffice-kit 的
+;;; 的同名预编译（node-pty、koffi、sherpa、libreoffice-kit 的
 ;;; frame-forwarding 等），patchelf-plan 只列 linux-x64 路径，其余
-;;; 文件留置不 patch，在 x86_64-linux 上不会被加载。sharp 的 @img/ 子树
-;;; (sharp 的 .node 与自带 libvips-cpp.so) 也整体跳过 patchelf：$ORIGIN 相对
-;;; RPATH 自足，而 libvips-cpp.so 的 .init 紧贴 ELF 头，patchelf 移位后
-;;; DT_INIT 仍指旧址（0x25c），加载即段错误，dsh web 上传图片解码会崩溃
-;;; （cindy-cn-bin 同款实证）。libreoffice-kit-linux-x64-glibc（约 244M）是
+;;; 文件留置不 patch，在 x86_64-linux 上不会被加载。sharp 的 prebuilt
+;;; （sharp-*.node 与自带 libvips-cpp.so）整体跳过 patchelf：$ORIGIN 相对
+;;; RUNPATH 自足，而 libvips-cpp.so 的 .init 紧贴 ELF 头（vaddr 0x25c），
+;;; patchelf 移位后 DT_INIT 仍指旧址，加载即段错误（cindy-cn-bin 同款
+;;; 实证）；libvips 的 NEEDED libstdc++.so.6 由运行它的 Guix node 已加载
+;;; 的同 soname 提供。libreoffice-kit-linux-x64-glibc（约 244M）是
 ;;; @deepseek-ai/libreoffice-kit 的文档转换后端，整装。rg
 ;;; （@vscode/ripgrep）是 static-pie、landlock-run 是静态 ELF，都不进
 ;;; patchelf-plan（静态文件 --set-rpath 必炸）。
 ;;;
-;;; 自动更新：上游 tag 是 dsh-<version>-<run id>，run id 每次发版都变、
-;;; 不可由 version 推导，guix refresh 的 URL 重建必然 404（与
-;;; piliplus-bin 同类盲区）。故进 refresh_exclude，由 SPECIAL_UPDATERS
-;;; 的 deepseek_harness_bin handler 按 release 列表首条资产重算
-;;; URL/hash 并改写 run id 字面量。
+;;; 自动更新：源是官方 CDN 的带版本 URL（更新 feed
+;;; dsh-desk/feeds/linux-x64/stable-linux.yml 给出），guix refresh 没有
+;;; updater；由 Python 兜底的 deepseek_harness 处理器读该 feed 跟踪
+;;; （见 config.json refresh_exclude）。
 
 (define-public deepseek-harness-bin
   (package
@@ -3149,23 +3157,19 @@ required for the hosted features.")
      (origin
        (method url-fetch)
        (uri (string-append
-             "https://github.com/dsh-tauri/deepseek-harness-pkg/releases/"
-             "download/dsh-" version "-52107260133/"
-             "deepseek-harness-pkg-linux.zip"))
+             "https://download.deepseek.com/dsh-desk/bin/linux-x64/stable/"
+             "deepseek-harness-" version "-linux-x86_64.AppImage"))
        (sha256
-        (base32 "01l2xy59mgf8d0dw144anvf2mid7li6casdhp2031x012ipgxa7w"))))
+        (base32 "1xi44f13hn8hdxg44pkhxgxghwxclikbawbbp09v0cfkfsakl574"))))
     (build-system binary-build-system)
     (arguments
      (list
-      #:unpack-method 'zip
-      ;; gnu unpack 会自动 chdir 进 zip 的首个顶层目录（node_modules），
-      ;; 根 package.json 因此在上一级。
+      #:unpack-method 'appimage-7z
       #:install-plan
-      #~'(("./" "lib/deepseek-harness/node_modules/")
-          ("../package.json" "lib/deepseek-harness/package.json"))
+      #~'(("dsh-extracted/" "lib/deepseek-harness/"))
       #:app-dir "lib/deepseek-harness"
       #:patchelf-exclude
-      #~'("lib/deepseek-harness/node_modules/@img/")
+      #~'("lib/deepseek-harness/node_modules/sharp/")
       #:patchelf-plan
       #~(list
          (string-append "lib/deepseek-harness/node_modules/"
@@ -3177,9 +3181,6 @@ required for the hosted features.")
                         "node-pty/prebuilds/linux-x64")
          (string-append "lib/deepseek-harness/node_modules/"
                         "@koromix/koffi-linux-x64/linux_x64")
-         (string-append "lib/deepseek-harness/node_modules/"
-                        "koffi/node_modules/@koromix/"
-                        "koffi-linux-x64/linux_x64")
          (string-append "lib/deepseek-harness/node_modules/"
                         "@deepseek-ai/node-addon-system-linux-x64"
                         "/bin/glibc")
@@ -3194,6 +3195,12 @@ required for the hosted features.")
                   (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
+          ;; AppImage 解包后，从 resources/app.asar 抽出 dsh 子树并合并
+          ;; resources/app.asar.unpacked/dsh（原生模块）。
+          (add-after 'unpack 'extract-dsh
+            (lambda _
+              (invoke "python3" #$%asar-extract-script
+                      "resources/app.asar" "dsh" "dsh-extracted")))
           ;; bin.js 软链到 bin/dsh，chmod 后由 wrap-plan 包裹。
           (add-after 'install 'link-dsh
             (lambda _
@@ -3204,27 +3211,206 @@ required for the hosted features.")
                     (bin (string-append #$output "/bin/dsh")))
                 (chmod entry #o555)
                 (mkdir-p (string-append #$output "/bin"))
-                (symlink entry bin)))))))
-    ;; 'zip 走 gnu 的 unpack，构建环境里要自带 unzip。
-    (native-inputs (list unzip))
+                (symlink entry bin))))
+          ;; 产品遥测默认关：dsh 启动器读 DSH_TELEMETRY_MODE（FEEDBACK/
+          ;; PRODUCT 组合，DISABLED 两项全停；见 @deepseek-ai/dsh-base 的
+          ;; cordis.patch.yml 与 dsh-client-product-analytics 的 README）。
+          ;; 通用表里的 DO_NOT_TRACK/OTEL_SDK_DISABLED 这些它都不读；
+          ;; `${VAR:-DISABLED}' 保留用户 export DSH_TELEMETRY_MODE=PRODUCT
+          ;; 等自选值。
+          (add-after 'wrap 'wrap-telemetry-mode
+            (lambda _
+              (substitute* (string-append #$output "/bin/dsh")
+                (("^exec -a ")
+                 (string-append
+                  #$(telemetry-off-shell-snippet
+                     #:variables '(("DSH_TELEMETRY_MODE" . "DISABLED")))
+                  "exec -a "))))))))
+    (native-inputs (list p7zip python))
     (inputs `(("bash-minimal" ,bash-minimal)
               ("gcc:lib" ,gcc "lib")
               ("glibc" ,glibc)
               ("node" ,node)
               ("zlib" ,zlib)))
-    (properties
-     '((upstream-name . "deepseek-harness-pkg")
-       (release-tag-prefix . "^dsh-")
-       (accept-pre-releases? . #t)))
     (home-page "https://github.com/deepseek-ai/deepseek-harness")
     (synopsis "DeepSeek Harness CLI")
     (description
      "DeepSeek Harness (dsh) is an everything-as-a-plugin agent platform:
 it runs coding agents as composable plugins inside a single daemon with
-profiles, sessions and tool access.  This package installs the vendor's
-prebuilt Linux release of the @command{dsh} command-line client; it
-keeps its state in the @file{\\$DSH_HOME} directory shared with the
-desktop shell.")
+profiles, sessions and tool access.  This package installs the @command{dsh}
+command-line client from the runtime bundled in the vendor's official Linux
+desktop release; it keeps its state in the @file{\\$DSH_HOME} directory
+shared with the desktop shell.")
+    (license license:expat)
+    (supported-systems '("x86_64-linux"))))
+
+;;; DeepSeek Harness 桌面版（MIT；官方 AppImage 预编译）。
+;;;
+;;; 官方分发站（download.deepseek.com）的 Electron 应用（Electron 44.11.5）：
+;;; AppImage 根是主程序 deepseek-harness 与 Electron 资源（resources/、
+;;; locales/ 等）。resources/app.asar 里打包了完整的 dsh 运行时
+;;; （@deepseek-ai/dsh-desktop-runtime，含 @deepseek-ai/dsh CLI 与
+;;; dsh-desktop-host），原生模块 unpack 在 resources/app.asar.unpacked/dsh/；
+;;; resources/runtime/primary-runtime/dependencies/ 还自带插件用的
+;;; node 24.22.3、pnpm 11.28.5 与 Python 3.12 运行时。
+;;;
+;;; 版本取 app.asar package.json 与 runtime.json 的 0.4.0-rc.1。取源用官方
+;;; 更新 feed（dsh-desk/feeds/linux-x64/stable-linux.yml）给出的带版本 URL；
+;;; dsh-latest-linux-x64.AppImage 是滚动别名，不用。自动更新：非 GitHub 源，
+;;; guix refresh 无 updater，由 Python 兜底的 deepseek_harness 处理器读该
+;;; feed 跟踪（见 config.json refresh_exclude）。
+;;;
+;;; 打包要点（不进 description）：
+;;; - AppImage 用 appimage-7z 静态解包（p7zip 在 native-inputs），不执行
+;;;   AppRun：它的 env 注入（LD_LIBRARY_PATH/XDG_DATA_DIRS/PATH）由 electron
+;;;   wrapper 与 inputs 承担，它的 userns 探测加 --no-sandbox 在 Guix 上不
+;;;   需要（user namespace 可用）。
+;;; - 主程序按上游原名 deepseek-harness 装 lib/deepseek-harness-desktop/，
+;;;   resources/ 必须与主程序同目录（Electron 的 process.resourcesPath）。
+;;; - 不装 AppImage 自带的 usr/lib（libappindicator3/libnotify/libXtst/
+;;;   libXss/libgconf-2/libindicator3）：主程序不引用它们，需要的
+;;;   libnotify（Electron 通知 dlopen）与 libdbusmenu（托盘 dbusmenu dlopen）
+;;;   走 Guix input，其余走 gtk+ 等输入。
+;;; - disable-electron-updater 删 resources/app-update.yml（electron-updater
+;;;   的 generic provider 清单；上游 enabled 判断 = app.isPackaged &&
+;;;   app-update.yml 存在）。
+;;; - sharp 的 libvips-cpp.so 的 .init 紧贴 ELF 头（vaddr 0x25c），patchelf
+;;;   移位后不更新 DT_INIT，加载即段错误（cindy-cn-bin 同款），
+;;;   patchelf-exclude 跳过整棵 sharp 子树（$ORIGIN RUNPATH 自足）。
+;;; - libvips 的 NEEDED libstdc++.so.6：Electron 主程序不链 libstdc++，
+;;;   wrapper 的 LD_LIBRARY_PATH 追加 gcc:lib 兜底（patched 的 pty.node/
+;;;   koffi.node 也各自带 gcc:lib 的 RPATH）。
+
+(define-public deepseek-harness-desktop-bin
+  (package
+    (name "deepseek-harness-desktop-bin")
+    (version "0.4.0-rc.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://download.deepseek.com/dsh-desk/bin/linux-x64/stable/"
+             "deepseek-harness-" version "-linux-x86_64.AppImage"))
+       (sha256
+        (base32 "1xi44f13hn8hdxg44pkhxgxghwxclikbawbbp09v0cfkfsakl574"))))
+    (build-system electron-build-system)
+    (arguments
+     (list
+      #:program "deepseek-harness"
+      #:app-dir "lib/deepseek-harness-desktop"
+      #:application-directory "deepseek-harness-desktop"
+      #:unpack-method 'appimage-7z
+      #:install-plan
+      #~'(("deepseek-harness" "lib/deepseek-harness-desktop/deepseek-harness")
+          ("chrome-sandbox" "lib/deepseek-harness-desktop/chrome-sandbox")
+          ("chrome_crashpad_handler"
+           "lib/deepseek-harness-desktop/chrome_crashpad_handler")
+          ("chrome_100_percent.pak"
+           "lib/deepseek-harness-desktop/chrome_100_percent.pak")
+          ("chrome_200_percent.pak"
+           "lib/deepseek-harness-desktop/chrome_200_percent.pak")
+          ("icudtl.dat" "lib/deepseek-harness-desktop/icudtl.dat")
+          ("libffmpeg.so" "lib/deepseek-harness-desktop/libffmpeg.so")
+          ("libvk_swiftshader.so"
+           "lib/deepseek-harness-desktop/libvk_swiftshader.so")
+          ("libvulkan.so.1" "lib/deepseek-harness-desktop/libvulkan.so.1")
+          ("locales/" "lib/deepseek-harness-desktop/locales/")
+          ("resources/" "lib/deepseek-harness-desktop/resources/")
+          ("resources.pak" "lib/deepseek-harness-desktop/resources.pak")
+          ("snapshot_blob.bin"
+           "lib/deepseek-harness-desktop/snapshot_blob.bin")
+          ("v8_context_snapshot.bin"
+           "lib/deepseek-harness-desktop/v8_context_snapshot.bin")
+          ("version" "lib/deepseek-harness-desktop/version")
+          ("vk_swiftshader_icd.json"
+           "lib/deepseek-harness-desktop/vk_swiftshader_icd.json")
+          ("LICENSE.electron.txt"
+           "lib/deepseek-harness-desktop/LICENSE.electron.txt")
+          ("LICENSES.chromium.html"
+           "lib/deepseek-harness-desktop/LICENSES.chromium.html")
+          ("deepseek-harness.desktop"
+           "share/applications/deepseek-harness.desktop")
+          ("usr/share/icons/hicolor/" "share/icons/hicolor/"))
+      #:patchelf-exclude
+      #~(list (string-append
+               "lib/deepseek-harness-desktop/resources/app.asar.unpacked/"
+               "dsh/node_modules/sharp/"))
+      #:desktop-files
+      #~'(("share/applications/deepseek-harness.desktop"
+           "bin/deepseek-harness"))
+      #:modules '((guix build utils))
+      #:phases
+      #~(modify-phases (@ (jeans build electron) %standard-phases)
+          (add-after 'patchelf 'install-bin
+            (lambda _
+              (let* ((out #$output)
+                     (bin (string-append out "/bin")))
+                (mkdir-p bin)
+                (symlink (string-append out
+                                        "/lib/deepseek-harness-desktop/"
+                                        "deepseek-harness")
+                         (string-append bin "/deepseek-harness")))))
+          ;; Electron 主程序不链 libstdc++，而 app.asar.unpacked 里跳过
+          ;; patchelf 的 sharp/libvips-cpp 需要它；wrapper 的
+          ;; LD_LIBRARY_PATH 追加 gcc:lib 兜底（其他 patched 原生模块的
+          ;; RPATH 本来也带 gcc:lib）。同时注入产品遥测默认关：
+          ;; dsh 启动器读 DSH_TELEMETRY_MODE（DISABLED 停掉 FEEDBACK 与
+          ;; PRODUCT 两项；通用表里的 DO_NOT_TRACK/OTEL_SDK_DISABLED 它
+          ;; 不读），`${VAR:-DISABLED}' 保留用户自选值。
+          (add-after 'wrap-electron 'wrap-extra-env
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((wrapper (string-append #$output
+                                            "/bin/deepseek-harness"))
+                    (gcc-lib (string-append (assoc-ref inputs "gcc:lib")
+                                            "/lib")))
+                (substitute* wrapper
+                  (("^exec -a ")
+                   (string-append
+                    #$(telemetry-off-shell-snippet
+                       #:variables '(("DSH_TELEMETRY_MODE" . "DISABLED")))
+                    "export LD_LIBRARY_PATH=\""
+                    gcc-lib
+                    "${LD_LIBRARY_PATH:+:}$LD_LIBRARY_PATH\"\n"
+                    "exec -a ")))))))))
+    (native-inputs (list p7zip))
+    (inputs `(("alsa-lib" ,alsa-lib)
+              ("at-spi2-core" ,at-spi2-core)
+              ("bash-minimal" ,bash-minimal)
+              ("nss-certs" ,nss-certs)
+              ("cups" ,cups)
+              ("dbus" ,dbus)
+              ("eudev" ,eudev)
+              ("expat" ,expat)
+              ("fontconfig-minimal" ,fontconfig)
+              ("gcc:lib" ,gcc "lib")
+              ("glibc" ,glibc)
+              ("glib" ,glib)
+              ("gtk+" ,gtk+)
+              ;; Electron 通知后端 dlopen libnotify.so.4；Linux 托盘
+              ;; （StatusIconLinuxDbus）dlopen libdbusmenu-glib.so.4。
+              ("libdbusmenu" ,libdbusmenu)
+              ("libnotify" ,libnotify)
+              ("libx11" ,libx11)
+              ("libxcb" ,libxcb)
+              ("libxcomposite" ,libxcomposite)
+              ("libxdamage" ,libxdamage)
+              ("libxext" ,libxext)
+              ("libxfixes" ,libxfixes)
+              ("libxkbcommon" ,libxkbcommon)
+              ("libxrandr" ,libxrandr)
+              ("mesa" ,mesa)
+              ("nss" ,nss)
+              ("openssl" ,openssl)
+              ("vulkan-loader" ,vulkan-loader)
+              ("wayland" ,wayland)))
+    (home-page "https://github.com/deepseek-ai/deepseek-harness")
+    (synopsis "Desktop application for DeepSeek Harness")
+    (description
+     "DeepSeek Harness Desktop is an Electron shell for the DeepSeek Harness
+agent platform: it bundles the @command{dsh} runtime and manages profiles,
+sessions and credentials in the @file{\\$DSH_HOME} directory shared with the
+command-line client.  This package installs the vendor's official prebuilt
+Linux release.")
     (license license:expat)
     (supported-systems '("x86_64-linux"))))
 
