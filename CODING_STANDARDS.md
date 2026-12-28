@@ -70,6 +70,10 @@
 
 `install-file` 会保留 store item 含哈希的完整 basename；目标文件名必须精确时改用 `copy-file`。
 
+## 图标等二进制素材不入库
+
+不要把图标 PNG、图片等二进制素材直接提交进 channel 仓库。上游能按 URL 取到的，给图标单独写一个 `origin`（随版本 tag 的原始 URL + `sha256`，在 `arguments` 里 `let` 绑定后由 phase 用 `#$icon` 引用）；写法和 hicolor 尺寸目录的坑见 `.agents/skills/pack-guix/references/misc.md`「图标与桌面素材」。只有上游确实没有可按 URL 取得的文件时才入库，并在包定义注释里写明出处。
+
 ## 通道
 
 `nonguix` 是 `.guix-channel` 里声明的硬依赖。`(nongnu ...)` 模块找不到时修 channel（`guix pull`），不要改包定义绕过。FSL 等限制性许可证走 nonguix `nonfree` 的判定见 `naming-and-labels.md`「命名规范」。

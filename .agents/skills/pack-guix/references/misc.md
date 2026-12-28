@@ -89,6 +89,27 @@ git-fetch 包更新版本/commit 后，必须重新构建以获取正确的 base
 - 单文件字体下载使用 `copy-build-system`。
 - 本地许可证文件使用 `(local-file "../../../licenses/<file>")`，路径相对于 `.scm` 文件而非仓库根目录。
 
+## 图标与桌面素材：不要存进 channel 仓库
+
+上游图标不要下载成文件提交进 channel 仓库当 `local-file`（二进制素材只会让仓库变大、和上游版本脱钩）。给图标单独写一个 `origin`（`url-fetch` 上游随版本 tag 的原始文件 + `sha256` + `file-name`），在 `arguments` 字段里 `let` 绑定（该字段能引用前面的 `version` 字段绑定），phase 里用 `#$icon` 引用：
+
+```scheme
+(arguments
+ (let ((icon (origin
+               (method url-fetch)
+               (uri (string-append
+                     "https://raw.githubusercontent.com/<owner>/<repo>/"
+                     "v" version "/build/appicon.png"))
+               (sha256 (base32 "…"))
+               (file-name "appicon.png"))))
+   (list #:phases #~(modify-phases %standard-phases
+                      … (copy-file #$icon (string-append dir "/<name>.png"))))))
+```
+
+- 这个 origin 不在 `package` 的 `source` 字段里，`guix refresh` 只改 `source` 的 version/url/hash，不会碰它。URL 里用 `version` 所以版本升级后自动指向新 tag，而 `sha256` 保持旧值——上游换图标就会 hash 不匹配，重算这一个值即可。
+- 按 hicolor 规范选尺寸目录：1024×1024 的 PNG 属 `share/icons/hicolor/512x512@2/apps/`（2x 缩放目录；hicolor-icon-theme 的 index.theme 没有 1024x1024 目录，只有 `512x512@2`）。
+- 只有上游确实没有可按 URL 取得的文件（例如图标只能从安装包内部抽取）才把文件放进 channel 仓库，并在包定义注释里写明出处。
+
 ## 服务定义
 
 模式：`define-record-type*` → 带扩展的 `service-type` → 便捷包装函数。
