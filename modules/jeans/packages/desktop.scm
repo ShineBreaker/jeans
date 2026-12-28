@@ -141,7 +141,7 @@ and Xorg.")
 (define-public ai-usagebar-bin
   (package
     (name "ai-usagebar-bin")
-    (version "1.63.0")
+    (version "1.64.0")
     (source
      (origin
        (method url-fetch)
@@ -149,7 +149,7 @@ and Xorg.")
              "https://github.com/akitaonrails/ai-usagebar/releases/download/"
              "v" version "/ai-usagebar-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "1zhg51fn0g4yhxysnf6c3njjzyskj79cwivgkpar2mldfrzms66p"))))
+        (base32 "0p36nna5k03pagfxr34xx5d5af40xilc1vppfyvxhw8rwabk9i2r"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1152,8 +1152,8 @@ registry authentication.")
 ;;;   gst-plugins-good/pipewire 插件走 GI_TYPELIB_PATH 与
 ;;;   GST_PLUGIN_SYSTEM_PATH，grim/slurp/wl-clipboard/ffmpeg 进 PATH。
 (define-public niricapture
-  (let* ((commit "23f2905ab569441a8563083ba02fa2f7d9d2c128")
-         (revision "2")
+  (let* ((commit "20331d44c1743d63e4a23279cc9f0136a065ff0f")
+         (revision "3")
          (py-site (string-append "/lib/python"
                                  (version-major+minor (package-version python))
                                  "/site-packages")))
@@ -1168,7 +1168,7 @@ registry authentication.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1ww6pnndbbbz04k5k86gnr7cwrm3hyzfafrxrwibflw04x07m88f"))))
+          (base32 "12bblaqckykalpj6wnjacffahgnj79kd1d4z2gpbghj4gngmw0id"))))
       (build-system cmake-build-system)
       (arguments
        (list

@@ -417,7 +417,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.63")
+    (version "4.0.64")
     (source
      (origin
        (method url-fetch)
@@ -425,7 +425,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "1f53bbcvpndcpxdzzgvb61yjcy9cr2gl92sdakadsn1s14638mn4"))))
+        (base32 "04ws7zczzxyzn07pviaby29cd1rcv0ajx1ba7n42v296nnpn6wx8"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1891,7 +1891,7 @@ instead of XWayland.")
 (define-public mise-bin
   (package
     (name "mise-bin")
-    (version "2026.12.19")
+    (version "2026.12.20")
     (source
      (origin
        (method url-fetch)
@@ -1899,7 +1899,7 @@ instead of XWayland.")
              "https://github.com/jdx/mise/releases/download/v"
              version "/mise-v" version "-linux-x64.tar.xz"))
        (sha256
-        (base32 "0g76nlva00gd67dm7c6hcr6l7h219ynf4azmih77dv0l7ysbslk3"))))
+        (base32 "1r1jsl152wfxx2k6k1vr8s7gjfwm6bgdhlgfw4s972yq9xrc5dvs"))))
     (build-system binary-build-system)
     (arguments
      (list

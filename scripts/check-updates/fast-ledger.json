@@ -1,3 +1,106 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "date": "2026-12-28",
+      "package": "ai-usagebar-bin",
+      "old_version": "1.63.0",
+      "new_version": "1.64.0"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "niricapture",
+      "old_version": "0.7.0-2.23f2905",
+      "new_version": "0.7.0-3.20331d4"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "autolith-bin",
+      "old_version": "0.81.0",
+      "new_version": "0.81.3"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "java-analyzer-bin",
+      "old_version": "0.3.36",
+      "new_version": "0.3.37"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "cc-switch-bin",
+      "old_version": "4.0.63",
+      "new_version": "4.0.64"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "mise-bin",
+      "old_version": "2026.12.19",
+      "new_version": "2026.12.20"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "alma-bin",
+      "old_version": "0.4.3128",
+      "new_version": "0.4.3161"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "zcode-proxy-bin",
+      "old_version": "4.9.3",
+      "new_version": "4.9.4"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "omo-bin",
+      "old_version": "5.1.196",
+      "new_version": "5.1.201"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "cua-driver-bin",
+      "old_version": "0.86.0",
+      "new_version": "0.87.0"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "magpie-bin",
+      "old_version": "0.1.7838",
+      "new_version": "0.1.7909"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "crommacode",
+      "old_version": "1.1.7",
+      "new_version": "1.1.8"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "deepseek-harness-bin",
+      "old_version": "0.4.0-alpha.1",
+      "new_version": "0.4.0-rc.1"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "eta-host-bin",
+      "old_version": "0.6.0",
+      "new_version": "0.6.2"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "eta-desktop-bin",
+      "old_version": "0.2.1-rc.4",
+      "new_version": "0.6.1"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "orca-ide-bin",
+      "old_version": "1.4.323",
+      "new_version": "1.4.324"
+    },
+    {
+      "date": "2026-12-28",
+      "package": "hermes-agent-bin",
+      "old_version": "1.1.1",
+      "new_version": "1.1.2"
+    }
+  ]
 }
