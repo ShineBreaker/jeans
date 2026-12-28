@@ -4986,3 +4986,260 @@ history: each branch keeps its own view of a project while commits flow back
 to a shared Store.  This package installs the @command{layerfs} command for
 Store, project, Branch and file operations.")
     (license license:expat)))
+
+;;; akproxy：本地代理桌面应用（Go + Wails v3 + WebKitGTK 6.0 前端），把已有的
+;;; Codex、Claude、Gemini、Kimi、Grok、Devin 订阅接到只认 OpenAI 接口的编程
+;;; 工具上。仓库公开了完整 Go/TypeScript 源码，但没有 LICENSE 文件、仓库
+;;; license 字段也为空 → 源码可见的非自由软件：包名加 -bin，nonguix nonfree。
+;;;
+;;; 取源：官方 Linux 完整安装包 akproxy-linux-amd64-full.tar.gz（顶层就是
+;;; akproxy 与 akproxy-cli 两个同目录 ELF，无顶层目录）。不含 -full 的
+;;; akproxy-linux-amd64.tar.gz 只装桌面程序，是 Wails 更新器专用资产（更新
+;;; 后旁边的 CLI 会丢），不取。资产名不含版本号，github updater 的兜底
+;;; regex「/releases/download/(v)?<version>/<name>.*<ext>」能匹配并只替换
+;;; tag 段 → 设 upstream-name 后 guix refresh 可接管。
+;;;
+;;; 布局：两个 ELF 原样装进 libexec/akproxy/（必须同目录：桌面程序用
+;;; os.Executable() 找同目录的 akproxy-cli，启动时把它复制到
+;;; ~/.local/bin/akproxy，见上游 docs/adr/cli-path-install.md）。bin/akproxy
+;;; 是手写 wrapper（设置 GTK/WebKit/GIO 环境），/proc/self/exe 仍指向
+;;; libexec 里的真 ELF，BundledCLI 才能找到同目录的 CLI；bin/akproxy-cli
+;;; 是另一种薄 wrapper（只补 SSL_CERT_DIR）。
+;;;
+;;; 依赖：readelf -d 的 NEEDED 直接是 libgtk-4.so.1、libwebkitgtk-6.0.so.4、
+;;; libjavascriptcoregtk-6.0.so.1、libsoup-3.0.so.0、libglib/gio/gobject、
+;;; libX11.so.6（cgo 直接链接，不是 dlopen）。WebKit 的 HTTPS 走 GIO 模块
+;;; （glib-networking），OAuth 的浏览器跳转走 PATH 里的 xdg-open。
+;;;
+;;; patchelf：85 MiB 的 Go PIE。基座 patchelf 阶段顺序是 --set-interpreter
+;;; 先、--set-rpath 后，第二次 page-shift 会破坏映像 → 直接跑 SIGSEGV 139
+;;; （2026-12-07 antigravity 同型实证）；整个阶段接管，先 --set-rpath 再
+;;; --set-interpreter，RPATH 仍按基座口径覆盖全部 inputs 的 /lib。
+;;;
+;;; 应用内自动更新：Wails v3 updater 在启动时（version != dev）按偏好检查并
+;;; 安装；DefaultAppPrefs 的 AutoCheck/AutoUpdate 默认都为 true
+;;; （internal/desktop/prefs.go），且没有环境变量或命令行开关。store 只读 →
+;;; 下载完也装不进去。wrapper 只在 $XDG_CONFIG_HOME/akproxy/app.json 缺失时
+;;; 写一份 {"autoUpdate":false,"autoCheck":false}（已有用户配置不动；用户可在
+;;; 「关于」页自己再开）。遥测：源码与二进制里都没有 telemetry/analytics 上报，
+;;; 基座的通用关闭变量照常注入。
+;;;
+;;; 注意：上游 syncCLIInstall() 每次启动都调用 ApplyCLIInstall(true, ...)，
+;;; 不看 cliEnabled 偏好（上游行为）：会向 ~/.local/bin/akproxy 复制一份 CLI，
+;;; 并往 ~/.profile / ~/.bashrc 追加 PATH 标记段。
+(define-public akproxy-bin
+  (package
+    (name "akproxy-bin")
+      (version "1.0.0")
+      (source
+       (origin
+         (method url-fetch)
+         (uri (string-append
+               "https://github.com/aghub-app/akproxy/releases/download/"
+               "v" version "/akproxy-linux-amd64-full.tar.gz"))
+         (sha256
+          (base32 "0dmmmmian1qgsjfj800v3pf2il33cy86am433cfrwicqcgp48w0v"))))
+      (build-system binary-build-system)
+      (arguments
+       ;; 图标不存进本 channel：从上游仓库随版本 tag 的 build/appicon.png
+       ;; 取一个独立 origin（不在 package source 里，guix refresh 只改
+       ;; source 的 version/url/hash，不会改这里）。sha256 是 v1.0.0 的；
+       ;; 上游换图标后版本更新会炸 hash 不匹配，届时重算这一个即可。
+       (let ((icon
+              (origin
+                (method url-fetch)
+                (uri (string-append
+                      "https://raw.githubusercontent.com/aghub-app/akproxy/"
+                      "v" version "/build/appicon.png"))
+                (sha256
+                 (base32
+                  "0iqpwwdh08qsfn2svcg1jl2lpzjhnnz0hi0h0glvxbxf7g3a1gcc"))
+                (file-name "akproxy.png"))))
+         (list
+          #:unpack-method 'gnu-unpack
+        ;; tarball 根就是两个 ELF，没有顶层目录。
+        #:install-plan
+        #~'(("akproxy" "libexec/akproxy/")
+            ("akproxy-cli" "libexec/akproxy/"))
+        #:wrap? #f
+        #:phases
+        #~(modify-phases %standard-phases
+            ;; 见包前 patchelf 注释：Go PIE 必须先 --set-rpath、后
+            ;; --set-interpreter。
+            (replace 'patchelf
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (let* ((out (assoc-ref outputs "out"))
+                       (patchelf (search-input-file inputs "bin/patchelf"))
+                       (interpreter (search-input-file
+                                     inputs "lib/ld-linux-x86-64.so.2"))
+                       (rpath (let loop ((rest inputs) (acc '()))
+                                (if (null? rest)
+                                    (string-join (reverse acc) ":")
+                                    (let* ((entry (car rest))
+                                           (lib (and (pair? entry)
+                                                     (string? (cdr entry))
+                                                     (string-append
+                                                      (cdr entry) "/lib"))))
+                                      (loop (cdr rest)
+                                            (if (and lib (file-exists? lib))
+                                                (cons lib acc)
+                                                acc)))))))
+                  (for-each
+                   (lambda (name)
+                     (let ((file (string-append out "/libexec/akproxy/" name)))
+                       (make-file-writable file)
+                       (invoke patchelf "--set-rpath" rpath file)
+                       (invoke patchelf "--set-interpreter" interpreter file)))
+                   '("akproxy" "akproxy-cli")))))
+            (add-after 'install 'install-launcher
+              (lambda* (#:key inputs #:allow-other-keys)
+                (let* ((out #$output)
+                       (bin (string-append out "/bin"))
+                       (sh (string-append (assoc-ref inputs "bash-minimal")
+                                          "/bin/sh"))
+                       (gtk (assoc-ref inputs "gtk"))
+                       (webkitgtk (assoc-ref inputs "webkitgtk"))
+                       (gsettings (assoc-ref inputs
+                                             "gsettings-desktop-schemas"))
+                       (glib-networking (assoc-ref inputs "glib-networking"))
+                       (gdk-pixbuf (assoc-ref inputs "gdk-pixbuf"))
+                       (xdg-utils (assoc-ref inputs "xdg-utils"))
+                       (nss-certs (assoc-ref inputs "nss-certs"))
+                       (fontconfig (assoc-ref inputs "fontconfig-minimal"))
+                       (lib-path (string-join
+                                  (map (lambda (label)
+                                         (string-append
+                                          (assoc-ref inputs label) "/lib"))
+                                       '("glib" "gtk" "webkitgtk" "libsoup"
+                                         "gdk-pixbuf" "glib-networking"
+                                         "gcc:lib"))
+                                  ":")))
+                  (mkdir-p bin)
+                  (with-output-to-file (string-append bin "/akproxy")
+                    (lambda ()
+                      (display (string-append "#!" sh "\n"))
+                      ;; 应用内自动更新默认关闭（store 只读，升级归 Guix）：
+                      ;; 只在该文件缺失时落一份关闭的默认值，已有配置不动。
+                      (display
+                       (string-append
+                        "akproxy_cfg="
+                        "\"${XDG_CONFIG_HOME:-$HOME/.config}/akproxy\"\n"))
+                      (display "if [ ! -e \"$akproxy_cfg/app.json\" ]; then\n")
+                      (display "  mkdir -p \"$akproxy_cfg\"\n")
+                      (display
+                       "  printf '%s\\n'")
+                      (display
+                       " '{\"autoUpdate\":false,\"autoCheck\":false}'")
+                      (display " > \"$akproxy_cfg/app.json\"\n")
+                      (display "fi\n")
+                      (display
+                       (string-append "export PATH=\"" xdg-utils "/bin"
+                                      "${PATH:+:$PATH}\"\n"))
+                      (display
+                       (string-append
+                        "export FONTCONFIG_FILE=\"${FONTCONFIG_FILE:-"
+                        fontconfig "/etc/fonts/fonts.conf}\"\n"))
+                      ;; XDG_DATA_DIRS 必须用 prefix 语义：精确替换会杀死
+                      ;; gdk-pixbuf 的 loader/mime 解析。
+                      (display
+                       (string-append
+                        "export XDG_DATA_DIRS=\"" out "/share:" gtk "/share:"
+                        webkitgtk "/share:" gsettings "/share"
+                        "${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}\"\n"))
+                      (display
+                       (string-append
+                        "export GSETTINGS_SCHEMA_DIR=\""
+                        gsettings "/share/glib-2.0/schemas"
+                        "${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}\"\n"))
+                      ;; WebKitGTK 的 libsoup TLS 走 GIO 模块。
+                      (display
+                       (string-append
+                        "export GIO_EXTRA_MODULES=\"" glib-networking
+                        "/lib/gio/modules"
+                        "${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}\"\n"))
+                      (display
+                       (string-append
+                        "export GUIX_GDK_PIXBUF_MODULE_FILES=\""
+                        gdk-pixbuf "/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache"
+                        "${GUIX_GDK_PIXBUF_MODULE_FILES:+:"
+                        "$GUIX_GDK_PIXBUF_MODULE_FILES}\"\n"))
+                      (display
+                       (string-append
+                        "export WEBKIT_EXEC_PATH=\"" webkitgtk
+                        "/libexec/webkitgtk-6.0"
+                        "${WEBKIT_EXEC_PATH:+:$WEBKIT_EXEC_PATH}\"\n"))
+                      (display
+                       (string-append
+                        "export LD_LIBRARY_PATH=\"" out "/libexec/akproxy:"
+                        lib-path
+                        "${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\"\n"))
+                      (display
+                       (string-append
+                        "export SSL_CERT_DIR=\"${SSL_CERT_DIR:-" nss-certs
+                        "/etc/ssl/certs}\"\n"))
+                      (display
+                       (string-append "exec " out "/libexec/akproxy/akproxy \"$@\"\n"))))
+                  (chmod (string-append bin "/akproxy") #o755)
+                  (with-output-to-file (string-append bin "/akproxy-cli")
+                    (lambda ()
+                      (display (string-append "#!" sh "\n"))
+                      (display
+                       (string-append
+                        "export SSL_CERT_DIR=\"${SSL_CERT_DIR:-" nss-certs
+                        "/etc/ssl/certs}\"\n"))
+                      (display
+                       (string-append "exec " out
+                                      "/libexec/akproxy/akproxy-cli \"$@\"\n"))))
+                  (chmod (string-append bin "/akproxy-cli") #o755))))
+            (add-after 'install-launcher 'install-desktop
+              (lambda _
+                (let ((apps (string-append #$output "/share/applications")))
+                  (mkdir-p apps)
+                  (make-desktop-entry-file
+                   (string-append apps "/akproxy.desktop")
+                   #:name "akproxy"
+                   #:type "Application"
+                   #:comment #$(package-synopsis this-package)
+                   #:exec (string-append #$output "/bin/akproxy")
+                   #:icon "akproxy"
+                   #:categories '("Development" "Network")
+                   #:startup-w-m-class "akproxy"))))
+            (add-after 'install-desktop 'install-icon
+              (lambda _
+                ;; 上游 appicon.png 是 1024×1024，hicolor 里对应
+                ;; 512x512@2（2x 缩放）目录。
+                (let ((dir (string-append #$output
+                                          "/share/icons/hicolor/512x512@2/apps")))
+                  (mkdir-p dir)
+                  (copy-file #$icon (string-append dir "/akproxy.png")))))))))
+      (inputs
+       `(("bash-minimal" ,bash-minimal)
+         ("fontconfig-minimal" ,fontconfig)
+         ("gcc:lib" ,gcc "lib")
+         ("gdk-pixbuf" ,gdk-pixbuf)
+         ("glib" ,glib)
+         ("glib-networking" ,glib-networking)
+         ("glibc" ,glibc)
+         ("gsettings-desktop-schemas" ,gsettings-desktop-schemas)
+         ("gtk" ,gtk)
+         ("libsoup" ,libsoup)
+         ("libx11" ,libx11)
+         ("nss-certs" ,nss-certs)
+         ("webkitgtk" ,webkitgtk)
+         ("xdg-utils" ,xdg-utils)))
+      (properties `((upstream-name . "akproxy")))
+      (home-page "https://github.com/aghub-app/akproxy")
+      (synopsis "Local proxy sharing AI subscriptions with OpenAI-compatible tools")
+      (description
+       "akproxy is a desktop local proxy that lets tools speaking only the
+OpenAI API use existing subscriptions for Codex, Claude, Gemini, Kimi,
+Grok and Devin.  It signs in to each provider in the browser, runs a
+proxy on @code{127.0.0.1:8317}, and gives coding tools one base URL and
+client key; configuration and accounts live in @file{~/.config/akproxy}.
+This package installs the prebuilt x86_64 Linux release with the desktop
+application and its @command{akproxy-cli} companion.  On first start it
+writes default settings with automatic update checks off (Guix manages
+upgrades) and installs the @command{akproxy} command to
+@file{~/.local/bin}.")
+      (license (license:nonfree "https://github.com/aghub-app/akproxy"))
+      (supported-systems '("x86_64-linux"))))
