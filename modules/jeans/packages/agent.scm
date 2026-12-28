@@ -3446,7 +3446,7 @@ Linux release.")
 (define-public bot-glance
   (package
     (name "bot-glance")
-    (version "0.2.0")
+    (version "0.5.0")
     (source
      (origin
        (method url-fetch)
@@ -3454,7 +3454,7 @@ Linux release.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "bot-glance-v" version "/bot-glance-" version ".tar.gz"))
        (sha256
-        (base32 "0idm1cyaksbjhyy6k984h6dyxxfwfjvr2zdd8ci57f5l5ggddmmk"))))
+        (base32 "1ww6dx09lmq61lw086prllbyz5m9jcl603im8rrm765xssw0nsk1"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -3587,12 +3587,11 @@ and opened through dsh:// deep links.")
 ;;;   经 merge_crate_inputs.py 合并为 dsh-glance 的 input 列表。
 ;;; - 系统库：gtk4、webkitgtk 6.0、wayland、gstreamer（WebKit 媒体管线）、
 ;;;   glib-networking（WebKit TLS 走 GIO 模块）、librsvg/gdk-pixbuf loader cache。
-;;; - 外观插件与 DS Bot 适配插件是纯 JS，构建期不跑 Node，装到
-;;;   share/dsh-glance/{plugin,dsbot-plugin}。
+;;; - 外观插件是纯 JS，构建期不跑 Node，装到 share/dsh-glance/plugin。
 (define-public dsh-glance
   (package
     (name "dsh-glance")
-    (version "2.0.0")
+    (version "2.0.1")
     (source
      (origin
        (method url-fetch)
@@ -3600,7 +3599,7 @@ and opened through dsh:// deep links.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "dsh-glance-v" version "/dsh-glance-" version ".tar.gz"))
        (sha256
-        (base32 "06c9h6pganmmm706whmpjzjhinvl02rqwpdrmq1bbawz578kfjp8"))))
+        (base32 "1sxxf3iz8fbdm507n1ii76nbrs0nycj2a889n8v8f17v95y6cm1p"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -3649,18 +3648,6 @@ and opened through dsh:// deep links.")
                           '("cordis.patch.yml" "package.json" "LICENSE"))
                 (copy-recursively "plugins/dsh-glance-plugin/lib"
                                   (string-append plugin "/lib")))))
-          (add-after 'install-dsh-glance-plugin 'install-dsh-glance-dsbot-plugin
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (plugin (string-append out "/share/dsh-glance/dsbot-plugin")))
-                (mkdir-p (string-append plugin "/lib"))
-                (for-each (lambda (file)
-                            (copy-file (string-append
-                                        "plugins/dsh-glance-dsbot-plugin/" file)
-                                       (string-append plugin "/" file)))
-                          '("cordis.patch.yml" "package.json" "LICENSE"))
-                (copy-recursively "plugins/dsh-glance-dsbot-plugin/lib"
-                                  (string-append plugin "/lib")))))
           (add-after 'install 'glib-or-gtk-compile-schemas
             (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-compile-schemas))
           (add-after 'install 'glib-or-gtk-wrap
@@ -3706,8 +3693,7 @@ and opened through dsh:// deep links.")
     (description
      "dsh-glance is a standalone native GTK4 and WebKit6 shell for a local
 DeepSeek Harness web frontend.  It handles dsh:// deep links, ships the DSH
-appearance and DS-Bot adapter plugins, and keeps its own ~/.config/dsh-glance
-configuration namespace.")
+appearance plugin, and keeps its own ~/.config/dsh-glance configuration namespace.")
     (license mitnc-1.0)
     (supported-systems '("x86_64-linux"))))
 
