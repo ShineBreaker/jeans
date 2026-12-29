@@ -48,6 +48,7 @@
   #:use-module (gnu packages sqlite)       ; sqlite-next
   #:use-module (gnu packages tls)          ; openssl
   #:use-module (gnu packages version-control) ; git
+  #:use-module (gnu packages video)        ; libvpx
   #:use-module (gnu packages virtualization) ; bubblewrap
   #:use-module (gnu packages vulkan)       ; vulkan-loader
   #:use-module (gnu packages web)          ; json-c
@@ -3411,9 +3412,10 @@ Linux release.")
     (license license:expat)
     (supported-systems '("x86_64-linux"))))
 
-;;; bot-glance --- DeepSeek Harness 的原生 GTK4 桌面伴侣与可插拔 DSH 前端启动器
+;;; bot-glance --- 极轻量双进程原生 Wayland 桌面伴侣（零 GTK 常驻守护进程
+;;; + 按需 GTK4 前端），支持 Alma 与 DeepSeek Harness
 ;;; （ShineBreaker/monorepo 的 apps/agents/bot-glance，Rust）。0.1.0
-;;; 起许可证改为 MIT + NO CLAUDE（LicenseRef-MITNC-1.0，source-available，
+;;; 起许可证为 MIT + NO CLAUDE（LicenseRef-MITNC-1.0，source-available，
 ;;; 非 OSI 开源）。
 ;;;
 ;;; 源码包留存四准则核对（2026-12-27，0.1.0）：本人项目（ShineBreaker/*），
@@ -3421,29 +3423,27 @@ Linux release.")
 ;;;
 ;;; 打包要点（不进 description）：
 ;;; - 取源是 Release 附带的源码包 bot-glance-<版本>.tar.gz（发版 workflow 用
-;;;   git archive 切出项目目录，归档根即项目根），不克隆整个 monorepo；版本
-;;;   跟踪由 Python updater 按 release-tag-prefix 属性认领 bot-glance-v* 这条
-;;;   发版线（config.json 的 always_update 名单）。
-;;; - Cargo Workspace 根是虚拟清单，桌面二进制在成员包 crates/bot-glance，
-;;;   必须用 #:cargo-install-paths 显式指定。
-;;; - 278 个 crate 依赖由 guix import crate --lockfile 导入 rust-crates.scm，
+;;;   git archive 切出项目目录，归档根即项目根，并把共享的 dsh-i18n 放进
+;;;   vendor/dsh-i18n），不克隆整个 monorepo；版本跟踪由 Python updater 按
+;;;   release-tag-prefix 属性认领 bot-glance-v* 这条发版线（config.json 的
+;;;   always_update 名单）。
+;;; - Cargo Workspace 根是虚拟清单，双进程二进制分别在成员包
+;;;   crates/bot-glance（零 GTK Wayland 守护进程）与 crates/bot-glance-ui
+;;;   （按需 GTK4 前端），两者都必须用 #:cargo-install-paths 显式指定。
+;;; - 239 个 crate 依赖由 guix import crate --lockfile 导入 rust-crates.scm，
 ;;;   经 merge_crate_inputs.py 合并为 bot-glance 的 input 列表。
-;;; - 系统库：gtk4、gtk4-layer-shell、gstreamer（桌宠 VP9-alpha 解码）、
-;;;   glib-networking、
-;;;   librsvg/gdk-pixbuf loader cache、oniguruma（syntect 的 onig 后端）、
-;;;   zstd:lib（zstd-sys 的 .pc 在 lib 输出）；oniguruma/zstd 的 pkgconfig
-;;;   目录写进 PKG_CONFIG_PATH，让 onig_sys 的 build.rs 能找到。
-;;; - wrapper 经 glib-or-gtk-build-system 的 wrap 阶段补 XDG_DATA_DIRS /
-;;;   GTK_PATH / GIO_EXTRA_MODULES，另加 GUIX_LOCPATH（用真实目录，避免
-;;;   bwrap 拒绝符号链接）、GUIX_GDK_PIXBUF_MODULE_FILES 与
-;;;   GST_PLUGIN_SYSTEM_PATH。
-;;; - 无应用内更新器（更新由 channel 管理）；Alma 桥接插件是纯 JS/TS，
-;;;   构建期不跑 Node，原样装到 share/bot-glance/alma-plugin。DSH 外观插件
-;;;   与 DS Bot 适配插件已随前端迁到 dsh-glance 包。
+;;; - 系统库：libvpx（守护进程单线程直解 VP9-alpha）、Cairo/Pango/GLib、
+;;;   GTK4、gtk4-layer-shell、Wayland、librsvg/gdk-pixbuf loader cache、
+;;;   libtiff 与 xz；不再需要 WebKitGTK、GStreamer、oniguruma 或 zstd。
+;;; - glib-or-gtk-build-system 的 wrap 阶段补 XDG_DATA_DIRS / GTK_PATH /
+;;;   GIO_EXTRA_MODULES；daemon wrapper 写入 BOT_GLANCE_UI_BIN 指向同包的
+;;;   bot-glance-ui，ui wrapper 固定 Cairo 渲染并关闭 GL/Vulkan。
+;;; - 无应用内更新器（更新由 channel 管理）；Alma 桥接插件与 DSH 插件都是
+;;;   纯 JS/TS，构建期不跑 Node，原样装到 share/bot-glance/{alma,dsh}-plugin。
 (define-public bot-glance
   (package
     (name "bot-glance")
-    (version "0.5.0")
+    (version "0.8.0")
     (source
      (origin
        (method url-fetch)
@@ -3451,7 +3451,7 @@ Linux release.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "bot-glance-v" version "/bot-glance-" version ".tar.gz"))
        (sha256
-        (base32 "1ww6dx09lmq61lw086prllbyz5m9jcl603im8rrm765xssw0nsk1"))))
+        (base32 "1gxmfri2jxqhz88jp56nj0vj8dqyzls6s85xicj10q2n0np20xwh"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -3459,8 +3459,8 @@ Linux release.")
       #:tests? #f
       #:rust rust
       #:cargo-build-flags ''("--release")
-      ;; Workspace 根是虚拟清单，安装目标必须显式指向桌面二进制所在的成员包。
-      #:cargo-install-paths ''("crates/bot-glance")
+      ;; 双进程：零 GTK 常驻守护进程 + 按需 GTK4 前端，两个成员包都要安装。
+      #:cargo-install-paths ''("crates/bot-glance" "crates/bot-glance-ui")
       ;; cargo-build-system 默认只导入自己的构建模块；自定义 #:modules 用到的
       ;; glib-or-gtk-build-system 必须显式列进 imported-modules，否则构建器找不到它。
       #:imported-modules (append %cargo-build-system-modules
@@ -3471,18 +3471,6 @@ Linux release.")
                   (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
-          ;; guix 的 cargo-build-system 总是设置 RUSTONIG_SYSTEM_LIBONIG=1，onig_sys
-          ;; 会经 pkg-config 查找系统 oniguruma；必须让 oniguruma.pc 出现在
-          ;; PKG_CONFIG_PATH 中，否则构建在 build.rs 阶段失败。
-          (add-before 'configure 'set-oniguruma-pkg-config-path
-            (lambda* (#:key inputs #:allow-other-keys)
-              (let ((pkgconfig (string-append (assoc-ref inputs "oniguruma")
-                                              "/lib/pkgconfig"))
-                    (zstd-pkgconfig (string-append (assoc-ref inputs "zstd")
-                                                   "/lib/pkgconfig")))
-                (setenv "PKG_CONFIG_PATH"
-                        (string-append zstd-pkgconfig ":" pkgconfig ":"
-                                       (or (getenv "PKG_CONFIG_PATH") ""))))))
           (add-after 'install 'install-desktop-file
             (lambda* (#:key outputs #:allow-other-keys)
               (let* ((out (assoc-ref outputs "out"))
@@ -3504,7 +3492,7 @@ Linux release.")
                 (mkdir-p (dirname png))
                 (copy-file "assets/bot-glance.svg" svg)
                 (copy-file "assets/bot-glance.png" png))))
-          ;; Alma 桌宠桥接插件：纯 JS/TS 文件，不需要构建期 Node。
+          ;; Alma 与 DSH 插件均为纯 JS/TS 文件，不需要构建期 Node。
           (add-after 'install 'install-bot-glance-alma-plugin
             (lambda* (#:key outputs #:allow-other-keys)
               (let* ((out (assoc-ref outputs "out"))
@@ -3514,61 +3502,80 @@ Linux release.")
                             (copy-file (string-append
                                         "plugins/bot-glance-alma-plugin/" file)
                                        (string-append plugin "/" file)))
-                          '("manifest.json" "main.ts" "LICENSE")))))
+                          '("manifest.json" "main.ts" "LICENSE"))
+                (copy-file "plugins/shared/bot-glance-driver-client.mjs"
+                           (string-append plugin "/driver-client.mjs")))))
+          (add-after 'install-bot-glance-alma-plugin 'install-bot-glance-dsh-plugin
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (plugin (string-append out "/share/bot-glance/dsh-plugin")))
+                (mkdir-p (string-append plugin "/lib"))
+                (for-each (lambda (file)
+                            (copy-file (string-append
+                                        "plugins/bot-glance-dsh-plugin/" file)
+                                       (string-append plugin "/" file)))
+                          '("package.json" "cordis.patch.yml" "LICENSE"))
+                (for-each (lambda (file)
+                            (copy-file (string-append
+                                        "plugins/bot-glance-dsh-plugin/lib/" file)
+                                       (string-append plugin "/lib/" file)))
+                          '("index.js" "client.js"))
+                (copy-file "plugins/shared/bot-glance-driver-client.mjs"
+                           (string-append plugin "/lib/driver-client.mjs")))))
           (add-after 'install 'glib-or-gtk-compile-schemas
             (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-compile-schemas))
           (add-after 'install 'glib-or-gtk-wrap
             (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap))
           ;; cargo-build-system 不会自动跑 glib-or-gtk-wrap；它收集 XDG_DATA_DIRS / GTK_PATH /
-          ;; GIO_EXTRA_MODULES，但不设 locale 与 gdk-pixbuf loader 路径，这里补齐。
-          ;; GUIX_LOCPATH 必须覆盖成真实目录：guix shell/profile 的首项是符号链接，
-          ;; Guix 的 webkitgtk 补丁用 --ro-bind-try 把它挂进 bwrap 会让 WebKit 沙箱起不来。
-          (add-after 'glib-or-gtk-wrap 'wrap-bot-glance
+          ;; GIO_EXTRA_MODULES，这里补齐 locale 与 gdk-pixbuf loader 路径，并把两个
+          ;; 二进制互相绑定、给按需 UI 进程固定无 GL/Vulkan 的 Cairo 渲染环境。
+          (add-after 'glib-or-gtk-wrap 'wrap-bot-glance-binaries
             (lambda* (#:key inputs outputs #:allow-other-keys)
-              (let ((bin (string-append (assoc-ref outputs "out") "/bin/bot-glance")))
-                (wrap-program bin
+              (let* ((out (assoc-ref outputs "out"))
+                     (daemon (string-append out "/bin/bot-glance"))
+                     (ui (string-append out "/bin/bot-glance-ui")))
+                (wrap-program daemon
                   `("GUIX_LOCPATH" ":" =
                     (,(string-append #$glibc-utf8-locales "/lib/locale")))
+                  `("BOT_GLANCE_UI_BIN" = (,ui)))
+                (wrap-program ui
+                  `("GUIX_LOCPATH" ":" =
+                    (,(string-append #$glibc-utf8-locales "/lib/locale")))
+                  `("GDK_DISABLE" = ("gl,vulkan"))
+                  `("GSK_RENDERER" = ("cairo"))
+                  `("MALLOC_ARENA_MAX" = ("2"))
                   `("GUIX_GDK_PIXBUF_MODULE_FILES" ":" prefix
                     (,(string-append #$gdk-pixbuf
                                      "/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache")
                      ,(string-append #$librsvg
-                                     "/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache")))
-                  ;; 桌宠的 VP9-alpha 解码：
-                  ;; matroskademux/vp9dec/appsink/videoconvert + codecalpha。
-                  `("GST_PLUGIN_SYSTEM_PATH" ":" prefix
-                    (,(string-append #$gstreamer "/lib/gstreamer-1.0")
-                     ,(string-append #$gst-plugins-base "/lib/gstreamer-1.0")
-                     ,(string-append #$gst-plugins-good "/lib/gstreamer-1.0")
-                     ,(string-append #$gst-plugins-bad "/lib/gstreamer-1.0"))))))))))
+                                     "/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache"))))))))))
     (native-inputs (list pkg-config wayland-protocols))
     (inputs
      (append (cargo-inputs 'bot-glance
                            #:module '(jeans packages rust-crates))
-             (list gtk
+             (list libvpx
+                   cairo
+                   pango
+                   glib
+                   gtk
                    gtk4-layer-shell
                    wayland
                    librsvg
-                   glib-networking
                    gdk-pixbuf
-                   gstreamer
-                   gst-plugins-base
-                   gst-plugins-good
-                   gst-plugins-bad
-                   oniguruma
-                   (list zstd "lib")
+                   libtiff
+                   xz
                    bash-minimal
                    glibc-utf8-locales)))
     (properties '((release-tag-prefix . "^bot-glance-v")))
     (home-page
      (string-append "https://github.com/ShineBreaker/monorepo/tree/main/"
                     "apps/agents/bot-glance"))
-    (synopsis "Native GTK4 companion and pluggable DSH frontend launcher")
+    (synopsis "Ultra-lightweight dual-process Wayland desktop companion for Alma and DSH")
     (description
-     "bot-glance provides a lightweight native GTK4 desktop companion, quick
-prompt, notifications and multi-backend bot management for Alma and DeepSeek
-Harness; the DSH WebKit frontend is provided by the separate dsh-glance package
-and opened through dsh:// deep links.")
+     "bot-glance splits its desktop companion into a zero-GTK, zero-GStreamer
+resident Wayland daemon (native wl_shm + Cairo + single-threaded libvpx
+VP9-alpha pet/badge + tray) and an on-demand GTK4 UI process for settings,
+quick prompt, big bang and toasts.")
     (license mitnc-1.0)
     (supported-systems '("x86_64-linux"))))
 

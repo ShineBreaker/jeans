@@ -10037,11 +10037,8 @@
                                                 rust-zstd-sys-2.0.16+zstd.1.5.7))
 
                      (bot-glance =>
-                                               (list rust-adler32-1.2.0
-                                                rust-allocator-api2-0.2.22
-                                                rust-android-system-properties-0.1.7
+                                               (list rust-android-system-properties-0.1.7
                                                 rust-async-channel-2.5.0
-                                                rust-atomic-refcell-0.1.14
                                                 rust-atomic-waker-1.1.2
                                                 rust-autocfg-1.5.2
                                                 rust-aws-lc-rs-1.20.0
@@ -10050,7 +10047,6 @@
                                                 rust-bitflags-2.13.2
                                                 rust-block-buffer-0.12.3
                                                 rust-bumpalo-3.20.4
-                                                rust-bytecount-0.6.9
                                                 rust-bytes-1.12.2
                                                 rust-cairo-rs-0.22.11
                                                 rust-cairo-sys-rs-0.22.9
@@ -10065,23 +10061,19 @@
                                                 rust-core-foundation-0.10.1
                                                 rust-core-foundation-sys-0.8.7
                                                 rust-cpufeatures-0.3.2
-                                                rust-crc32fast-1.5.6
                                                 rust-crossbeam-utils-0.8.23
                                                 rust-crypto-common-0.2.2
-                                                rust-dary-heap-0.3.9
                                                 rust-data-encoding-2.11.1
                                                 rust-digest-0.11.3
                                                 rust-displaydoc-0.2.7
                                                 rust-downcast-rs-1.2.1
                                                 rust-dunce-1.0.5
-                                                rust-either-1.19.0
                                                 rust-equivalent-1.0.3
                                                 rust-errno-0.3.15
                                                 rust-event-listener-5.4.2
                                                 rust-event-listener-strategy-0.5.4
                                                 rust-field-offset-0.3.7
                                                 rust-find-msvc-tools-0.1.18
-                                                rust-foldhash-0.2.0
                                                 rust-form-urlencoded-1.2.3
                                                 rust-futures-channel-0.3.34
                                                 rust-futures-core-0.3.34
@@ -10095,7 +10087,6 @@
                                                 rust-gdk-pixbuf-sys-0.22.9
                                                 rust-gdk4-0.11.5
                                                 rust-gdk4-sys-0.11.5
-                                                rust-gdk4-wayland-sys-0.11.5
                                                 rust-getrandom-0.2.17
                                                 rust-getrandom-0.4.4
                                                 rust-gio-0.22.11
@@ -10110,18 +10101,11 @@
                                                 rust-graphene-sys-0.22.9
                                                 rust-gsk4-0.11.5
                                                 rust-gsk4-sys-0.11.5
-                                                rust-gstreamer-0.25.4
-                                                rust-gstreamer-app-0.25.2
-                                                rust-gstreamer-app-sys-0.25.4
-                                                rust-gstreamer-base-0.25.4
-                                                rust-gstreamer-base-sys-0.25.4
-                                                rust-gstreamer-sys-0.25.4
                                                 rust-gtk4-0.11.5
                                                 rust-gtk4-layer-shell-0.9.0
                                                 rust-gtk4-layer-shell-sys-0.7.0
                                                 rust-gtk4-macros-0.11.5
                                                 rust-gtk4-sys-0.11.5
-                                                rust-hashbrown-0.16.1
                                                 rust-hashbrown-0.17.2
                                                 rust-heck-0.5.0
                                                 rust-http-1.6.0
@@ -10141,15 +10125,9 @@
                                                 rust-icu-provider-2.4.0
                                                 rust-idna-1.1.0
                                                 rust-idna-adapter-1.2.2
-                                                rust-include-flate-0.3.5
-                                                rust-include-flate-codegen-0.3.5
-                                                rust-include-flate-compress-0.3.5
                                                 rust-indexmap-2.15.0
                                                 rust-ipnet-2.12.3
-                                                rust-itertools-0.15.0
                                                 rust-itoa-1.0.19
-                                                rust-jieba-macros-0.12.1
-                                                rust-jieba-rs-0.12.1
                                                 rust-jni-0.22.5
                                                 rust-jni-macros-0.22.5
                                                 rust-jni-sys-0.4.1
@@ -10157,10 +10135,7 @@
                                                 rust-jobserver-0.1.36
                                                 rust-js-sys-0.3.108
                                                 rust-khronos-api-3.1.0
-                                                rust-kstring-2.0.5
                                                 rust-libc-0.2.192
-                                                rust-libflate-2.3.3
-                                                rust-libflate-lz77-2.3.0
                                                 rust-linux-raw-sys-0.12.1
                                                 rust-litemap-0.8.3
                                                 rust-log-0.4.35
@@ -10168,25 +10143,16 @@
                                                 rust-memchr-2.8.4
                                                 rust-memoffset-0.9.1
                                                 rust-mio-1.2.6
-                                                rust-muldiv-1.0.1
-                                                rust-no-std-io2-0.9.4
-                                                rust-num-integer-0.1.47
-                                                rust-num-rational-0.4.2
-                                                rust-num-traits-0.2.19
                                                 rust-once-cell-1.21.4
                                                 rust-openssl-probe-0.2.2
-                                                rust-option-operations-0.6.1
                                                 rust-pango-0.22.9
                                                 rust-pango-sys-0.22.11
                                                 rust-parking-2.2.1
-                                                rust-pastey-0.2.4
                                                 rust-percent-encoding-2.3.2
                                                 rust-pin-project-lite-0.2.19
                                                 rust-pkg-config-0.3.34
                                                 rust-potential-utf-0.1.6
                                                 rust-proc-macro-crate-3.5.0
-                                                rust-proc-macro-error-attr3-3.2.0
-                                                rust-proc-macro-error3-3.2.0
                                                 rust-proc-macro2-1.0.107
                                                 rust-quick-xml-0.41.0
                                                 rust-quinn-0.11.12
@@ -10199,7 +10165,6 @@
                                                 rust-rand-pcg-0.10.3
                                                 rust-reqwest-0.13.5
                                                 rust-ring-0.17.14
-                                                rust-rle-decode-fast-1.0.3
                                                 rust-rustc-hash-2.1.5
                                                 rust-rustc-version-0.4.1
                                                 rust-rustix-1.1.7
@@ -10230,7 +10195,6 @@
                                                 rust-smallvec-1.16.7
                                                 rust-socket2-0.6.7
                                                 rust-stable-deref-trait-1.2.1
-                                                rust-static-assertions-1.1.0
                                                 rust-subtle-2.6.1
                                                 rust-syn-2.0.119
                                                 rust-syn-3.0.10
@@ -10311,10 +10275,7 @@
                                                 rust-zerotrie-0.2.5
                                                 rust-zerovec-0.11.9
                                                 rust-zerovec-derive-0.11.7
-                                                rust-zmij-1.0.23
-                                                rust-zstd-0.14.6
-                                                rust-zstd-safe-8.5.0
-                                                rust-zstd-sys-2.2.1+zstd.1.6.0))
+                                                rust-zmij-1.0.23))
 
                      (dsh-tui =>
                                                (list rust-adler2-2.0.1
