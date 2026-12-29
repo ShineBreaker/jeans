@@ -7650,6 +7650,23 @@
                 "0qv2j6kv9dxacgshb5y2hzks4brgiqggf3282lwy8ndv0bmqyjcq"))
 
 
+(define rust-unicode-names2-4.0.0
+  (crate-source "unicode_names2" "4.0.0"
+                "0zs44k20g1586l7h83dvgkqzpdhlhash8x2xqfg3rkna58qld9lb"))
+
+(define rust-unicode-names2-generator-4.0.0
+  (crate-source "unicode_names2_generator" "4.0.0"
+                "03lfq2yi2ijk1xps8mf1wmj5g88mj9kmckmf86b8ah7zihmbgyrs"))
+
+(define rust-x11rb-0.14.0
+  (crate-source "x11rb" "0.14.0"
+                "0i2gc7mv35xr709i60wrccrqypvwn50kxr81lf3xzgx8ajl8b22s"))
+
+(define rust-x11rb-protocol-0.14.0
+  (crate-source "x11rb-protocol" "0.14.0"
+                "1a0wkbv90ldi22sr6azia6hvy1acrz1lwqxaik0ywima6ayd3x5c"))
+
+
 (define ssss-separator 'end-of-crates)
 
 ;;;
@@ -8775,7 +8792,6 @@
                                                 rust-anyhow-1.0.104
                                                 rust-ar-archive-writer-0.5.1
                                                 rust-arbitrary-1.4.2
-                                                rust-arboard-3.6.1
                                                 rust-arg-enum-proc-macro-0.3.4
                                                 rust-arrayref-0.3.9
                                                 rust-arrayvec-0.7.6
@@ -8974,7 +8990,7 @@
                                                 rust-gio-0.22.8
                                                 rust-gio-sys-0.22.8
                                                 rust-gl-generator-0.14.0
-                                                rust-glib-0.22.8
+                                                rust-glib-0.22.11
                                                 rust-glib-macros-0.22.6
                                                 rust-glib-sys-0.22.6
                                                 rust-glob-0.3.3
@@ -9004,7 +9020,6 @@
                                                 rust-hashlink-0.12.1
                                                 rust-heck-0.4.1
                                                 rust-heck-0.5.0
-                                                rust-hermit-abi-0.3.9
                                                 rust-hermit-abi-0.5.2
                                                 rust-hmac-0.13.0
                                                 rust-home-0.5.12
@@ -9042,7 +9057,6 @@
                                                 rust-inotify-sys-0.1.8
                                                 rust-inout-0.2.2
                                                 rust-interpolate-name-0.2.4
-                                                rust-io-lifetimes-1.0.11
                                                 rust-is-terminal-0.4.17
                                                 rust-is-terminal-polyfill-1.70.2
                                                 rust-itertools-0.13.0
@@ -9060,7 +9074,6 @@
                                                 rust-js-sys-0.3.105
                                                 rust-keccak-0.2.2
                                                 rust-keyboard-types-0.8.3
-                                                rust-keysymdefs-0.2.0
                                                 rust-khronos-api-3.1.0
                                                 rust-khronos-egl-6.0.0
                                                 rust-kinded-0.5.1
@@ -9079,7 +9092,6 @@
                                                 rust-libmimalloc-sys-0.1.49
                                                 rust-libredox-0.1.23
                                                 rust-libsqlite3-sys-0.39.1
-                                                rust-libudev-sys-0.1.4
                                                 rust-libz-sys-1.1.33
                                                 rust-linear-map-1.2.0
                                                 rust-linebender-resource-handle-0.1.1
@@ -9211,7 +9223,7 @@
                                                 rust-pin-project-1.1.11
                                                 rust-pin-project-internal-1.1.11
                                                 rust-pin-project-lite-0.2.17
-                                                rust-pkg-config-0.3.33
+                                                rust-pkg-config-0.3.34
                                                 rust-plain-0.2.3
                                                 rust-plotters-0.3.7
                                                 rust-plotters-backend-0.3.7
@@ -9228,7 +9240,6 @@
                                                 rust-pprof-0.15.0
                                                 rust-ppv-lite86-0.2.21
                                                 rust-presser-0.3.1
-                                                rust-prettyplease-0.2.37
                                                 rust-prettyplease-0.3.0
                                                 rust-proc-macro-crate-3.5.0
                                                 rust-proc-macro2-1.0.107
@@ -9299,7 +9310,7 @@
                                                 rust-rusticata-macros-4.1.0
                                                 rust-rustix-0.38.44
                                                 rust-rustix-1.1.6
-                                                rust-rustls-0.23.46
+                                                rust-rustls-0.23.49
                                                 rust-rustls-pki-types-1.15.1
                                                 rust-rustls-webpki-0.103.16
                                                 rust-rustversion-1.0.23
@@ -9315,7 +9326,7 @@
                                                 rust-serde-1.0.229
                                                 rust-serde-core-1.0.229
                                                 rust-serde-derive-1.0.229
-                                                rust-serde-json-1.0.151
+                                                rust-serde-json-1.0.157
                                                 rust-serde-path-to-error-0.1.20
                                                 rust-serde-spanned-1.1.1
                                                 rust-serde-urlencoded-0.7.1
@@ -9342,10 +9353,8 @@
                                                 rust-skrifa-0.40.0
                                                 rust-slab-0.4.12
                                                 rust-slotmap-1.1.1
-                                                rust-smallvec-1.15.2
-                                                rust-smithay-client-toolkit-0.20.0
+                                                rust-smallvec-1.16.6
                                                 rust-smithay-client-toolkit-0.21.1
-                                                rust-smithay-clipboard-0.7.3
                                                 rust-smol-str-0.3.6
                                                 rust-socket2-0.6.5
                                                 rust-spin-0.10.1
@@ -9430,7 +9439,6 @@
                                                 rust-typed-path-0.13.0
                                                 rust-typenum-1.20.0
                                                 rust-ucd-trie-0.1.7
-                                                rust-udev-0.9.3
                                                 rust-unarray-0.1.4
                                                 rust-unicode-bidi-0.3.18
                                                 rust-unicode-bidi-mirroring-0.4.0
@@ -9440,8 +9448,8 @@
                                                 rust-unicode-ident-1.0.24
                                                 rust-unicode-joining-type-1.0.0
                                                 rust-unicode-linebreak-0.1.5
-                                                rust-unicode-names2-3.1.0
-                                                rust-unicode-names2-generator-3.1.0
+                                                rust-unicode-names2-4.0.0
+                                                rust-unicode-names2-generator-4.0.0
                                                 rust-unicode-properties-0.1.4
                                                 rust-unicode-script-0.5.8
                                                 rust-unicode-segmentation-1.13.2
@@ -9488,7 +9496,6 @@
                                                 rust-wayland-csd-frame-0.3.0
                                                 rust-wayland-cursor-0.31.14
                                                 rust-wayland-protocols-0.32.13
-                                                rust-wayland-protocols-experimental-20250721.0.1
                                                 rust-wayland-protocols-experimental-20251230.0.3
                                                 rust-wayland-protocols-misc-0.3.12
                                                 rust-wayland-protocols-plasma-0.3.12
@@ -9570,7 +9577,9 @@
                                                 rust-writeable-0.6.3
                                                 rust-x11-dl-2.21.0
                                                 rust-x11rb-0.13.2
+                                                rust-x11rb-0.14.0
                                                 rust-x11rb-protocol-0.13.2
+                                                rust-x11rb-protocol-0.14.0
                                                 rust-x509-parser-0.18.1
                                                 rust-xattr-1.6.1
                                                 rust-xcursor-0.3.10

@@ -73,7 +73,41 @@ def check_balance():
         assert depth == 0, f"unbalanced parens, final depth {depth}"
     print("PASS output parens balanced")
 
-for f in (check_git_defines_inserted, check_balance):
+MULTILINE_IMPORT = '''(define rust-foo-1.0.0
+  (crate-source "foo" "1.0.0"
+                "0123456789abcdefghijklmnopqrstuv"))
+
+(define rust-tikv-jemalloc-sys-0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8
+  ;; TODO REVIEW: Check bundled sources.
+  (crate-source "tikv-jemalloc-sys"
+                "0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8"
+                "1w17qfz5r09q5jchapwlvrsphmx91f36fj072h1sxd46hg3jaa0s"))
+'''
+
+
+def check_multiline_crate_source():
+    """带 TODO REVIEW 的 crate-source 名字/版本/哈希各占一行，也必须被解析。
+
+    2026-12-29 实证：这个形态的 define 被 DEF_RE 漏掉，直接从新 input 列表里
+    消失（neomacs-next 的 tikv-jemalloc-sys）。
+    """
+    global failures
+    with tempfile.TemporaryDirectory() as td:
+        t = Path(td) / 'target.scm'; t.write_text(TARGET)
+        i = Path(td) / 'import.scm'; i.write_text(MULTILINE_IMPORT)
+        r = subprocess.run(
+            [sys.executable, str(HERE / 'merge_crate_inputs.py'),
+             'demo-pkg', str(t), str(i)],
+            capture_output=True, text=True)
+        assert r.returncode == 0, f"merge failed: {r.stderr[-400:]}"
+        out = t.read_text()
+        assert 'rust-tikv-jemalloc-sys-0.7.1' in out[out.index('(demo-pkg'):], \
+            "multiline crate-source missing from the input list"
+        assert 'rust-foo-1.0.0' in out[out.index('(demo-pkg'):]
+    print("PASS multiline crate-source parsed into input list")
+
+
+for f in (check_git_defines_inserted, check_balance, check_multiline_crate_source):
     try:
         f()
     except AssertionError as e:

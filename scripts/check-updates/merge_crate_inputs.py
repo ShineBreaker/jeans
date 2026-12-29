@@ -65,11 +65,13 @@ VAR = r'rust-[a-z0-9.+-]+'
 # A whole crate-source definition, captured verbatim (group 1 = full text,
 # group 2 = var name).  Tolerates an optional `;; TODO REVIEW:` comment line
 # that `guix import` emits for crates shipping bundled C sources.
+# `guix import crate` 对带 `;; TODO REVIEW` 的 crate 会把名字/版本/哈希各占
+# 一行（如 tikv-jemalloc-sys 0.7.1+5.3.1-...），`\s+` 允许跨行，否则这类
+# define 被漏解析、新 input 列表里被悄悄丢掉（2026-12-29 实证）。
 DEF_RE = re.compile(
     r'(\(define (' + VAR + r')\n'
     r'  (?:;; [^\n]*\n  )?'
-    r'\(crate-source "[^"]+" "[^"]+"\n'
-    r'                "[^"]+"\)\))'
+    r'\(crate-source\s+"[^"]+"\s+"[^"]+"\s+"[^"]+"\)\))'
 )
 
 # Git-dependency definitions: `guix import crate` emits `(define rust-...

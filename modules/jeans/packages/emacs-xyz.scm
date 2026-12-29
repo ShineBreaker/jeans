@@ -1012,8 +1012,8 @@ x86_64 release.")
     "libxi" "libxcursor" "vulkan-loader" "gcc:lib"))
 
 (define-public neomacs-next
-  (let ((commit "3ac3376bcf515815813b693ef743e36d1e2d011d")
-        (revision "0"))
+  (let ((commit "ab45257722ab742c5e88f4583649becad20c7e9c")
+        (revision "1"))
     (package
       (name "neomacs-next")
       (version (git-version %neomacs-next-base-version revision commit))
@@ -1025,7 +1025,7 @@ x86_64 release.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0yx5fsknkawg10gn767mhcng96z1c8xn6fwkqnb07c92x9l25jhv"))))
+          (base32 "0p9sy60fii8k1hvxjxkri1brnn0p9d24rw2n462py8i3qvag36v3"))))
       (build-system cargo-build-system)
       (arguments
        (list
