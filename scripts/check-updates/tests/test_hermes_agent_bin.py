@@ -115,4 +115,42 @@ assert len([line for line in MANIFEST.splitlines() if "sha512:" in line]) == 3
 version, path = _parse_manifest(MANIFEST)
 assert version == "1.0.0"
 
+# 11. 归档 tag 换了 → change 必须挂 extra_replacements（旧写法挂废键 n 会被
+#     common.changes 静默丢掉，version 升了 tag 不变 → 下载 404，2026-12-27 实证）
+import handlers.hermes_agent_bin as hermes  # noqa: E402
+
+NEW_MANIFEST = (
+    MANIFEST.replace("version: 1.0.0", "version: 1.0.1")
+    .replace("rc.3-v1.0.0", "rc.4-v1.0.1")
+    .replace("HermesBundled-1.0.0", "HermesBundled-1.0.1")
+)
+
+
+class _FakeResponse:
+    text = NEW_MANIFEST
+
+    def raise_for_status(self):
+        pass
+
+
+hermes._fetch = lambda url: _FakeResponse()
+hermes.get_base32_from_guix_download = lambda url, **_kw: "0" * 51 + "1"
+hermes.update_package_in_file = lambda scm, pkg, ver, base32: {
+    "package": pkg["name"], "new_version": ver, "new_base32": base32
+}
+
+package = {
+    "name": "hermes-agent-bin",
+    "version": "1.0.0",
+    "content": (
+        '(uri (string-append "https://hermes-assets.nousresearch.com/'
+        'releases/tag/rc.3-v1.0.0/" "HermesBundled-" version '
+        '"-linux-x86_64.AppImage"))'
+    ),
+}
+change = hermes.update_hermes_agent_bin(package, {}, Path("agent.scm"))
+assert change and change["new_version"] == "1.0.1", change
+assert change["extra_replacements"] == [("rc.3-v1.0.0", "rc.4-v1.0.1")], change
+assert "n" not in change, "别再写 common.changes 不认的 n 键"
+
 print("hermes-agent-bin updater checks passed")

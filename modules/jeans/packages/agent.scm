@@ -2491,8 +2491,8 @@ run.")
 ;;; needs libX11/libXi/libxkbcommon and libgcc_s; every ELF gets the Guix
 ;;; interpreter and an explicit RPATH.  The payload lives in
 ;;; libexec/cua-driver/ mirroring the upstream release directory layout
-;;; (cua-driver resolves its sibling cua-cursor-theme and wayland-helper
-;;; helpers there), and bin/cua-driver is a thin wrapper that enables the
+;;; (0.87.0 dropped the cua-cursor-theme asset; the driver resolves its
+;;; wayland-helper there), and bin/cua-driver is a thin wrapper that enables the
 ;;; native Wayland backend only when WAYLAND_DISPLAY is set (X11 capture
 ;;; is broken on pure-Wayland compositors like niri) and disables the
 ;;; default PostHog telemetry.
@@ -2518,15 +2518,12 @@ run.")
       #:unpack-method 'tar
       #:install-plan
       #~'(("cua-driver" "libexec/cua-driver/cua-driver")
-          ("cua-cursor-theme" "libexec/cua-driver/cua-cursor-theme")
           ("libcua_driver_sdk.so" "libexec/cua-driver/libcua_driver_sdk.so")
           ("cua_driver_node_runtime.node"
            "libexec/cua-driver/cua_driver_node_runtime.node")
           ("wayland-helper" "libexec/cua-driver/wayland-helper"))
       #:patchelf-plan
       #~'(("libexec/cua-driver/cua-driver"
-           "libx11" "libxi" "libxkbcommon" "gcc:lib")
-          ("libexec/cua-driver/cua-cursor-theme"
            "libx11" "libxi" "libxkbcommon" "gcc:lib")
           ("libexec/cua-driver/libcua_driver_sdk.so"
            "libx11" "libxi" "libxkbcommon" "gcc:lib")
@@ -4582,7 +4579,7 @@ which would write this store path into your shell profile.")
      (origin
        (method url-fetch)
        (uri (string-append
-             "https://hermes-assets.nousresearch.com/releases/tag/rc.2-v1.1.0/"
+             "https://hermes-assets.nousresearch.com/releases/tag/rc.1-v1.1.2/"
              "HermesBundled-" version "-linux-x86_64.AppImage"))
        (sha256
         (base32 "0cmy23xplgfv0ij4ygpk40pvl1a6jbdp0ql0k0ndmm3z296sa08x"))))

@@ -14,7 +14,7 @@
    /releases/tag/rc.3-v1.0.0/HermesBundled-1.0.0-linux-x86_64.AppImage
    ——目录名是提升出这个 stable 版本的 rc 候选 tag，不能由 version 重建，
    每一次发版都可能换。包定义的 URI 把当前 tag 写成字面量，这里用
-   extra_replacements（``change["n"]``）连同 version 一起改写。
+   extra_replacements（``change["extra_replacements"]``）连同 version 一起改写。
 2. **地址与文件名必须自证**。只认自家域，文件名里的版本 token 必须等于清单
    version；url 指向别处或名字对不上就失败，宁可不更新，也不把包钉到陌生
    地址。
@@ -160,7 +160,8 @@ def update_hermes_agent_bin(package: Dict[str, Any], _config: Dict[str, Any],
     if not change:
         return None
     if new_tag and old_tag and new_tag != old_tag:
-        # 归档目录随每次发版换名；n 被 common.changes 限在包块内 count=1 应用。
-        change["n"] = [(old_tag, new_tag)]
+        # 归档目录随每次发版换名；extra_replacements 被 common.changes 限在
+        # 包块内 count=1 应用。
+        change["extra_replacements"] = [(old_tag, new_tag)]
     print(f"     {'🆕 新版本' if newer else '🔄 重钉归档 tag'}: {latest} ({new_tag})")
     return change
