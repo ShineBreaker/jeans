@@ -417,7 +417,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.64")
+    (version "4.0.65")
     (source
      (origin
        (method url-fetch)
@@ -425,7 +425,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "04ws7zczzxyzn07pviaby29cd1rcv0ajx1ba7n42v296nnpn6wx8"))))
+        (base32 "1h7a7vkfcjbycz6p1ryvgyanrxyds84a3v25a2salr3rsgcyjy63"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -856,7 +856,7 @@ JSON, YAML, Markdown and GraphQL.")
 (define-public officecli-bin
   (package
     (name "officecli-bin")
-    (version "1.0.167")
+    (version "1.0.169")
     (source
      (origin
        (method url-fetch)
@@ -865,7 +865,7 @@ JSON, YAML, Markdown and GraphQL.")
              version
              "/officecli-linux-x64"))
        (sha256
-        (base32 "01955y8j3dai6p04igqdhvsv80axhdypfw6rysclmjr0rbhl1lwy"))))
+        (base32 "0dbl7v0wk3xay9w1zmla4q7ppff5ljkp80sprgjrzr93j6xrnr73"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1393,7 +1393,7 @@ sessions that do not provide one).")
 (define-public disktree-bin
   (package
     (name "disktree-bin")
-    (version "0.11.0")
+    (version "1.6.0")
     (source
      (origin
        (method url-fetch)
@@ -1401,7 +1401,7 @@ sessions that do not provide one).")
              "https://github.com/tobi/disktree/releases/download/v"
              version "/disktree-" version "-x86_64-linux.tar.gz"))
        (sha256
-        (base32 "1ch5ripq5xzhrm624bgd7b0i97qdq2zssbnmj294z2rw52iayxby"))))
+        (base32 "0j1zn8hmwc93snl32nqgp68350280vzqnh8jvirhkjcag97ygr7m"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1891,7 +1891,7 @@ instead of XWayland.")
 (define-public mise-bin
   (package
     (name "mise-bin")
-    (version "2026.12.20")
+    (version "2026.12.21")
     (source
      (origin
        (method url-fetch)
@@ -1899,7 +1899,7 @@ instead of XWayland.")
              "https://github.com/jdx/mise/releases/download/v"
              version "/mise-v" version "-linux-x64.tar.xz"))
        (sha256
-        (base32 "1r1jsl152wfxx2k6k1vr8s7gjfwm6bgdhlgfw4s972yq9xrc5dvs"))))
+        (base32 "17ii8hnbzpcx3f9l04rdsxsjkb1hyz5cspqbz8gigpsi1401xh78"))))
     (build-system binary-build-system)
     (arguments
      (list

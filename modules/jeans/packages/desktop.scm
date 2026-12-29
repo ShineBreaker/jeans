@@ -1740,7 +1740,7 @@ action.")
 (define-public gocut
   (package
     (name "gocut")
-    (version "0.2.8")
+    (version "0.2.9")
     (source
      (origin
        (method url-fetch)
@@ -1748,7 +1748,7 @@ action.")
              "https://github.com/egoist/gocut-support/releases/download/"
              "v" version "/gocut_" version "_amd64.deb"))
        (sha256
-        (base32 "1bk5ac1q26c8dks6lgnsbvzb5mvmva5xv3dl3dfw7gfbl03k0pbx"))))
+        (base32 "15fc8j6xcd819wmhv1im1bm8mjvkm05fh5cvy5bdqzr6nyzwa2hm"))))
     (build-system binary-build-system)
     (arguments
      (list
