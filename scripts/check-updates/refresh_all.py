@@ -26,6 +26,9 @@ G2 OLD 是正式版而 NEW 带 pre-release 标记（`rc`/`alpha`/`beta`/`pre`/�
    的退化（eta-host-bin 实测 0.4.0 → 0.5.0-rc.15）
 G3 数字段降级（含 `1.24.3b` → `1.24b` 这种前缀变短，zen-browser-bin 实测）
 G4 NEW 与 OLD 相同
+G5 旧版本号同时是包定义块里其它文本的子串——`guix refresh -u` 的替换是整段
+   纯文本 `string-replace-substring`（guix/upstream.scm replace-atom），
+   25 → 26 会顺手把 `sha256` 改成 `sha266`，写盘直接破坏整个模块
 
 被拒的包不写盘，仍由 Python 兜底 updater 处理——它本来就是全量黑名单模型。
 
@@ -48,7 +51,10 @@ import sys
 import time
 import tempfile
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Iterable, Optional
+
+from common.scm import parse_package_definitions
 
 # ── 输出解析 ──────────────────────────────────────────────────────────────
 #
@@ -146,6 +152,37 @@ def guard(old: str, new: str) -> Optional[str]:
     return None
 
 
+def has_version_collision(content: str, old: str) -> bool:
+    """旧版本号是否也是包定义块内其它文本的子串（G5）。
+
+    `guix refresh -u` 的 `replace-atom` 是对整段包定义做纯文本
+    `string-replace-substring`。旧版本号若撞上 `sha256` 这类符号
+    （25 → 26 会把 sha256 改成 sha266）或 base32 hash 里的同形片段，
+    写盘就改坏定义。这种包不给 refresh 写，留给只做精确字段替换的 Python 兜底。
+    """
+    stripped = re.sub(
+        r'\(version\s+"' + re.escape(old) + r'"\)', "", content, count=1
+    )
+    return old in stripped
+
+
+def load_package_contents(locations: dict[str, str]) -> dict[str, str]:
+    """locations（包名 → 定义文件）→ 包名 → 包定义块文本（G5 用）。"""
+    by_file: dict[str, str] = {}
+    contents: dict[str, str] = {}
+    for path in set(locations.values()):
+        try:
+            by_file[path] = Path(path).read_text(encoding="utf-8")
+        except OSError:
+            continue
+    for path, text in by_file.items():
+        for pkg in parse_package_definitions(text, Path(path)):
+            name = pkg.get("name")
+            if name and name not in contents:
+                contents[name] = pkg.get("content") or ""
+    return contents
+
+
 # ── 名单计算 ──────────────────────────────────────────────────────────────
 
 
@@ -171,9 +208,15 @@ def read_excludes(config_path: str) -> dict[str, str]:
 
 
 def plan(
-    packages: Iterable[str], excludes: dict[str, str], upgrades: dict[str, tuple[str, str]]
+    packages: Iterable[str],
+    excludes: dict[str, str],
+    upgrades: dict[str, tuple[str, str]],
+    contents: Optional[dict[str, str]] = None,
 ) -> tuple[list[Decision], list[str]]:
-    """返回 (逐包判定, 因排除而跳过的包名)。未出现在 refresh 输出里的包即“无更新”。"""
+    """返回 (逐包判定, 因排除而跳过的包名)。未出现在 refresh 输出里的包即“无更新”。
+
+    contents（包名 → 包定义块文本）给出时顺带跑 G5 子串碰撞检查。
+    """
     decisions: list[Decision] = []
     skipped = []
     for name in packages:
@@ -184,6 +227,13 @@ def plan(
             continue
         old, new = upgrades[name]
         reason = guard(old, new)
+        if reason is None and contents is not None:
+            content = contents.get(name)
+            if content and has_version_collision(content, old):
+                reason = (
+                    "G5 旧版本号是包定义内其它文本的子串"
+                    "（guix refresh -u 的子串替换会写坏定义）"
+                )
         if reason:
             decisions.append(Decision(name, old, new, "reject", reason))
         else:
@@ -534,7 +584,8 @@ def main(argv: list[str]) -> int:
                 deadline=time.monotonic() + args.deadline,
             )
         locations = parse_locations(text)
-        decisions, skipped = plan(packages, excludes, parse_upgrades(text))
+        contents = load_package_contents(locations)
+        decisions, skipped = plan(packages, excludes, parse_upgrades(text), contents)
         accepted = [d.name for d in decisions if d.verdict == "accept"]
         rejected = [d for d in decisions if d.verdict == "reject"]
         with open(args.accepted, "w", encoding="utf-8") as port:

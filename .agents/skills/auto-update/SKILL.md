@@ -85,6 +85,10 @@ CI 现在对**全通道每个包**跑 `guix refresh`——默认全收，只有 
    - **G2** 旧版是正式版、新版带 pre-release 标记（`rc`/`alpha`/`beta`/`pre`/`nightly`/`dev`/`unstable`…）
    - **G3** 数字段降级，或数字段缩成旧版前缀（`1.24.3b` → `1.24b`）
    - **G4** 版本没变
+   - **G5** 旧版本号同时是包定义块里其它文本的子串——`guix refresh -u` 的
+     `replace-atom` 是整段纯文本子串替换，`25` → `26` 会顺手把 `sha256`
+     改成 `sha266`，写盘直接破坏整个模块；这类包不写盘，退回 Python 兜底
+     updater（它只做 `(version ...)`/`(base32 ...)` 的精确字段替换）
 
    只有放行的包写进 `/tmp/refresh-accepted.txt`，判定明细进 `/tmp/refresh-plan.json`。
 2. `--apply` 只对那份名单跑 `guix refresh -u`，随后照旧逐个 `guix build` 过构建闸门。

@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from refresh_all import (  # noqa: E402
     chunks,
     guard,
+    has_version_collision,
     run_batched,
     is_prerelease,
     numeric_prefix,
@@ -126,6 +127,39 @@ def check_plan_and_excludes() -> None:
 
     accepted = sorted(d.name for d in decisions if d.verdict == "accept")
     assert accepted == ["some-pkg"], accepted
+
+
+def check_version_collision() -> None:
+    # 旧版本号 25 撞上 sha256 → guix refresh -u 整段子串替换会改出 sha266
+    clevis_like = (
+        '(define-public clevis\n'
+        '  (package\n'
+        '    (version "25")\n'
+        '    (source (origin (sha256 (base32 "17wjldb4k5bhhiq317q6mi8kz1flc9ldmkshda4k57gcxnypvh0l"))))))\n'
+    )
+    assert has_version_collision(clevis_like, "25")
+    # 正常包：版本只出现在 (version "...") 里
+    normal = (
+        '(define-public foo\n'
+        '  (package\n'
+        '    (version "1.2.3")\n'
+        '    (source (origin (sha256 (base32 "17wjldb4k5bhhiq317q6mi8kz1flc9ldmkshda4k57gcxnypvh0l"))))))\n'
+    )
+    assert not has_version_collision(normal, "1.2.3")
+    # 版本本身在别处重复出现（如注释/文件名）也算碰撞：同样会被整段替换
+    assert has_version_collision(normal + ";;; 1.2.3 note\n", "1.2.3")
+
+    contents = {"clevis": clevis_like, "some-pkg": normal}
+    decisions, _ = plan(
+        ["clevis", "some-pkg"],
+        {},
+        {"clevis": ("25", "26"), "some-pkg": ("1.2.3", "1.2.4")},
+        contents,
+    )
+    by_name = {d.name: d for d in decisions}
+    assert by_name["clevis"].verdict == "reject"
+    assert "G5" in by_name["clevis"].reason
+    assert by_name["some-pkg"].verdict == "accept"
 
 
 def check_chunks() -> None:
@@ -252,6 +286,7 @@ def main() -> None:
     check_prerelease()
     check_numeric_prefix()
     check_guard()
+    check_version_collision()
     check_plan_and_excludes()
     check_chunks()
     check_files()

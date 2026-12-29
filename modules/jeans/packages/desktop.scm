@@ -1330,21 +1330,22 @@ are optional.")
 ;;; 应用内「检查更新」是用户设置项（autoUpdate / checkUpdate），没有环境变量
 ;;; 开关，且只做版本比对与跳转 release 页，不能在 store 内自我升级；版本推进
 ;;; 归本通道 auto-update。资产文件名带不可推导的构建号（2.2.1+5655），
-;;; guix refresh 只能替换版本号、重建出的 URL 必然 404，故由 config.json 的
-;;; refresh_exclude + handlers/piliplus_bin.py 负责（按 release 资产实际文件名
-;;; 重算 URL 与 hash）。
+;;; 且 pre tag 的资产名用去掉 -pre 的版本本体（2.2.2-pre2 →
+;;; PiliPlus_linux_2.2.2+5726_amd64.deb），guix refresh 只能替换版本号、
+;;; 重建出的 URL 必然 404，故由 config.json 的 refresh_exclude +
+;;; handlers/piliplus_bin.py 负责（按 release 资产实际文件名重算 URL 与 hash）。
 (define-public piliplus-bin
   (package
     (name "piliplus-bin")
-    (version "2.2.1")
+    (version "2.2.2-pre2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/bggRGjQaUbCoE/PiliPlus/releases/download/"
-             version "/PiliPlus_linux_" version "+5655_amd64.deb"))
+             version "/PiliPlus_linux_2.2.2+5726_amd64.deb"))
        (sha256
-        (base32 "1v97y3881rpcwgyva8w6xfvi9s6fcfhr8145zyw0f3pg7vqv8pcg"))))
+        (base32 "1wbcss4wz6lzr109d8ppi6knblp3pp8kvsd1rgld7p774kwvmh3k"))))
     (build-system binary-build-system)
     (arguments
      (list

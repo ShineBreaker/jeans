@@ -9,8 +9,9 @@
 
   1. 只认 Linux amd64 deb：同一 release 里还有 android/ios/rpm/AppImage/
      tar.gz/单测 exe 资产，挑错就下错平台。
-  2. 资产名里的版本必须与 tag 一致：包定义的 URI 用 version 字段拼文件名，
-     对不上说明版本信号与产物不同步，此时必须报错而不是拼 URL。
+  2. 资产名里的版本必须与 tag 的本体（去掉 -pre 预发布后缀）一致：包定义的
+     URI 用 version 字段拼 tag 路径、用字面量拼文件名，对不上说明版本信号
+     与产物不同步，此时必须报错而不是拼 URL。
   3. 构建号后缀用资产名里的真实值改写包定义里的 `+<build>_amd64.deb`
      字面量——guix refresh 只会换版本号，留下的旧构建号必然 404。
 """
@@ -53,6 +54,16 @@ def _expect_error(assets, version, why):
 # 2. 资产版本与 tag 不一致 → 报错（否则写出 404 URL）
 _expect_error(ASSETS, "2.2.2", "资产名版本与 tag 不一致时必须报错")
 
+# 2b. pre tag：资产名用去掉 -pre 后缀的版本本体（2.2.2-pre2 → 资产 2.2.2）
+name, suffix = pili._linux_deb_asset(
+    ["PiliPlus_linux_2.2.2+5726_amd64.deb", "PiliPlus_linux_2.2.2+5726_amd64.AppImage"],
+    "2.2.2-pre2",
+)
+assert name == "PiliPlus_linux_2.2.2+5726_amd64.deb", name
+assert suffix == "+5726_amd64.deb", suffix
+_expect_error(["PiliPlus_linux_2.2.2+5726_amd64.deb"], "2.2.3-pre1",
+              "pre tag 本体对不上时也必须报错")
+
 # 3. 同一 release 出现两个 deb → 报错，不猜
 _expect_error(ASSETS + ["PiliPlus_linux_2.2.1+5656_amd64.deb"], "2.2.1",
               "多个 Linux deb 时必须报错")
@@ -61,25 +72,26 @@ _expect_error(ASSETS + ["PiliPlus_linux_2.2.1+5656_amd64.deb"], "2.2.1",
 _expect_error([a for a in ASSETS if not a.endswith(".deb")], "2.2.1",
               "没有 Linux deb 时必须报错")
 
-# 5. 包定义 URI 里的构建号后缀能被定位
-m = pili.URI_SUFFIX_RE.search(
+# 5. 包定义 URI 里的资产文件名字面量能被定位
+m = pili.URI_ASSET_RE.search(
     '(string-append "https://github.com/o/PiliPlus/releases/download/"\n'
-    ' version "/PiliPlus_linux_" version "+5655_amd64.deb")'
+    ' version "/PiliPlus_linux_2.2.1+5655_amd64.deb")'
 )
-assert m and m.group(1) == "+5655_amd64.deb", m
+assert m and m.group(0) == "PiliPlus_linux_2.2.1+5655_amd64.deb", m
 
-# 6. 端到端：版本 + URL + hash + 构建号后缀一起落盘
+# 6. 端到端：版本 + URL + hash + 资产文件名一起落盘
 calls = {}
 
 
-def _fake_release(repo):
+def _fake_release(repo, include_pre_release=False):
     calls["repo"] = repo
-    return "2.2.2"
+    calls["include_pre"] = include_pre_release
+    return "2.2.2-pre2"
 
 
 def _fake_assets(tag):
     calls["tag"] = tag
-    return ["PiliPlus_linux_2.2.2+5700_amd64.deb"]
+    return ["PiliPlus_linux_2.2.2+5726_amd64.deb"]
 
 
 def _fake_hash(url, **_kwargs):
@@ -103,22 +115,30 @@ package = {
     "name": "piliplus-bin",
     "version": "2.2.1",
     "uri_expr": ('(string-append "https://github.com/o/PiliPlus/releases/'
-                 'download/" version "/PiliPlus_linux_" version '
-                 '"+5655_amd64.deb")'),
+                 'download/" version "/PiliPlus_linux_2.2.1+5655_amd64.deb")'),
 }
 change = pili.update_piliplus_bin(package, {}, Path("desktop.scm"))
-assert change and change["new_version"] == "2.2.2", change
+assert change and change["new_version"] == "2.2.2-pre2", change
 assert calls["url"] == (
     "https://github.com/bggRGjQaUbCoE/PiliPlus/releases/download/"
-    "2.2.2/PiliPlus_linux_2.2.2+5700_amd64.deb"
+    "2.2.2-pre2/PiliPlus_linux_2.2.2+5726_amd64.deb"
 ), calls["url"]
 assert change["extra_replacements"] == [
-    ("+5655_amd64.deb", "+5700_amd64.deb")
+    ("PiliPlus_linux_2.2.1+5655_amd64.deb", "PiliPlus_linux_2.2.2+5726_amd64.deb")
 ], change.get("extra_replacements")
+assert calls["include_pre"] is False, "未进 check_pre_release 时不扫 pre-release"
+
+# 6b. check_pre_release 名单里的包才会把 include_pre_release 传给 GitHub 查询
+calls.clear()
+package["version"] = "2.2.1"
+pili.update_piliplus_bin(
+    package, {"check_pre_release": ["piliplus-bin"]}, Path("desktop.scm")
+)
+assert calls["include_pre"] is True, calls
 
 # 7. 版本没变 → 不更新（不发请求）
 calls.clear()
-package["version"] = "2.2.2"
+package["version"] = "2.2.2-pre2"
 assert pili.update_piliplus_bin(package, {}, Path("desktop.scm")) is None
 assert "url" not in calls, "版本未变时不应下载资产"
 
