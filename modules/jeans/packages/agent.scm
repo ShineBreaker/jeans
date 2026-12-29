@@ -34,6 +34,7 @@
                                            ; graphene, gdk-pixbuf, at-spi2-core,
                                            ; gtk4-layer-shell
   #:use-module (gnu packages image)        ; libjpeg-turbo, libpng
+  #:use-module (gnu packages imagemagick)  ; convert（图标缩放）
   #:use-module (gnu packages linux)        ; eudev
   #:use-module (gnu packages nss)          ; nss, nss-certs
   #:use-module (gnu packages ncurses)
@@ -3125,7 +3126,9 @@ required for the hosted features.")
 ;;;
 ;;; 上游此前的独立 CLI zip 来自第三方打包仓 dsh-tauri/deepseek-harness-pkg；
 ;;; 改用官方 AppImage 里的同一棵 dsh 树更贴近上游，并与
-;;; deepseek-harness-desktop-bin 共用同一份 source（store 去重）。
+;;; deepseek-harness-desktop-bin 共用同一份 source（store 去重）——桌面版
+;;; 还把它的 resources/app/dsh 软链到这里的 lib/deepseek-harness，两边
+;;; 只存一份 dsh 树（见后者头注释）。
 ;;;
 ;;; 布局：整树装 lib/deepseek-harness/（上游原名，不带 -bin 记号），
 ;;; bin/dsh 软链到入口后由 wrap-plan 注入 store node 的 PATH 运行
@@ -3252,6 +3255,15 @@ shared with the desktop shell.")
 ;;; resources/runtime/primary-runtime/dependencies/ 还自带插件用的
 ;;; node 24.22.3、pnpm 11.28.5 与 Python 3.12 运行时。
 ;;;
+;;; dsh 运行时与 deepseek-harness-bin 共用同一棵树：桌面壳在打包态把 dsh
+;;; 目录写死为 app.getAppPath()/dsh（DSH_DESKTOP_DSH_DIR 只在未打包的
+;;; 开发态生效），所以这里把 app.asar 解成普通 resources/app 目录
+;;; （Electron 支持的布局，app.getAppPath() 随之变成 resources/app），
+;;; 再把 resources/app/dsh 软链到 deepseek-harness-bin 的
+;;; lib/deepseek-harness——两边不再各存一份约 537MB 的 dsh 树。
+;;; resources/runtime/cli/bin/dsh 里写死的 app.asar/dsh 路径由
+;;; patch-runtime-cli 阶段改写成 app/dsh。
+;;;
 ;;; 版本取 app.asar package.json 与 runtime.json 的 0.4.0-rc.1。取源用官方
 ;;; 更新 feed（dsh-desk/feeds/linux-x64/stable-linux.yml）给出的带版本 URL；
 ;;; dsh-latest-linux-x64.AppImage 是滚动别名，不用。自动更新：非 GitHub 源，
@@ -3272,12 +3284,11 @@ shared with the desktop shell.")
 ;;; - disable-electron-updater 删 resources/app-update.yml（electron-updater
 ;;;   的 generic provider 清单；上游 enabled 判断 = app.isPackaged &&
 ;;;   app-update.yml 存在）。
-;;; - sharp 的 libvips-cpp.so 的 .init 紧贴 ELF 头（vaddr 0x25c），patchelf
-;;;   移位后不更新 DT_INIT，加载即段错误（cindy-cn-bin 同款），
-;;;   patchelf-exclude 跳过整棵 sharp 子树（$ORIGIN RUNPATH 自足）。
-;;; - libvips 的 NEEDED libstdc++.so.6：Electron 主程序不链 libstdc++，
-;;;   wrapper 的 LD_LIBRARY_PATH 追加 gcc:lib 兜底（patched 的 pty.node/
-;;;   koffi.node 也各自带 gcc:lib 的 RPATH）。
+;;; - dsh 树里的原生模块由 deepseek-harness-bin 的 patchelf-plan 打上它那套
+;;;   inputs（glibc/gcc:lib/zlib/node）的 RPATH，sharp 子树在那边按
+;;;   $ORIGIN 自足跳过 patchelf；它们只需要基础库，桌面侧无需重打。
+;;; - Electron 主程序不链 libstdc++，wrapper 仍把 gcc:lib 加进
+;;;   LD_LIBRARY_PATH 兜底（libvips 等需要它）。
 
 (define-public deepseek-harness-desktop-bin
   (package
@@ -3313,7 +3324,17 @@ shared with the desktop shell.")
            "lib/deepseek-harness-desktop/libvk_swiftshader.so")
           ("libvulkan.so.1" "lib/deepseek-harness-desktop/libvulkan.so.1")
           ("locales/" "lib/deepseek-harness-desktop/locales/")
-          ("resources/" "lib/deepseek-harness-desktop/resources/")
+          ;; resources/ 里只挑需要的：app.asar（及其 unpacked 目录）换成
+          ;; extract-app-asar 抽出来的普通目录 resources/app（dsh 子树排除
+          ;; 在外，由 link-dsh-runtime 软链到 deepseek-harness-bin）。
+          ("resources/default_app.asar"
+           "lib/deepseek-harness-desktop/resources/default_app.asar")
+          ("resources/icon.png"
+           "lib/deepseek-harness-desktop/resources/icon.png")
+          ("resources/runtime/"
+           "lib/deepseek-harness-desktop/resources/runtime/")
+          ("app-extracted/"
+           "lib/deepseek-harness-desktop/resources/app/")
           ("resources.pak" "lib/deepseek-harness-desktop/resources.pak")
           ("snapshot_blob.bin"
            "lib/deepseek-harness-desktop/snapshot_blob.bin")
@@ -3329,32 +3350,74 @@ shared with the desktop shell.")
           ("deepseek-harness.desktop"
            "share/applications/deepseek-harness.desktop")
           ("usr/share/icons/hicolor/" "share/icons/hicolor/"))
-      #:patchelf-exclude
-      #~(list (string-append
-               "lib/deepseek-harness-desktop/resources/app.asar.unpacked/"
-               "dsh/node_modules/sharp/"))
+      ;; deepseek-harness-bin 只提供数据树（无 /lib 顶层库），不进 RPATH。
+      #:rpath-exclude-inputs '("deepseek-harness-bin")
       #:desktop-files
       #~'(("share/applications/deepseek-harness.desktop"
            "bin/deepseek-harness"))
       #:modules '((guix build utils))
       #:phases
       #~(modify-phases (@ (jeans build electron) %standard-phases)
-          (add-after 'patchelf 'install-bin
+          ;; AppImage 解包后把 app.asar 整棵树解成普通目录，只排除 dsh/
+          ;; （dsh 运行时由 deepseek-harness-bin 提供，见 link-dsh-runtime）。
+          (add-after 'unpack 'extract-app-asar
             (lambda _
+              (invoke "python3" #$%asar-extract-script
+                      "resources/app.asar" "." "app-extracted"
+                      "--exclude" "dsh")))
+          ;; 上游只给一张 1024x1024 的图标放进 hicolor/1024x1024/apps，而
+          ;; hicolor 的 index.theme（Directories）最大只登记到 512x512@2，
+          ;; GTK 图标主题按 index.theme 枚举目录 → Icon=deepseek-harness
+          ;; 查不到（回落 image-missing）。用 convert 从 1024 源图缩出标准
+          ;; 尺寸目录的副本。
+          (add-after 'install 'install-icon-sizes
+            (lambda _
+              (let ((src (string-append
+                          #$output
+                          "/share/icons/hicolor/1024x1024/apps/"
+                          "deepseek-harness.png")))
+                (for-each
+                 (lambda (size)
+                   (let ((dir (string-append #$output
+                                             "/share/icons/hicolor/"
+                                             size "/apps")))
+                     (mkdir-p dir)
+                     (invoke "convert" src "-resize" size
+                             (string-append dir "/deepseek-harness.png"))))
+                 '("512x512" "256x256" "128x128"
+                   "64x64" "48x48" "32x32")))))
+          ;; resources/runtime/cli/bin/dsh 的脚本写死 app.asar/dsh/...，
+          ;; app.asar 解成目录后路径要跟着改。
+          (add-after 'install 'patch-runtime-cli
+            (lambda _
+              (substitute* (string-append
+                            #$output
+                            "/lib/deepseek-harness-desktop/resources/"
+                            "runtime/cli/bin/dsh")
+                (("app\\.asar/dsh/") "app/dsh/"))))
+          (add-after 'patchelf 'install-bin
+            (lambda* (#:key inputs #:allow-other-keys)
               (let* ((out #$output)
-                     (bin (string-append out "/bin")))
+                     (bin (string-append out "/bin"))
+                     (dsh-bin (assoc-ref inputs "deepseek-harness-bin")))
                 (mkdir-p bin)
                 (symlink (string-append out
                                         "/lib/deepseek-harness-desktop/"
                                         "deepseek-harness")
-                         (string-append bin "/deepseek-harness")))))
-          ;; Electron 主程序不链 libstdc++，而 app.asar.unpacked 里跳过
-          ;; patchelf 的 sharp/libvips-cpp 需要它；wrapper 的
-          ;; LD_LIBRARY_PATH 追加 gcc:lib 兜底（其他 patched 原生模块的
-          ;; RPATH 本来也带 gcc:lib）。同时注入产品遥测默认关：
-          ;; dsh 启动器读 DSH_TELEMETRY_MODE（DISABLED 停掉 FEEDBACK 与
-          ;; PRODUCT 两项；通用表里的 DO_NOT_TRACK/OTEL_SDK_DISABLED 它
-          ;; 不读），`${VAR:-DISABLED}' 保留用户自选值。
+                         (string-append bin "/deepseek-harness"))
+                ;; 桌面壳在打包态写死 app.getAppPath()/dsh，且
+                ;; app.getAppPath() 现在是 resources/app 目录——dsh 软链到
+                ;; CLI 包解出的同一棵 dsh 树（含 asar.unpacked 的原生模块）。
+                (symlink (string-append dsh-bin "/lib/deepseek-harness")
+                         (string-append out
+                                        "/lib/deepseek-harness-desktop/"
+                                        "resources/app/dsh")))))
+          ;; Electron 主程序不链 libstdc++，而 dsh 树里跳过 patchelf 的
+          ;; sharp/libvips-cpp 需要它；wrapper 的 LD_LIBRARY_PATH 追加
+          ;; gcc:lib 兜底。同时注入产品遥测默认关：dsh 启动器读
+          ;; DSH_TELEMETRY_MODE（DISABLED 停掉 FEEDBACK 与 PRODUCT 两项；
+          ;; 通用表里的 DO_NOT_TRACK/OTEL_SDK_DISABLED 它不读），
+          ;; `${VAR:-DISABLED}' 保留用户自选值。
           (add-after 'wrap-electron 'wrap-extra-env
             (lambda* (#:key inputs #:allow-other-keys)
               (let ((wrapper (string-append #$output
@@ -3370,7 +3433,7 @@ shared with the desktop shell.")
                     gcc-lib
                     "${LD_LIBRARY_PATH:+:}$LD_LIBRARY_PATH\"\n"
                     "exec -a ")))))))))
-    (native-inputs (list p7zip))
+    (native-inputs (list imagemagick p7zip python))
     (inputs `(("alsa-lib" ,alsa-lib)
               ("at-spi2-core" ,at-spi2-core)
               ("bash-minimal" ,bash-minimal)
@@ -3382,6 +3445,8 @@ shared with the desktop shell.")
               ("fontconfig-minimal" ,fontconfig)
               ("gcc:lib" ,gcc "lib")
               ("glibc" ,glibc)
+              ;; 共用的 dsh 运行时树（resources/app/dsh 软链到这里）。
+              ("deepseek-harness-bin" ,deepseek-harness-bin)
               ("glib" ,glib)
               ("gtk+" ,gtk+)
               ;; Electron 通知后端 dlopen libnotify.so.4；Linux 托盘
