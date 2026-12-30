@@ -1337,15 +1337,15 @@ are optional.")
 (define-public piliplus-bin
   (package
     (name "piliplus-bin")
-    (version "2.2.2-pre2")
+    (version "2.2.2-pre3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/bggRGjQaUbCoE/PiliPlus/releases/download/"
-             version "/PiliPlus_linux_2.2.2+5726_amd64.deb"))
+             version "/PiliPlus_linux_2.2.2+5765_amd64.deb"))
        (sha256
-        (base32 "1wbcss4wz6lzr109d8ppi6knblp3pp8kvsd1rgld7p774kwvmh3k"))))
+        (base32 "187hd37nxpizvp03fxl80p5lpl1i7aphb8a886szjimrx50ww391"))))
     (build-system binary-build-system)
     (arguments
      (list

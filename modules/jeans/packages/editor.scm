@@ -65,7 +65,7 @@
 (define-public lem-next-bin
   (package
     (name "lem-next-bin")
-    (version "20261226-0455")
+    (version "20261230-0519")
     (source
      (origin
        (method url-fetch)
@@ -73,7 +73,7 @@
              "https://github.com/lem-project/lem/releases/download/"
              "nightly-latest/Lem-x86_64.AppImage"))
        (sha256
-        (base32 "0pgjhcxr3bhj9hxml13bibldfwrpa7n9zg5gz2pgjkzf8sxfy5fa"))))
+        (base32 "0jlvmpnby3vfkqx0s6pmpbca6rm1vj0ij7g851k58q9awxrf16vh"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -856,7 +856,7 @@ interpreter embedded as its scripting and event engine.")
 (define-public openidea-bin
   (package
     (name "openidea-bin")
-    (version "0.1.63")
+    (version "0.1.64")
     (source
      (origin
        (method url-fetch)
@@ -864,7 +864,7 @@ interpreter embedded as its scripting and event engine.")
              "https://github.com/l0ng-ai/openidea/releases/download/v"
              version "/OpenIDEA_" version "_amd64.deb"))
        (sha256
-        (base32 "0fxnngwb0gin8c1bpxxfxdxs69mxjbh5nyaprdf6kxghsqv94g47"))))
+        (base32 "1747ival8if4f2pqm1l1r6zmh2ljylxc606kw40rvlmmcrd0p2as"))))
     (build-system binary-build-system)
     (arguments
      (list

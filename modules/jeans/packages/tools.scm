@@ -579,8 +579,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "dfcc8b55384d720432a86e156494d6d8cf08bf75")
-        (revision "18"))
+  (let ((commit "8642f375fb6e93be44468758bc3dc81c6802d3e6")
+        (revision "19"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -592,7 +592,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0fhgid8xav01vqp66kql9d797wlf1qy3rfms4nmdsbivbx9ws1m1"))))
+          (base32 "1inq5pn8kj6wzkhpjnha7rzc932l0z6hxywwc7pnyxlpc1b57b3n"))))
       (build-system gnu-build-system)
       (arguments
        (list

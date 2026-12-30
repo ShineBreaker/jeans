@@ -132,7 +132,7 @@
 (define-public codewhale-bin
   (package
     (name "codewhale-bin")
-    (version "0.10.5")
+    (version "0.10.6")
     (source
      (origin
        (method url-fetch)
@@ -140,7 +140,7 @@
              "https://github.com/Hmbown/CodeWhale/releases/download/"
              "v" version "/codewhale-linux-x64.tar.gz"))
        (sha256
-        (base32 "15hnl9kcx5w9vv9wy18jb2rn8pgn7acpgvblb7vz3nyrkky9fl5l"))))
+        (base32 "1xn8ffjzg8cqxdm0qmwna37i8kxywkbd72gdq6gwkppc6fdpg9xk"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -435,7 +435,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.212")
+    (version "0.1.214")
     (source
      (origin
        (method url-fetch)
@@ -443,7 +443,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "0ci3sl9zyg795w6801hh24cbys9mm2f67wxv57azhwjakwkx5whx"))))
+        (base32 "1c12cq288hml0bfypqgwchgf4az8w72d2an2cffjd97argbjbahj"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -1403,7 +1403,7 @@ release.")
 (define-public alma-bin
   (package
     (name "alma-bin")
-    (version "0.4.3188")
+    (version "0.4.3200")
     (source
      (origin
        (method url-fetch)
@@ -1411,7 +1411,7 @@ release.")
              "https://github.com/yetone/alma-releases/releases/download/v"
              version "/alma-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "1710qs035bwfwd7vcr13f3pb8ml60dd5qib326ily4fkvsiv195a"))))
+        (base32 "1n9annjp0201iblckjhmy91ai0bjnm0ln9ppyxi8x20qhz7l5qq7"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1593,7 +1593,7 @@ and Node runtime.")
 (define-public minimax-code-bin
   (package
     (name "minimax-code-bin")
-    (version "0.8.5")
+    (version "0.9.4")
     (source
      (origin
        (method url-fetch)
@@ -1601,7 +1601,7 @@ and Node runtime.")
              "https://github.com/MiniMax-AI/minimax-code/releases/download/"
              "v" version "/minimax-code-" version ".tar.gz"))
        (sha256
-        (base32 "0ksfb6lcn3xjy809avh8s4ibyqfgf29nyai7qq23byrvjw4lyw6k"))))
+        (base32 "0jm4jagxlv9c1nlkkz2fyg2wj5735z2ic5q18ai30kmb77f1b0ja"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1822,7 +1822,7 @@ the browser engine is downloaded on first launch.")
 (define-public paseo-bin
   (package
     (name "paseo-bin")
-    (version "0.23.0")
+    (version "0.23.2")
     (source
      (origin
        (method url-fetch)
@@ -1830,7 +1830,7 @@ the browser engine is downloaded on first launch.")
              "https://github.com/getpaseo/paseo/releases/download/"
              "v" version "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "159d7y7yvg71s59wlyj0a7rfq4axjl3qk2i56klz4lc6az1wiw15"))))
+        (base32 "0q7vk28krsyhrlj23i69jlyi4pkm5a7w5hnpijdhpvpfis8ycbgs"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2201,7 +2201,7 @@ configure.  This package provides the prebuilt desktop release.")
 (define-public zcode
   (package
     (name "zcode")
-    (version "4.2.3")
+    (version "4.2.4")
     (source
      (origin
        (method url-fetch)
@@ -2209,7 +2209,7 @@ configure.  This package provides the prebuilt desktop release.")
              "https://cdn-zcode.z.ai/zcode/electron/releases/"
              version "/linux-x64/ZCode-" version "-linux-x64.deb"))
        (sha256
-        (base32 "03ncm0f603bhmqrs7dr2hff3qxfpd08mk49s7nq33m15hdgx2z8x"))))
+        (base32 "16b513fprc676vfc2q1dfpd18cc50l3z72gy4hb6rli884x484c0"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2452,7 +2452,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.202")
+    (version "5.1.203")
     (source
      (origin
        (method url-fetch)
@@ -2460,7 +2460,7 @@ release and needs the @code{nix-ld} system service to run.")
              "https://github.com/code-yeongyu/oh-my-openagent/releases/download/"
              "v" version "/omo-linux-x64"))
        (sha256
-        (base32 "12ljzvqx50c9648siywknrywz5pm186rgh5442r3ppp3ig3lmpym"))))
+        (base32 "1ajg4q2hy8glq7gfph6p4qkyw8v0i0z313nnlfm45i04r47hnaj8"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2500,7 +2500,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.88.0")
+    (version "0.88.2")
     (source
      (origin
        (method url-fetch)
@@ -2509,7 +2509,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "041npybf1qmzz5jzw8pmdrjnxz0dqri3rgvf6gxza5y7kjvmyn24"))))
+        (base32 "07d7rsmvrwdq60d3m3k4mln9hdin5mf8vb08ziq4i9arlyjz8qyy"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2628,7 +2628,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.7969")
+    (version "0.1.8055")
     (source
      (origin
        (method url-fetch)
@@ -2636,7 +2636,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "03d2cnh4lv7h0p18s9lcnc9cn4pnsqa5d879d63br4lwghpi6w9g"))))
+        (base32 "0aj5nr6f1vxjs7216hnmavpvhrzvr1k9czc498df6vl3cmp7hnw4"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2908,7 +2908,7 @@ Tencent account.")
 (define-public qoder-cn
   (package
     (name "qoder-cn")
-    (version "0.6.12")
+    (version "0.6.13")
     (source
      (origin
        (method url-fetch)
@@ -2916,7 +2916,7 @@ Tencent account.")
              "https://static.qoder.com.cn/qoder-app/releases/"
              version "/Qoder-CN-linux-amd64.deb"))
        (sha256
-        (base32 "13v6l5nhnkik0h8819sgcnl594j7kcafz0sbz4nmzbx3zhlwxm69"))))
+        (base32 "1qnnw5givwfjy5jzgc1fdfsl4jik00sxahnv1m7gmi5w0w3l5wsz"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -3040,7 +3040,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.1.9")
+    (version "1.1.10")
     (source
      (origin
        (method url-fetch)
@@ -3048,7 +3048,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "1qhpgqa1n14bm3yixvvm3pfdydqrj0ni18cr0vgwhwq91d6gbvdg"))))
+        (base32 "00gs7yri2162j0qba8m0002b3nnascf18qirjrxn6zfvpr7xjayj"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3150,7 +3150,7 @@ required for the hosted features.")
 (define-public deepseek-harness-bin
   (package
     (name "deepseek-harness-bin")
-    (version "0.4.0-rc.1")
+    (version "0.4.0-rc.2")
     (source
      (origin
        (method url-fetch)
@@ -3158,7 +3158,7 @@ required for the hosted features.")
              "https://download.deepseek.com/dsh-desk/bin/linux-x64/stable/"
              "deepseek-harness-" version "-linux-x86_64.AppImage"))
        (sha256
-        (base32 "1xi44f13hn8hdxg44pkhxgxghwxclikbawbbp09v0cfkfsakl574"))))
+        (base32 "0jwbckh2wrpv90vv6905rs10mb743373jamazkhcpcckldh5rg8j"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3282,7 +3282,7 @@ shared with the desktop shell.")
 (define-public deepseek-harness-desktop-bin
   (package
     (name "deepseek-harness-desktop-bin")
-    (version "0.4.0-rc.1")
+    (version "0.4.0-rc.2")
     (source
      (origin
        (method url-fetch)
@@ -3290,7 +3290,7 @@ shared with the desktop shell.")
              "https://download.deepseek.com/dsh-desk/bin/linux-x64/stable/"
              "deepseek-harness-" version "-linux-x86_64.AppImage"))
        (sha256
-        (base32 "1xi44f13hn8hdxg44pkhxgxghwxclikbawbbp09v0cfkfsakl574"))))
+        (base32 "0jwbckh2wrpv90vv6905rs10mb743373jamazkhcpcckldh5rg8j"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -3912,7 +3912,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.6.3-rc.1")
+    (version "0.6.3-rc.2")
     (source
      (origin
        (method url-fetch)
@@ -3920,7 +3920,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "1n0idnw1z200lw8c64sgayfwxlyx4ac9vjvqrl0bwq0lpybhbzw6"))))
+        (base32 "16my3b0gp9x8bckqls77hbcgjdjpmx2flvvxwc988lngqpslbzyq"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -4100,7 +4100,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.326")
+    (version "1.4.327")
     (source
      (origin
        (method url-fetch)
@@ -4108,7 +4108,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "1yifnl43vh5nfyr4kq3j4mk099cpym2ijcwhhgnma0j5sbcvzjyn"))))
+        (base32 "1fas10b5zd34c43zp5a4y9ll0922w1x931m53ksf34cgd332ccly"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
@@ -4451,7 +4451,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
 (define-public antigravity-cli
   (package
     (name "antigravity-cli")
-    (version "1.6.5-6320729260687360")
+    (version "1.6.6-5246849309868032")
     (source
      (origin
        (method url-fetch)
@@ -4459,7 +4459,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
              "https://storage.googleapis.com/antigravity-public/"
              "antigravity-cli/" version "/linux-x64/cli_linux_x64.tar.gz"))
        (sha256
-        (base32 "02qksp1cg0q27axk7ihn019wl7hk5qxh6k21lg86p3hlwchik3rh"))))
+        (base32 "0qx1fvyvd4n3schnmlbsik4j4304rg12zxshf2idw4wjacfc624a"))))
     (build-system binary-build-system)
     (arguments
      (list
