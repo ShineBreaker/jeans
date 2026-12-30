@@ -81,12 +81,15 @@ def main(argv):
         if len(head) != 16:
             fail(f"{asar} 太短，不是 asar")
         # asar 头：[4][header_size][payload_size][json_size][json...][数据区]
-        # header_size = json_size + 8，payload_size = json_size + 4，
+        # 这是 Chromium Pickle：json 字符串按 4 字节对齐补零。
+        # payload_size = 4（json 长度字段）+ 对齐后的 json 长度，
+        # header_size = payload_size + 4（header pickle 自身的长度字段），
         # 数据区起点 = 8 + header_size。
         size_field, header_size, payload_size, json_size = struct.unpack("<IIII", head)
-        if size_field != 4 or payload_size != json_size + 4:
+        aligned_json = (json_size + 3) & ~3
+        if size_field != 4 or payload_size != 4 + aligned_json:
             fail("asar 头字段不符合预期")
-        if header_size != json_size + 8:
+        if header_size != 8 + aligned_json:
             fail(f"asar 头长度不一致: header_size={header_size} json_size={json_size}")
         directory = json.loads(port.read(json_size))
 
