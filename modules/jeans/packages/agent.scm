@@ -3495,7 +3495,7 @@ Linux release.")
 ;;; - Cargo Workspace 根是虚拟清单，双进程二进制分别在成员包
 ;;;   crates/bot-glance（零 GTK Wayland 守护进程）与 crates/bot-glance-ui
 ;;;   （按需 GTK4 前端），两者都必须用 #:cargo-install-paths 显式指定。
-;;; - 239 个 crate 依赖由 guix import crate --lockfile 导入 rust-crates.scm，
+;;; - 260 个 crate 依赖由 guix import crate --lockfile 导入 rust-crates.scm，
 ;;;   经 merge_crate_inputs.py 合并为 bot-glance 的 input 列表。
 ;;; - 系统库：libvpx（守护进程单线程直解 VP9-alpha）、Cairo/Pango/GLib、
 ;;;   GTK4、gtk4-layer-shell、Wayland、librsvg/gdk-pixbuf loader cache、
@@ -3508,7 +3508,7 @@ Linux release.")
 (define-public bot-glance
   (package
     (name "bot-glance")
-    (version "0.8.0")
+    (version "1.0.0")
     (source
      (origin
        (method url-fetch)
@@ -3516,7 +3516,7 @@ Linux release.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "bot-glance-v" version "/bot-glance-" version ".tar.gz"))
        (sha256
-        (base32 "1gxmfri2jxqhz88jp56nj0vj8dqyzls6s85xicj10q2n0np20xwh"))))
+        (base32 "04c4ac13iqv1707m03ah4s12hrcr0z7qs6zjn1ivs96647p4i76n"))))
     (build-system cargo-build-system)
     (arguments
      (list

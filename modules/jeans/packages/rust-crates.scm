@@ -7667,6 +7667,39 @@
                 "1a0wkbv90ldi22sr6azia6hvy1acrz1lwqxaik0ywima6ayd3x5c"))
 
 
+(define rust-adler32furious-0.1.2
+  (crate-source "adler32furious" "0.1.2"
+                "1g4my52394lh7mhzh42wyv3lx20yvj6kn4an5cgc9gxcgssyczas"))
+
+(define rust-flate2-1.2.0
+  (crate-source "flate2" "1.2.0"
+                "1iw675g9sm9g5awaalfzdgpkjbxgahp2n9kfd5b6n2ri6aw0lnlp"))
+
+(define rust-image-webp-0.2.5
+  (crate-source "image-webp" "0.2.5"
+                "0zswxdh5s3f0qr9v6lrwg822rwc8l9clj5k2mkp0d5zbycqji3bw"))
+
+(define rust-moxcms-0.8.2
+  (crate-source "moxcms" "0.8.2"
+                "148ily5j1qidv6z0rcamzb3mhlsx1bwjjgsjaj8cyk5gw8nwffy4"))
+
+(define rust-pxfm-0.2.5
+  (crate-source "pxfm" "0.2.5"
+                "070ai89xn5lvl49r2wm79av4m1g1nsyv4ss77bx4kllr117mj3kl"))
+
+(define rust-sirocco-0.4.3
+  (crate-source "sirocco" "0.4.3"
+                "1arzw3pxga435lmivr71d8zs6pirjnamwd03zrqb9wij9l5vc2zy"))
+
+(define rust-zune-core-0.5.6
+  (crate-source "zune-core" "0.5.6"
+                "0njr1iw0lkzd1ds573km9h54wv4m83lawi4n55zn7pa8rcc9c33s"))
+
+(define rust-zune-jpeg-0.5.19
+  (crate-source "zune-jpeg" "0.5.19"
+                "05fab6yy22f9nxx4yppdcxbi8i51yqnm7njk31cp70kpihw95473"))
+
+
 (define ssss-separator 'end-of-crates)
 
 ;;;
@@ -10037,7 +10070,9 @@
                                                 rust-zstd-sys-2.0.16+zstd.1.5.7))
 
                      (bot-glance =>
-                                               (list rust-android-system-properties-0.1.7
+                                               (list rust-adler2-2.0.1
+                                                rust-adler32furious-0.1.2
+                                                rust-android-system-properties-0.1.7
                                                 rust-async-channel-2.5.0
                                                 rust-atomic-waker-1.1.2
                                                 rust-autocfg-1.5.2
@@ -10047,6 +10082,8 @@
                                                 rust-bitflags-2.13.2
                                                 rust-block-buffer-0.12.3
                                                 rust-bumpalo-3.20.4
+                                                rust-bytemuck-1.25.2
+                                                rust-byteorder-lite-0.1.0
                                                 rust-bytes-1.12.2
                                                 rust-cairo-rs-0.22.11
                                                 rust-cairo-sys-rs-0.22.9
@@ -10061,6 +10098,7 @@
                                                 rust-core-foundation-0.10.1
                                                 rust-core-foundation-sys-0.8.7
                                                 rust-cpufeatures-0.3.2
+                                                rust-crc32fast-1.5.6
                                                 rust-crossbeam-utils-0.8.23
                                                 rust-crypto-common-0.2.2
                                                 rust-data-encoding-2.11.1
@@ -10072,8 +10110,10 @@
                                                 rust-errno-0.3.15
                                                 rust-event-listener-5.4.2
                                                 rust-event-listener-strategy-0.5.4
+                                                rust-fdeflate-0.3.7
                                                 rust-field-offset-0.3.7
                                                 rust-find-msvc-tools-0.1.18
+                                                rust-flate2-1.2.0
                                                 rust-form-urlencoded-1.2.3
                                                 rust-futures-channel-0.3.34
                                                 rust-futures-core-0.3.34
@@ -10125,6 +10165,8 @@
                                                 rust-icu-provider-2.4.0
                                                 rust-idna-1.1.0
                                                 rust-idna-adapter-1.2.2
+                                                rust-image-0.25.10
+                                                rust-image-webp-0.2.5
                                                 rust-indexmap-2.15.0
                                                 rust-ipnet-2.12.3
                                                 rust-itoa-1.0.19
@@ -10142,7 +10184,11 @@
                                                 rust-lru-slab-0.1.3
                                                 rust-memchr-2.8.4
                                                 rust-memoffset-0.9.1
+                                                rust-miniz-oxide-0.8.9
+                                                rust-miniz-oxide-0.9.1
                                                 rust-mio-1.2.6
+                                                rust-moxcms-0.8.2
+                                                rust-num-traits-0.2.19
                                                 rust-once-cell-1.21.4
                                                 rust-openssl-probe-0.2.2
                                                 rust-pango-0.22.9
@@ -10151,9 +10197,12 @@
                                                 rust-percent-encoding-2.3.2
                                                 rust-pin-project-lite-0.2.19
                                                 rust-pkg-config-0.3.34
+                                                rust-png-0.18.1
                                                 rust-potential-utf-0.1.6
                                                 rust-proc-macro-crate-3.5.0
                                                 rust-proc-macro2-1.0.107
+                                                rust-pxfm-0.2.5
+                                                rust-quick-error-2.0.1
                                                 rust-quick-xml-0.41.0
                                                 rust-quinn-0.11.12
                                                 rust-quinn-proto-0.11.19
@@ -10189,8 +10238,10 @@
                                                 rust-sha1-0.11.0
                                                 rust-sha2-0.11.3
                                                 rust-shlex-2.0.1
+                                                rust-simd-adler32-0.3.10
                                                 rust-simd-cesu8-1.2.1
                                                 rust-simdutf8-0.1.5
+                                                rust-sirocco-0.4.3
                                                 rust-slab-0.4.12
                                                 rust-smallvec-1.16.7
                                                 rust-socket2-0.6.7
@@ -10275,7 +10326,10 @@
                                                 rust-zerotrie-0.2.5
                                                 rust-zerovec-0.11.9
                                                 rust-zerovec-derive-0.11.7
-                                                rust-zmij-1.0.23))
+                                                rust-zlib-rs-0.6.10
+                                                rust-zmij-1.0.23
+                                                rust-zune-core-0.5.6
+                                                rust-zune-jpeg-0.5.19))
 
                      (dsh-tui =>
                                                (list rust-adler2-2.0.1
