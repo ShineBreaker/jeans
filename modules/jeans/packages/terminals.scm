@@ -207,6 +207,12 @@ for Linux; upstream itself publishes no Linux binaries.")
 ;;; `bin/nex` 是手写启动脚本直接 exec `lib/nex/Nex` 绝对路径；桌面文件与
 ;;; 图标放 `share/applications`、`share/icons/hicolor/256x256/apps`，图标基名
 ;;; 与 `StartupWMClass` 保持上游 app-id `com.huacnlee.nex`。
+;;; `libexec/nex/rex` 与 `share/fish/vendor_conf.d/nex.fish` 是包装层
+;;; 对 Guix 的适配：上游 nexd 会在 `~/.local/share/nex/bin/rex` 写一个写死
+;;; 自身路径的垫片并前置在 pane 的 PATH 上，但写进用户数据目录的 store 路径
+;;; 会随更新/GC 失效，而且 Guix 打过补丁的登录 fish 在 source /etc/profile
+;;; 时 `unset PATH` 也会把它冲掉。改为随包装的稳定 rex 入口，fish 片段按
+;;; 自身位置找到 libexec/nex，只在 `NEX=1`（Nex pane）时补回 PATH 首位。
 ;;;
 ;;; 运行时依赖：`Nex` NEEDED 为 GTK4/Pango/Cairo/HarfBuzz/Graphene/
 ;;; Fontconfig/GIO/glib/gcc:lib；`nexd` 只 NEED libc/libgcc_s，内嵌
@@ -381,6 +387,42 @@ for Linux; upstream itself publishes no Linux binaries.")
                     (display
                      (string-append "exec " app "/Nex \"$@\"\n"))))
                 (chmod launcher #o755))))
+          (add-after 'install-launcher 'install-rex-command
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              ;; 不依赖 nexd 写进 ~/.local/share/nex/bin 的垫片（写死 store
+              ;; 路径，更新/GC 后失效，也会被登录 fish 的 /etc/profile 冲掉）。
+              ;; 包里自带 rex 入口，fish 片段只在 NEX=1 的 pane 里补进 PATH。
+              (let* ((out #$output)
+                     (rex (string-append out "/libexec/nex/rex"))
+                     (conf (string-append
+                            out "/share/fish/vendor_conf.d/nex.fish"))
+                     (sh (string-append (assoc-ref inputs "bash-minimal")
+                                        "/bin/sh")))
+                (mkdir-p (dirname rex))
+                (with-output-to-file rex
+                  (lambda ()
+                    (display (string-append "#!" sh "\n"))
+                    (display
+                     (string-append
+                      "exec " out "/lib/nex/nexd rex \"$@\"\n"))))
+                (chmod rex #o755)
+                (mkdir-p (dirname conf))
+                (with-output-to-file conf
+                  (lambda ()
+                    (display
+                     (string-append
+                      "# Guix 的 /etc/profile 会 unset PATH；Nex pane 里把本包\n"
+                      "# libexec/nex 的 rex 入口补回 PATH 首位。\n"
+                      "if set -q NEX\n"
+                      "    set -l root (status filename)\n"
+                      "    for i in 1 2 3 4\n"
+                      "        set root (path dirname $root)\n"
+                      "    end\n"
+                      "    set -l rex_dir $root/libexec/nex\n"
+                      "    if test -d $rex_dir; and not contains -- $rex_dir $PATH\n"
+                      "        set -gx PATH $rex_dir $PATH\n"
+                      "    end\n"
+                      "end\n")))))))
           (add-after 'install 'update-desktop-entry
             (lambda* (#:key outputs #:allow-other-keys)
               ;; 上游 install.sh 把桌面文件标成终端模拟器并补 xdg-terminal-exec
