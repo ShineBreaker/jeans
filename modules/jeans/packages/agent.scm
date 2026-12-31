@@ -3508,7 +3508,7 @@ Linux release.")
 (define-public bot-glance
   (package
     (name "bot-glance")
-    (version "1.0.0")
+    (version "1.0.2")
     (source
      (origin
        (method url-fetch)
@@ -3516,7 +3516,7 @@ Linux release.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "bot-glance-v" version "/bot-glance-" version ".tar.gz"))
        (sha256
-        (base32 "04c4ac13iqv1707m03ah4s12hrcr0z7qs6zjn1ivs96647p4i76n"))))
+        (base32 "1g1g8plnck98dk4w5diaimdvdzld1vhv1fw7ms8ay02pwf01xsi2"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -3584,7 +3584,7 @@ Linux release.")
                             (copy-file (string-append
                                         "plugins/bot-glance-dsh-plugin/lib/" file)
                                        (string-append plugin "/lib/" file)))
-                          '("index.js" "client.js"))
+                          '("index.js" "client.js" "client.dsbot.js"))
                 (copy-file "plugins/shared/bot-glance-driver-client.mjs"
                            (string-append plugin "/lib/driver-client.mjs")))))
           (add-after 'install 'glib-or-gtk-compile-schemas
@@ -3660,7 +3660,7 @@ quick prompt, big bang and toasts.")
 (define-public dsh-glance
   (package
     (name "dsh-glance")
-    (version "2.0.1")
+    (version "2.0.2")
     (source
      (origin
        (method url-fetch)
@@ -3668,7 +3668,7 @@ quick prompt, big bang and toasts.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "dsh-glance-v" version "/dsh-glance-" version ".tar.gz"))
        (sha256
-        (base32 "1sxxf3iz8fbdm507n1ii76nbrs0nycj2a889n8v8f17v95y6cm1p"))))
+        (base32 "17nw8cfh6a3cnsb7802mg1cmw1qjyc91alw00qi0pk78mxpjdj6v"))))
     (build-system cargo-build-system)
     (arguments
      (list
