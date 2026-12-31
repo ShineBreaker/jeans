@@ -359,6 +359,126 @@
       "package": "antigravity-cli",
       "old_version": "1.6.5-6320729260687360",
       "new_version": "1.6.6-5246849309868032"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "font-maple-font-nf-cn",
+      "old_version": "7.9",
+      "new_version": "8.0"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "osu-lazer-bin",
+      "old_version": "2026.1223.1-lazer",
+      "new_version": "2026.1231.0-lazer"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "g0v0-bin",
+      "old_version": "2026.1224.1-g0v0",
+      "new_version": "2026.1231.0-g0v0"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "autolith-bin",
+      "old_version": "0.82.2",
+      "new_version": "0.84.0"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "lem-next-bin",
+      "old_version": "20261230-0519",
+      "new_version": "20261231-0522"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "java-analyzer-bin",
+      "old_version": "0.3.40",
+      "new_version": "0.3.41"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "cc-switch-bin",
+      "old_version": "4.0.65",
+      "new_version": "4.0.67"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "amber-pm",
+      "old_version": "1.3.2-19.8642f37",
+      "new_version": "1.3.2-20.470d183"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "mise-bin",
+      "old_version": "2026.12.21",
+      "new_version": "2026.12.23"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "cindy-cn-bin",
+      "old_version": "0.1.214",
+      "new_version": "0.1.218"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "alma-bin",
+      "old_version": "0.4.3200",
+      "new_version": "0.4.3236"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "omo-bin",
+      "old_version": "5.1.203",
+      "new_version": "5.1.207"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "cua-driver-bin",
+      "old_version": "0.88.2",
+      "new_version": "0.91.0"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "magpie-bin",
+      "old_version": "0.1.8055",
+      "new_version": "0.1.8145"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "crommacode",
+      "old_version": "1.1.10",
+      "new_version": "1.1.12"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "eta-host-bin",
+      "old_version": "0.6.2",
+      "new_version": "0.6.3"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "eta-desktop-bin",
+      "old_version": "0.6.3-rc.2",
+      "new_version": "0.6.3"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "orca-ide-bin",
+      "old_version": "1.4.327",
+      "new_version": "1.4.329"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "antigravity-cli",
+      "old_version": "1.6.6-5246849309868032",
+      "new_version": "1.6.7-6098544143237120"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "akproxy-bin",
+      "old_version": "1.0.3",
+      "new_version": "1.0.4"
     }
   ]
 }

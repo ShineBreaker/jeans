@@ -417,7 +417,7 @@ companion extension.  This package provides the prebuilt binary release.")
 (define-public cc-switch-bin
   (package
     (name "cc-switch-bin")
-    (version "4.0.65")
+    (version "4.0.67")
     (source
      (origin
        (method url-fetch)
@@ -425,7 +425,7 @@ companion extension.  This package provides the prebuilt binary release.")
              "https://github.com/farion1231/cc-switch/releases/download/"
              "v" version "/CC-Switch-v" version "-Linux-x86_64.deb"))
        (sha256
-        (base32 "1h7a7vkfcjbycz6p1ryvgyanrxyds84a3v25a2salr3rsgcyjy63"))))
+        (base32 "1incgj18220bvf8sw5b7pcv15y3f8590i2qb8bkpqrxinqqf43pw"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -579,8 +579,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "8642f375fb6e93be44468758bc3dc81c6802d3e6")
-        (revision "19"))
+  (let ((commit "470d1831906ca74dc7ea4a995230dc6fd0a0633f")
+        (revision "20"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -592,7 +592,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1inq5pn8kj6wzkhpjnha7rzc932l0z6hxywwc7pnyxlpc1b57b3n"))))
+          (base32 "1rx8varp1hncajf3j2d607fj4kzkh2q80cn0cbczwfz29ns4yamw"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -1891,7 +1891,7 @@ instead of XWayland.")
 (define-public mise-bin
   (package
     (name "mise-bin")
-    (version "2026.12.21")
+    (version "2026.12.23")
     (source
      (origin
        (method url-fetch)
@@ -1899,7 +1899,7 @@ instead of XWayland.")
              "https://github.com/jdx/mise/releases/download/v"
              version "/mise-v" version "-linux-x64.tar.xz"))
        (sha256
-        (base32 "17ii8hnbzpcx3f9l04rdsxsjkb1hyz5cspqbz8gigpsi1401xh78"))))
+        (base32 "15qq26k4n5k2vsv82ng2yxr7h6la8v6zyfg86grla47jgw8b7srn"))))
     (build-system binary-build-system)
     (arguments
      (list

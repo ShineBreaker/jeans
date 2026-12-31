@@ -436,7 +436,7 @@ installs Chromium and friends.")
 (define-public cindy-cn-bin
   (package
     (name "cindy-cn-bin")
-    (version "0.1.214")
+    (version "0.1.218")
     (source
      (origin
        (method url-fetch)
@@ -444,7 +444,7 @@ installs Chromium and friends.")
              "https://github.com/makecindy/cindy/releases/download/"
              "v" version "/cindy-" version "-linux-x64-cn.deb"))
        (sha256
-        (base32 "1c12cq288hml0bfypqgwchgf4az8w72d2an2cffjd97argbjbahj"))))
+        (base32 "1jwjx24f378p8jbhvvkxwkm1vgdvjls22h5dagya3fl4ds2rmafi"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -1404,7 +1404,7 @@ release.")
 (define-public alma-bin
   (package
     (name "alma-bin")
-    (version "0.4.3200")
+    (version "0.4.3236")
     (source
      (origin
        (method url-fetch)
@@ -1412,7 +1412,7 @@ release.")
              "https://github.com/yetone/alma-releases/releases/download/v"
              version "/alma-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "1n9annjp0201iblckjhmy91ai0bjnm0ln9ppyxi8x20qhz7l5qq7"))))
+        (base32 "0ymm165ib39m8880131i5zn532m18fyjyp8vp8w2257mx6vka3hk"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2453,7 +2453,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.203")
+    (version "5.1.207")
     (source
      (origin
        (method url-fetch)
@@ -2461,7 +2461,7 @@ release and needs the @code{nix-ld} system service to run.")
              "https://github.com/code-yeongyu/oh-my-openagent/releases/download/"
              "v" version "/omo-linux-x64"))
        (sha256
-        (base32 "1ajg4q2hy8glq7gfph6p4qkyw8v0i0z313nnlfm45i04r47hnaj8"))))
+        (base32 "0faxfkf249k32x19d4ycq96yr0hhg85m7fgkka1bqylbsmmqya21"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2501,7 +2501,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.88.2")
+    (version "0.91.0")
     (source
      (origin
        (method url-fetch)
@@ -2510,7 +2510,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "07d7rsmvrwdq60d3m3k4mln9hdin5mf8vb08ziq4i9arlyjz8qyy"))))
+        (base32 "16zb2flf85d1jzi5v7fay9pg1s37frc4i94af4232l5jrdiv2qf5"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2629,7 +2629,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.8055")
+    (version "0.1.8145")
     (source
      (origin
        (method url-fetch)
@@ -2637,7 +2637,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "0aj5nr6f1vxjs7216hnmavpvhrzvr1k9czc498df6vl3cmp7hnw4"))))
+        (base32 "1xf67imx10922rfxl6bawdj1py5yc51hv0bqmsgbc133a0nq3snw"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3041,7 +3041,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.1.10")
+    (version "1.1.12")
     (source
      (origin
        (method url-fetch)
@@ -3049,7 +3049,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "00gs7yri2162j0qba8m0002b3nnascf18qirjrxn6zfvpr7xjayj"))))
+        (base32 "1q4n81vsrw66gmylmnw5z2l5v1d3zqhy9nxpq7ai14b1hpb3c1kr"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3859,7 +3859,7 @@ interface and has no GTK, WebKit, GStreamer, or Wayland dependencies.")
 (define-public eta-host-bin
   (package
     (name "eta-host-bin")
-    (version "0.6.2")
+    (version "0.6.3")
     (source
      (origin
        (method url-fetch)
@@ -3867,7 +3867,7 @@ interface and has no GTK, WebKit, GStreamer, or Wayland dependencies.")
              "https://github.com/0xfe-project/eta/releases/download/"
              "v" version "/eta-host-linux-x64"))
        (sha256
-        (base32 "0jf88l8f1jbl8kj6yniwq5gml3j2d6h74d2fl4z4mcw0850d1ny6"))))
+        (base32 "0fqyzq8bw11q76r5vnyagz4nq3k6awpl4mgjc3dwcn4n280c2imx"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3977,7 +3977,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.6.3-rc.2")
+    (version "0.6.3")
     (source
      (origin
        (method url-fetch)
@@ -3985,7 +3985,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "16my3b0gp9x8bckqls77hbcgjdjpmx2flvvxwc988lngqpslbzyq"))))
+        (base32 "19gjn6wp8wqjry0qfdhfizn9cwanzkb2f6illy5kngwj89c5fvca"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -4165,7 +4165,7 @@ host on this computer needs the @code{nix-ld} system service.")
 (define-public orca-ide-bin
   (package
     (name "orca-ide-bin")
-    (version "1.4.327")
+    (version "1.4.329")
     (source
      (origin
        (method url-fetch)
@@ -4173,7 +4173,7 @@ host on this computer needs the @code{nix-ld} system service.")
              "https://github.com/stablyai/orca/releases/download/"
              "v" version "/orca-ide_" version "_amd64.deb"))
        (sha256
-        (base32 "1fas10b5zd34c43zp5a4y9ll0922w1x931m53ksf34cgd332ccly"))))
+        (base32 "0fkxh2fg4f0brwzzdj8251hl2avcl519j0c1kd3ym1rpw922wnna"))))
     (build-system electron-build-system)
     (arguments
      (let ((python-version (version-major+minor (package-version python))))
@@ -4516,7 +4516,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
 (define-public antigravity-cli
   (package
     (name "antigravity-cli")
-    (version "1.6.6-5246849309868032")
+    (version "1.6.7-6098544143237120")
     (source
      (origin
        (method url-fetch)
@@ -4524,7 +4524,7 @@ release, which keeps its login state under @file{~/.gemini/antigravity}.")
              "https://storage.googleapis.com/antigravity-public/"
              "antigravity-cli/" version "/linux-x64/cli_linux_x64.tar.gz"))
        (sha256
-        (base32 "0qx1fvyvd4n3schnmlbsik4j4304rg12zxshf2idw4wjacfc624a"))))
+        (base32 "15zmszl685wz5x8i3x183z5khamdg0y0g29vfmir9jqw00a7d5sv"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -5085,7 +5085,7 @@ Store, project, Branch and file operations.")
 (define-public akproxy-bin
   (package
     (name "akproxy-bin")
-      (version "1.0.3")
+      (version "1.0.4")
       (source
        (origin
          (method url-fetch)
@@ -5093,7 +5093,7 @@ Store, project, Branch and file operations.")
                "https://github.com/aghub-app/akproxy/releases/download/"
                "v" version "/akproxy-linux-amd64-full.tar.gz"))
          (sha256
-          (base32 "0w4p1gpfs9lsk068g8b32wmjmlsprqc30fv10qmaxq5smbr5n0vp"))))
+          (base32 "0a84fnqd3lrq5pi6vz3qiglwvlr18k0fa5mpiv4ciz9d0q8vcgrg"))))
       (build-system binary-build-system)
       (arguments
        ;; 图标不存进本 channel：从上游仓库随版本 tag 的 build/appicon.png
