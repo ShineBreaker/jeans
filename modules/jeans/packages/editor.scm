@@ -915,3 +915,89 @@ users, for JVM and other language projects.  This package installs the
 vendor's prebuilt Linux release.")
     (license license:asl2.0)
     (supported-systems '("x86_64-linux"))))
+
+;;; winc-bin packages the upstream Winc prebuilt .deb (DEEIX-AI/Winc,
+;;; GPL-3.0-or-later, a Rust editor with its own CPUI toolkit).
+;;; The binary's NEEDED list is only glibc/gcc; fontconfig,
+;;; libxkbcommon(-x11), libX11(-xcb), libxcb, libXcursor, libXi and
+;;; libwayland-client are dlopen'd at runtime, so they are inputs for
+;;; the RPATH.
+;;; bin/winc looks for its terminal helper winc-pty next to
+;;; /proc/self/exe (current_exe); the wrapper's real binary stays in
+;;; bin/ beside bin/winc-pty, so that lookup still resolves
+;;; (WINC_PTY overrides it).
+;;; Telemetry: upstream reads DO_NOT_TRACK=1|true (and its own
+;;; WINC_TELEMETRY=0|false|off|no); the generic opt-out wrapper sets
+;;; DO_NOT_TRACK=1 by default.
+;;; Auto-update: update_auto_check (settings toggle / config.json
+;;; update.autoCheck, default on) schedules an appcast check 5 s after
+;;; start and daily; for non-installer installs (deb) it only notifies
+;;; and opens the download page, it cannot install into the store.
+;;; There is no env switch, so it is left to the user config (not
+;;; overridden).  The desktop [Desktop Action new-window] Exec is
+;;; rewritten to the absolute store path; kio/nemo menus keep `winc'
+;;; from PATH.
+(define-public winc-bin
+  (package
+    (name "winc-bin")
+    (version "0.4.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/DEEIX-AI/Winc/releases/download/v"
+             version "/Winc-" version "-linux-x64.deb"))
+       (sha256
+        (base32 "0d28i833gad6736vf3hadrqif2g31rgpb9zqhl10kkxp2nfjy7xl"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'deb-zst
+      #:install-plan
+      #~'(("usr/bin/winc" "bin/winc")
+          ("usr/bin/winc-pty" "bin/winc-pty")
+          ("usr/share/applications/winc.desktop"
+           "share/applications/winc.desktop")
+          ("usr/share/applications/winc-url-handler.desktop"
+           "share/applications/winc-url-handler.desktop")
+          ("usr/share/icons/" "share/icons/")
+          ("usr/share/mime/packages/winc.xml"
+           "share/mime/packages/winc.xml")
+          ("usr/share/kio/servicemenus/" "share/kio/servicemenus/")
+          ("usr/share/nemo/actions/" "share/nemo/actions/")
+          ("usr/share/doc/winc/LICENSE" "share/doc/winc-bin/LICENSE")
+          ("usr/share/doc/winc/NOTICE" "share/doc/winc-bin/NOTICE"))
+      #:patchelf-plan
+      #~'(("bin/winc") ("bin/winc-pty"))
+      #:wrap-plan
+      #~'(("bin/winc"))
+      #:desktop-files
+      #~'(("share/applications/winc.desktop")
+          ("share/applications/winc-url-handler.desktop"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'desktop-files 'fix-desktop-action
+            (lambda _
+              (substitute* (string-append #$output
+                                           "/share/applications/winc.desktop")
+                (("^Exec=winc$")
+                 (string-append "Exec=" #$output "/bin/winc"))))))))
+    (inputs
+     `(("bash-minimal" ,bash-minimal)
+       ("fontconfig-minimal" ,fontconfig)
+       ("gcc:lib" ,gcc "lib")
+       ("glibc" ,glibc)
+       ("libx11" ,libx11)
+       ("libxcb" ,libxcb)
+       ("libxcursor" ,libxcursor)
+       ("libxi" ,libxi)
+       ("libxkbcommon" ,libxkbcommon)
+       ("wayland" ,wayland)))
+    (properties '((upstream-name . "Winc")))
+    (home-page "https://winc.si")
+    (synopsis "Native Rust code editor")
+    (description "Winc is a native code editor built in Rust with its own
+rendering engine, Git integration, a built-in terminal and Markdown
+preview.  This package installs the vendor's prebuilt Linux release.")
+    (license license:gpl3+)
+    (supported-systems '("x86_64-linux"))))
