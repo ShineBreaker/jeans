@@ -1949,20 +1949,19 @@ here as runtime inputs.")
 ;;;   以 root Shepherd 服务运行同一二进制（见该服务注释）。
 ;;; - 应用只在 /run/systemd/system 存在时启用 Helper 路径（lib/common/system.dart
 ;;;   的 hasHelperService），并把 /etc/systemd/system/flclash-helper.service
-;;;   这个 unit 文件当作「Helper 已安装」的标记。这里把 libapp.so 中这两个
-;;;   常量等长替换为 /run/flclash/system 与
+;;;   这个 unit 文件当作「Helper 已安装」的标记。0.9.8 起这段探测位于
+;;;   FlClashHost（原在 libapp.so），这里把其中两个常量等长替换为
+;;;   /run/flclash/system 与
 ;;;   /run/flclash/system/flclash-helper.service，由服务激活阶段创建标记目录与
 ;;;   标记文件，使应用把 Guix Shepherd 服务视为已安装且可用的 Helper。不配置
 ;;;   该服务时应用退回旧的 setuid Core 路径，但 store 不可 chown/chmod，TUN
 ;;;   授权会失败（普通代理仍可用）。
 ;;; - 完整性 pin：Helper 在编译期嵌入了 FlClashCore 的 SHA-256，/start 会校验
-;;;   实际 Core 字节；Core 又在编译期嵌入了 libconcord_tsnet.so 的 SHA-256，
-;;;   加载 Tailscale 库前校验字节。patchelf 给这三个 ELF 写入 Guix 解释器/RPATH
-;;;   会改变字节，所以必须按依赖顺序重算并改写这些 64 位十六进制常量：
-;;;   patchelf 后先重算 libconcord_tsnet.so 的 SHA-256 并替换 Core 内嵌值，
-;;;   再重算 Core 的 SHA-256，替换 Helper 内嵌值与 manifest.json 的 coreSha256。
-;;;   两处替换都用 replace-bytes 断言「恰好出现一次」，上游改格式时构建会明确
-;;;   失败而不是带着失效 pin 出厂。
+;;;   实际 Core 字节；patchelf 给 Core 写入 Guix 解释器/RPATH 会改变字节，所以
+;;;   patchelf 后重算 Core 的 SHA-256，替换 Helper 内嵌值与 manifest.json 的
+;;;   coreSha256。新版本不再单独提供 libconcord_tsnet.so（Tailscale 组件并入
+;;;   Core），不再有 tsnet pin 需要改写。两处替换都用 replace-bytes 断言
+;;;   「恰好出现一次」，上游改格式时构建会明确失败而不是带着失效 pin 出厂。
 ;;; - lib/libdartjni.so 是 Android 侧 FFI 插件产物（NEEDED libjvm.so，RUNPATH
 ;;;   指 Ubuntu JDK），Linux 的 Dart 代码没有任何引用，装进 package 只会留下
 ;;;   一个解析不到 libjvm 的坏 ELF；安装阶段删掉。
@@ -2070,24 +2069,21 @@ here as runtime inputs.")
           (modify-phases %standard-phases
             ;; 安装后、patchelf 前：删未用 JNI 产物；把 hasHelperService 的
             ;; systemd 目录探测与 helperServiceInstalled 的 unit 文件探测都改到
-            ;; 服务激活阶段创建的标记路径；记录原 tsnet 哈希（patchelf 会改
-            ;; 字节，Core 内嵌的 pin 要按旧值找出来替换）。
+            ;; 服务激活阶段创建的标记路径。
             (add-after 'install 'prepare-bundle
               (lambda* (#:key outputs #:allow-other-keys)
                 (let* ((out (assoc-ref outputs "out"))
                        (bundle (string-append out "/lib/FlClash"))
                        (jni (string-append bundle "/lib/libdartjni.so"))
-                       (libapp (string-append bundle "/lib/libapp.so"))
-                       (tsnet (string-append bundle "/libconcord_tsnet.so")))
+                       (host (string-append bundle "/FlClashHost")))
                   (when (file-exists? jni)
                     (delete-file jni))
-                  (replace-bytes libapp "/run/systemd/system"
+                  (replace-bytes host "/run/systemd/system"
                                  "/run/flclash/system")
-                  (replace-bytes libapp
+                  (replace-bytes host
                                  "/etc/systemd/system/flclash-helper.service"
                                  "/run/flclash/system/flclash-helper.service")
-                  (call-with-output-file "original-tsnet.sha256"
-                    (lambda (port) (display (sha256-hex tsnet) port))))))
+                  #t)))
             ;; 手写 wrapper：Flutter/GTK 运行环境与系统集成工具（gsettings 给
             ;; GNOME/MATE 系统代理、xdg-user-dir 给文件选择器）。
             (add-after 'install 'install-launcher
@@ -2186,27 +2182,20 @@ here as runtime inputs.")
                        (string-append "exec " bundle
                                       "/FlClash \"$@\"\n"))))
                   (chmod wrapper #o755))))
-            ;; patchelf 改了三份互相 pin 的 ELF：按依赖顺序更新 pin，最后
-            ;; 校验 manifest 与 Helper 的 pin 都指向新的 Core 字节。
+            ;; patchelf 改了 Core：重算其 SHA-256，更新 manifest 与 Helper 内嵌的
+            ;; pin，最后校验两处都指向新的 Core 字节。
             (add-after 'patchelf 'rehash-pins
               (lambda* (#:key outputs #:allow-other-keys)
                 (let* ((out (assoc-ref outputs "out"))
                        (bundle (string-append out "/lib/FlClash"))
                        (core (string-append bundle "/FlClashCore"))
                        (helper (string-append bundle "/FlClashHelperService"))
-                       (tsnet (string-append bundle "/libconcord_tsnet.so"))
                        (manifest (string-append bundle "/manifest.json"))
-                       (old-tsnet (call-with-input-file
-                                      "original-tsnet.sha256"
-                                    (lambda (port) (read-line port))))
-                       (new-tsnet (sha256-hex tsnet))
                        (old-core (manifest-core-sha manifest)))
-                  (replace-bytes core old-tsnet new-tsnet)
                   (let ((new-core (sha256-hex core)))
                     (replace-bytes helper old-core new-core)
                     (replace-bytes manifest old-core new-core)
-                    (format #t "rehashed Core ~a, tsnet ~a~%"
-                            new-core new-tsnet))
+                    (format #t "rehashed Core ~a~%" new-core))
                   #t)))))))
     (native-inputs
      (list binutils coreutils-minimal grep))

@@ -262,7 +262,7 @@ instance), or fill in the inline network settings.")
 ;;;   not the owner's; FLCLASH_HELPER_OWNER_UID/GID tell it the owner.
 ;;; - activation creates /run/flclash (runtime dir the upstream unit gets from
 ;;;   RuntimeDirectory=), /run/flclash/system and the empty unit marker
-;;;   /run/flclash/system/flclash-helper.service.  The package's libapp.so
+;;;   /run/flclash/system/flclash-helper.service.  The package's FlClashHost
 ;;;   patches the app's `/run/systemd/system' probe and helperServiceInstalled
 ;;;   unit path to those marker paths, so the app takes its Helper path instead
 ;;;   of the unworkable setuid Core fallback and treats the Helper as installed.
@@ -342,7 +342,7 @@ Concord core with the owner's real uid and euid 0 for TUN mode.")
   (with-imported-modules '((guix build utils))
     #~(begin
         (use-modules (guix build utils))
-        ;; libapp.so probes /run/flclash/system instead of /run/systemd/system
+        ;; FlClashHost probes /run/flclash/system instead of /run/systemd/system
         ;; and /run/flclash/system/flclash-helper.service instead of the
         ;; systemd unit path; both must exist before the first GUI session.
         (for-each (lambda (directory)
