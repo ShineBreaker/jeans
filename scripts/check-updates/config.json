@@ -131,6 +131,7 @@
     "font-sarasa-gothic-nerd-fixed-slab-sc": "构造器（make-sarasa-gothic-nerd-font）形式的包，guix refresh 的 package-field-location 只认字面 (package ...) 形式，写盘必失败；版本更新由 handlers/sarasa_nerd_fonts.py 专用 updater 负责",
     "font-sarasa-gothic-nerd-fixed-slab-tc": "构造器（make-sarasa-gothic-nerd-font）形式的包，guix refresh 的 package-field-location 只认字面 (package ...) 形式，写盘必失败；版本更新由 handlers/sarasa_nerd_fonts.py 专用 updater 负责",
     "piliplus-bin": "release 资产名带不可推导的构建号（2.2.1 → PiliPlus_linux_2.2.1+5655_amd64.deb，构建号每次发布都变），且 pre tag 的资产名用去掉 -pre 的版本本体（2.2.2-pre2 → PiliPlus_linux_2.2.2+5726_amd64.deb）；guix refresh 只换版本号、重建出的 URL 必然 404，由 SPECIAL_UPDATERS 的 piliplus_bin handler 按 release 实际资产名更新",
+    "flclash-bin": "pre-release tag 的 + 在资产文件名中写成 .（v0.9.8-pre.1+2 → FlClash-0.9.8-pre.1.2-linux-amd64.deb），包 URI 的 tag 走 version、文件名走字面量；guix refresh 只换版本号会保留旧文件名而 404，由 SPECIAL_UPDATERS 的 flclash_bin handler 按 release 实际资产名更新",
     "hermes-agent-bin": "Nous 自家 R2 桶上的 electron-builder 清单，GitHub release 不带资产；归档 tag 目录（rc.N-vX.Y.Z）不能由 version 重建，由 SPECIAL_UPDATERS 的 hermes_agent_bin 处理器接管",
     "pesign": "钉在 116：117 起需要 NSS>=3.118 的 ML-DSA 符号（SEC_OID_ML_DSA_*），Guix nss 3.112.5 尚不提供，升版必构建失败；等 Guix 更新 nss 后再 bump 并移出此表",
     "deepseek-harness-bin": "源是官方 CDN（download.deepseek.com）的带版本 AppImage，非 GitHub 源，guix refresh 没有 updater；由 SPECIAL_UPDATERS 的 deepseek_harness handler 读官方更新 feed（dsh-desk/feeds/linux-x64/stable-linux.yml）更新",

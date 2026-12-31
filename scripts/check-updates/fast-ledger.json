@@ -479,6 +479,12 @@
       "package": "akproxy-bin",
       "old_version": "1.0.3",
       "new_version": "1.0.4"
+    },
+    {
+      "date": "2026-12-31",
+      "package": "flclash-bin",
+      "old_version": "0.9.7",
+      "new_version": "0.9.8-pre.1+2"
     }
   ]
 }

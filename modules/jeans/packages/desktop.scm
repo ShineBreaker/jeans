@@ -1980,15 +1980,15 @@ here as runtime inputs.")
 (define-public flclash-bin
   (package
     (name "flclash-bin")
-    (version "0.9.7")
+    (version "0.9.8-pre.1+2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://github.com/concord-net/FlClash/releases/download/v"
-             version "/FlClash-" version "-linux-amd64.deb"))
+             version "/FlClash-0.9.8-pre.1.2-linux-amd64.deb"))
        (sha256
-        (base32 "16d983kjvijh6xp0zpivyy52wq4h48ph2xc6r59qckgxfw7g99p4"))))
+        (base32 "1kn7gw1jd9h22cxrb68n7jk7zf73rrnrdxd0d615zxc09mqkfva0"))))
     (build-system binary-build-system)
     (arguments
      (list

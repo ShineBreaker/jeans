@@ -12,6 +12,7 @@ from handlers.codex_bin import update_codex_bin
 from handlers.conda_bin import update_conda_bin
 from handlers.crommacode import update_crommacode
 from handlers.deepseek_harness import update_deepseek_harness
+from handlers.flclash_bin import update_flclash_bin
 from handlers.font_misans import update_font_misans
 from handlers.gh import update_gh
 from handlers.gitlab_tags import update_gitlab_package
@@ -71,6 +72,7 @@ SPECIAL_UPDATERS: Dict[str, Callable[[Dict[str, Any], Dict[str, Any], Path], Opt
     "piliplus-bin": update_piliplus_bin,
     "deepseek-harness-bin": update_deepseek_harness,
     "deepseek-harness-desktop-bin": update_deepseek_harness,
+    "flclash-bin": update_flclash_bin,
 }
 
 # font-sarasa-gothic-nerd-<style>-<region> 48 个叶包：guix refresh 与通用
