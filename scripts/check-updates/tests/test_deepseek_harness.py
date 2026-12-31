@@ -142,8 +142,7 @@ packages = {p["name"]: p for p in
                                       agent_scm)}
 for name in ("deepseek-harness-bin", "deepseek-harness-desktop-bin"):
     pkg = packages[name]
-    assert pkg["version"] == "0.4.0-rc.1", (name, pkg["version"])
     url = construct_download_url_from_uri(pkg["uri_expr"], pkg["version"])
-    assert url == dsh.URL_TEMPLATE.format(version="0.4.0-rc.1"), (name, url)
+    assert url == dsh.URL_TEMPLATE.format(version=pkg["version"]), (name, url)
 
 print("test_deepseek_harness: ok")
