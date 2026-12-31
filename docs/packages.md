@@ -100,6 +100,8 @@
 | `guix-center`               | Control center for Guix System with a native graphical interface |
 | `msime-bin`                 | Chinese input method with IBus and Fcitx5 engines                |
 | `niricapture`               | Screenshot and screen recording tool for the niri compositor     |
+| `nosd-daemon`               | Core daemon and control CLI for nosDshell                        |
+| `nosd-qml-bridge`           | Qt6 QML bridge plugin for nosDshell                              |
 | `nosdshell`                 | Wayland desktop shell in the DDE 15 visual language              |
 | `oo7`                       | Freedesktop Secret Service implementation                        |
 | `open-wallpaper-engine-bin` | Wallpaper Engine plugin for the Waywallen wallpaper daemon       |
@@ -119,6 +121,7 @@
 | `openidea-bin`               | IntelliJ IDEA-inspired integrated development environment           |
 | `package-version-server`     | Language server for package.json dependency hover information       |
 | `typescript-language-server` | Language Server Protocol implementation for TypeScript              |
+| `winc-bin`                   | Native Rust code editor                                             |
 | `wu-bin`                     | Fast native code editor with built-in coding agents                 |
 | `zed-bin`                    | High-performance multiplayer code editor                            |
 

@@ -137,6 +137,8 @@
     "deepseek-harness-bin": "源是官方 CDN（download.deepseek.com）的带版本 AppImage，非 GitHub 源，guix refresh 没有 updater；由 SPECIAL_UPDATERS 的 deepseek_harness handler 读官方更新 feed（dsh-desk/feeds/linux-x64/stable-linux.yml）更新",
     "deepseek-harness-desktop-bin": "源是官方 CDN（download.deepseek.com）的带版本 AppImage，非 GitHub 源，guix refresh 没有 updater；由 SPECIAL_UPDATERS 的 deepseek_harness handler 读官方更新 feed（dsh-desk/feeds/linux-x64/stable-linux.yml）更新",
     "nosdshell": "取源是 ShineBreaker/monorepo 的 Release 源码包，guix refresh 没有 updater；由 Python updater 按 release-tag-prefix ^nosdshell-v 更新",
+    "nosd-daemon": "取源是 ShineBreaker/monorepo 的 Release 源码包（与 nosdshell 共用 nosdshell-v* 归档），guix refresh 没有 updater；由 Python updater 按 release-tag-prefix ^nosdshell-v 更新",
+    "nosd-qml-bridge": "取源是 ShineBreaker/monorepo 的 Release 源码包（与 nosdshell 共用 nosdshell-v* 归档），guix refresh 没有 updater；由 Python updater 按 release-tag-prefix ^nosdshell-v 更新",
     "nosd-gtk-theme": "取源是 ShineBreaker/monorepo 的 Release 源码包，guix refresh 没有 updater；由 Python updater 按 release-tag-prefix 更新",
     "nosd-kvantum-theme": "取源是 ShineBreaker/monorepo 的 Release 源码包，guix refresh 没有 updater；由 Python updater 按 release-tag-prefix 更新",
     "fcitx5-theme-nosd": "取源是 ShineBreaker/monorepo 的 Release 源码包，guix refresh 没有 updater；由 Python updater 按 release-tag-prefix 更新"
@@ -193,8 +195,10 @@
     "guix-center",
     "lzsync",
     "niricapture",
+    "nosd-daemon",
     "nosd-gtk-theme",
     "nosd-kvantum-theme",
+    "nosd-qml-bridge",
     "nosdshell",
     "waydroid-helper-se"
   ],
