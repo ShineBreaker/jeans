@@ -684,7 +684,7 @@ package provides the prebuilt binary release.")
 (define-public wu-bin
   (package
     (name "wu-bin")
-    (version "1.8.1")
+    (version "1.9.0")
     (source
      (origin
        (method url-fetch)
@@ -692,7 +692,7 @@ package provides the prebuilt binary release.")
              "https://github.com/dstrml/wu/releases/download/v"
              version "/wu-linux-x86_64.tar.gz"))
        (sha256
-        (base32 "1agdqvvc36hdh2k35ax2v6mfw95hyyn3m5mxkdg96w63i4kqrirz"))))
+        (base32 "0xxp1amsb3rqibikcg4b2ak8yaahri7l5ayph51w8bkzf9fxkdwy"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -940,7 +940,7 @@ vendor's prebuilt Linux release.")
 (define-public winc-bin
   (package
     (name "winc-bin")
-    (version "0.4.0")
+    (version "0.4.408")
     (source
      (origin
        (method url-fetch)
@@ -948,7 +948,7 @@ vendor's prebuilt Linux release.")
              "https://github.com/DEEIX-AI/Winc/releases/download/v"
              version "/Winc-" version "-linux-x64.deb"))
        (sha256
-        (base32 "0d28i833gad6736vf3hadrqif2g31rgpb9zqhl10kkxp2nfjy7xl"))))
+        (base32 "16f5qr872448rgsw498ig04wp40njrskrxdd25rhk1aq2s85baml"))))
     (build-system binary-build-system)
     (arguments
      (list

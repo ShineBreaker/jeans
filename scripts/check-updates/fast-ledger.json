@@ -485,6 +485,90 @@
       "package": "flclash-bin",
       "old_version": "0.9.7",
       "new_version": "0.9.8-pre.1+2"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "autolith-bin",
+      "old_version": "0.84.0",
+      "new_version": "0.85.0"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "neomacs-bin",
+      "old_version": "0.0.23",
+      "new_version": "0.0.24"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "font-maple-font-nf-cn",
+      "old_version": "8.0",
+      "new_version": "8.1"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "waydroid-helper-se",
+      "old_version": "0.2.9-7.8a7c00a",
+      "new_version": "0.2.9-8.0529e7f"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "g0v0-bin",
+      "old_version": "2026.1231.0-g0v0",
+      "new_version": "2026.1231.1-g0v0"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "wu-bin",
+      "old_version": "1.8.1",
+      "new_version": "1.9.0"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "winc-bin",
+      "old_version": "0.4.0",
+      "new_version": "0.4.408"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "alma-bin",
+      "old_version": "0.4.3236",
+      "new_version": "0.4.3252"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "omo-bin",
+      "old_version": "5.1.207",
+      "new_version": "5.1.208"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "cua-driver-bin",
+      "old_version": "0.91.0",
+      "new_version": "0.91.1"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "magpie-bin",
+      "old_version": "0.1.8145",
+      "new_version": "0.1.8187"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "qoder-cn",
+      "old_version": "0.6.13",
+      "new_version": "0.6.14"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "dsh-glance",
+      "old_version": "2.0.2",
+      "new_version": "2.0.3"
+    },
+    {
+      "date": "2027-01-01",
+      "package": "ai-usagebar-bin",
+      "old_version": "1.64.0",
+      "new_version": "1.64.1"
     }
   ]
 }

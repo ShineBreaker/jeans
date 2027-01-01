@@ -1406,7 +1406,7 @@ release.")
 (define-public alma-bin
   (package
     (name "alma-bin")
-    (version "0.4.3236")
+    (version "0.4.3252")
     (source
      (origin
        (method url-fetch)
@@ -1414,7 +1414,7 @@ release.")
              "https://github.com/yetone/alma-releases/releases/download/v"
              version "/alma-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "0ymm165ib39m8880131i5zn532m18fyjyp8vp8w2257mx6vka3hk"))))
+        (base32 "1lzgsxh5qgx23wigp7g4fb0qcx1wd806s7qz5nxyhjmxyjz1sr94"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2513,7 +2513,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.207")
+    (version "5.1.208")
     (source
      (origin
        (method url-fetch)
@@ -2521,7 +2521,7 @@ release and needs the @code{nix-ld} system service to run.")
              "https://github.com/code-yeongyu/oh-my-openagent/releases/download/"
              "v" version "/omo-linux-x64"))
        (sha256
-        (base32 "0faxfkf249k32x19d4ycq96yr0hhg85m7fgkka1bqylbsmmqya21"))))
+        (base32 "1kyvzayb50xa4llwc4m6nrihyn5mkk1kq6p3qqny1qdmy3nhxxg7"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2561,7 +2561,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.91.0")
+    (version "0.91.1")
     (source
      (origin
        (method url-fetch)
@@ -2570,7 +2570,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "16zb2flf85d1jzi5v7fay9pg1s37frc4i94af4232l5jrdiv2qf5"))))
+        (base32 "0ka5jshymc808c0i41iv9cd8l6rhcniig8991rc71k4bbc15r3w3"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2689,7 +2689,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.8145")
+    (version "0.1.8187")
     (source
      (origin
        (method url-fetch)
@@ -2697,7 +2697,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "1xf67imx10922rfxl6bawdj1py5yc51hv0bqmsgbc133a0nq3snw"))))
+        (base32 "094flag9ygg0n5ia4cawg5bnylppar5mhf4hgw9f8flw3asn0ipx"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2969,7 +2969,7 @@ Tencent account.")
 (define-public qoder-cn
   (package
     (name "qoder-cn")
-    (version "0.6.13")
+    (version "0.6.14")
     (source
      (origin
        (method url-fetch)
@@ -2977,7 +2977,7 @@ Tencent account.")
              "https://static.qoder.com.cn/qoder-app/releases/"
              version "/Qoder-CN-linux-amd64.deb"))
        (sha256
-        (base32 "1qnnw5givwfjy5jzgc1fdfsl4jik00sxahnv1m7gmi5w0w3l5wsz"))))
+        (base32 "0c43m0fshvw4cfbfrcfhv021cc8xffgj01jar384jmzpks61kcx0"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -3720,7 +3720,7 @@ quick prompt, big bang and toasts.")
 (define-public dsh-glance
   (package
     (name "dsh-glance")
-    (version "2.0.2")
+    (version "2.0.3")
     (source
      (origin
        (method url-fetch)
@@ -3728,7 +3728,7 @@ quick prompt, big bang and toasts.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "dsh-glance-v" version "/dsh-glance-" version ".tar.gz"))
        (sha256
-        (base32 "17nw8cfh6a3cnsb7802mg1cmw1qjyc91alw00qi0pk78mxpjdj6v"))))
+        (base32 "1bdipnki2by7yq6q0lz9x2rwfpkg27jgjylki2cbcwdxv80x71h9"))))
     (build-system cargo-build-system)
     (arguments
      (list

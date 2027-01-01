@@ -578,8 +578,8 @@ python-httpx would otherwise leave python-httpcore unreachable at run time."
                        (cons pkg seen))))))))
 
 (define-public waydroid-helper-se
-  (let* ((commit "8a7c00aca33e25f18dda1e6db4eae1031375294d")
-         (revision "7")
+  (let* ((commit "0529e7f7ade085a798bf3b8f60847e9a42ad0897")
+         (revision "8")
          (py-site (string-append "/lib/python"
                                  (version-major+minor (package-version python))
                                  "/site-packages"))
@@ -599,7 +599,7 @@ python-httpx would otherwise leave python-httpcore unreachable at run time."
               (commit commit)))
         (file-name (git-file-name name version))
         (sha256
-         (base32 "0lh56vi76p8b5dy5z4sd25i5xqs9wxg2hzxvdc3cldzsyhh9gxyz"))))
+         (base32 "1mn2gils6dch2xkfwslm2hcg8j7rykxlkkg5a79wcv3cayjdi98x"))))
       (build-system meson-build-system)
       (arguments
        (list

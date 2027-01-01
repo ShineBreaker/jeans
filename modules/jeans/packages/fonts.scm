@@ -37,14 +37,14 @@
 (define-public font-maple-font-nf-cn
   (package
     (name "font-maple-font-nf-cn")
-    (version "8.0")
+    (version "8.1")
     (source (origin
               (method url-fetch)
               (uri (string-append
                     "https://github.com/subframe7536/maple-font/releases/download/v"
                     version "/MapleMono-NF-CN-unhinted.zip"))
               (sha256
-               (base32 "0ns8js1zs49k7rzs1ds4dmikx9iafx7wji3vvgivaajm1kjq8vn9"))))
+               (base32 "1iq84f1mlg5yg0dwffkhjccslhd6arnmp1av42llvnwp9sl4ry28"))))
     (build-system font-build-system)
     ;; Asset name carries no version ("MapleMono-NF-CN-unhinted.zip");
     ;; upstream-name must equal the asset prefix for the github updater's
