@@ -3720,7 +3720,7 @@ quick prompt, big bang and toasts.")
 (define-public dsh-glance
   (package
     (name "dsh-glance")
-    (version "2.0.3")
+    (version "2.0.5")
     (source
      (origin
        (method url-fetch)
@@ -3728,7 +3728,7 @@ quick prompt, big bang and toasts.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "dsh-glance-v" version "/dsh-glance-" version ".tar.gz"))
        (sha256
-        (base32 "1bdipnki2by7yq6q0lz9x2rwfpkg27jgjylki2cbcwdxv80x71h9"))))
+        (base32 "075y9gmxlg6pxpzl4fj1rk7wckfk0sjcdgg93p7l123xn6pzgkcq"))))
     (build-system cargo-build-system)
     (arguments
      (list
