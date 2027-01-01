@@ -3508,7 +3508,7 @@ Linux release.")
 (define-public bot-glance
   (package
     (name "bot-glance")
-    (version "1.0.2")
+    (version "1.0.3")
     (source
      (origin
        (method url-fetch)
@@ -3516,7 +3516,7 @@ Linux release.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "bot-glance-v" version "/bot-glance-" version ".tar.gz"))
        (sha256
-        (base32 "1g1g8plnck98dk4w5diaimdvdzld1vhv1fw7ms8ay02pwf01xsi2"))))
+        (base32 "15ar99isldznys8y3ijgahqyg546l07gmqfbw39amma7nkkqfqpq"))))
     (build-system cargo-build-system)
     (arguments
      (list
