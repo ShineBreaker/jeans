@@ -151,12 +151,28 @@
         (sha256
          (base32 "1g5fb3mhhhx5cyh6rwz586zq7d22prmfkc3m0cj2yqgsyiypz2jl")))))))
 
-(define-public go-golang-org-x-text-0.43
+(define-public go-golang-org-x-sys-0.51
+  (hidden-package
+   (package
+     (inherit go-golang-org-x-sys)
+     (name "go-golang-org-x-sys")
+     (version "0.51.0")
+     (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+              (url "https://go.googlesource.com/sys")
+              (commit (string-append "v" version))))
+        (file-name (git-file-name name version))
+        (sha256
+         (base32 "1l78s1a63qzl0vpalc64phbk647p27s1hsql359hsbzk0pmxskg2")))))))
+
+(define-public go-golang-org-x-text-0.45
   (hidden-package
    (package
      (inherit go-golang-org-x-text)
      (name "go-golang-org-x-text")
-     (version "0.43.0")
+     (version "0.45.0")
      (source
       (origin
         (method git-fetch)
@@ -165,18 +181,18 @@
               (commit (string-append "v" version))))
         (file-name (git-file-name name version))
         (sha256
-         (base32 "0kx87mkhqvz59d63l5mh5wcjy3xkkmgbrm6prppy96kmyxn0lxnv")))))))
+         (base32 "031dq7dp9qs433lyykq4kvvrz20l0y0hqqivvk4x1lxfw9njn9y1")))))))
 
 ;; mygo 1.0 的排版栈（go-text/typesetting）与 LZSync、Guix Center 的编译闭包
-;; 钉 x/image 0.46.0；官方包是 0.45.0，其 propagated-inputs 指向 x/sys 0.47 与
+;; 钉 x/image 0.49.0；官方包是 0.45.0，其 propagated-inputs 指向 x/sys 0.47 与
 ;; x/text 0.41，与同批变体在 GOPATH 里冲突。继承官方定义，只换版本、源与传播
 ;; 依赖。
-(define-public go-golang-org-x-image-0.46
+(define-public go-golang-org-x-image-0.49
   (hidden-package
    (package
      (inherit go-golang-org-x-image)
      (name "go-golang-org-x-image")
-     (version "0.46.0")
+     (version "0.49.0")
      (source
       (origin
         (method git-fetch)
@@ -185,10 +201,10 @@
               (commit (string-append "v" version))))
         (file-name (git-file-name name version))
         (sha256
-         (base32 "18l2rabyvl02lbd05xl3gcw3v9hz1vww4mb246p0izrmsqj24w8i"))))
+         (base32 "1zjsr6j54xjlnpj71d4j02inq8f8ds6bppcpj7fma0cr24y652rz"))))
      (propagated-inputs
-      (list go-golang-org-x-sys-0.49
-            go-golang-org-x-text-0.43)))))
+      (list go-golang-org-x-sys-0.51
+            go-golang-org-x-text-0.45)))))
 
 (define-public go-modernc-org-memory-1.12
   (hidden-package
@@ -286,7 +302,7 @@
      (list #:import-path "github.com/go-text/typesetting"
            #:skip-build? #t
            #:tests? #f))
-    (propagated-inputs (list go-golang-org-x-image-0.46))
+    (propagated-inputs (list go-golang-org-x-image-0.49))
     (home-page "https://github.com/go-text/typesetting")
     (synopsis "Text layout and font shaping in pure Go")
     (description "typesetting parses OpenType fonts, shapes and wraps text
@@ -306,7 +322,7 @@ the text stack of the mygo native user interface.")
 (define-public go-github-com-egoist-mygo
   (package
     (name "go-github-com-egoist-mygo")
-    (version "1.0.0-beta.17")
+    (version "1.0.0-beta.20")
     (source
      (origin
        (method git-fetch)
@@ -315,7 +331,7 @@ the text stack of the mygo native user interface.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0dpghi071p0g4cmlj9hlwq1lw71i7bkbmw0cb6vkk5f24zdkv0p3"))))
+        (base32 "0kf3c14dncv7wbgza3dm5q722zr8nld4pj3nxka3v05x3z1xk7h3"))))
     (build-system go-build-system)
     (arguments
      (list #:import-path "github.com/egoist/mygo"
@@ -326,8 +342,8 @@ the text stack of the mygo native user interface.")
     (propagated-inputs
      (list go-github-com-ebitengine-purego-0.11
            go-github-com-go-text-typesetting
-           go-golang-org-x-image-0.46
-           go-golang-org-x-text-0.43))
+           go-golang-org-x-image-0.49
+           go-golang-org-x-text-0.45))
     (home-page "https://github.com/egoist/mygo")
     (synopsis "Go framework for desktop applications")
     (description "mygo builds desktop applications from a Go backend.  It

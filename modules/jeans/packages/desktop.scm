@@ -1491,7 +1491,7 @@ Linux release.")
 (define-public guix-center
   (package
     (name "guix-center")
-    (version "1.8.0")
+    (version "1.8.1")
     (source
      (origin
        (method url-fetch)
@@ -1499,7 +1499,7 @@ Linux release.")
              "https://github.com/ShineBreaker/monorepo/releases/download/"
              "guix-center-v" version "/guix-center-" version "-src.tar.gz"))
        (sha256
-        (base32 "0cb4szayn94wadfiq9hqwnbafzvi6w1hrs42zdhwp0q5lvn89fhl"))))
+        (base32 "1qwja4n05gv52mzsy8wix4030bl2bwj4r5jk96rin3n5nijn39gb"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1513,10 +1513,16 @@ Linux release.")
           ;; src/<import-path>/apps/linux/guix-center，提到模块根。
           (add-after 'unpack 'enter-project-dir
             (lambda* (#:key import-path #:allow-other-keys)
-              (let ((root (string-append (getenv "GOPATH") "/src/" import-path)))
+              (let ((root (string-append (getenv "GOPATH") "/src/" import-path))
+                    (mygokit (string-append (getenv "GOPATH")
+                                            "/src/github.com/shinebreaker/monorepo/packages/go/mygokit")))
                 (copy-recursively (string-append root "/apps/linux/guix-center")
                                   root)
-                (delete-file-recursively (string-append root "/apps")))))
+                (mkdir-p (dirname mygokit))
+                (copy-recursively (string-append root "/packages/go/mygokit")
+                                  mygokit)
+                (delete-file-recursively (string-append root "/apps"))
+                (delete-file-recursively (string-append root "/packages")))))
           ;; 标准 check 阶段在只读的 /homeless-shelter 下跑，而 deploy 的作业
           ;; 日志与 priv 的会话测试都要在 HOME 下建目录。
           (add-before 'check 'writable-home
@@ -1677,8 +1683,8 @@ Linux release.")
            go-github-com-ebitengine-purego-0.11
            go-github-com-egoist-mygo
            go-github-com-go-text-typesetting
-           go-golang-org-x-image-0.46
-           go-golang-org-x-text-0.43))
+           go-golang-org-x-image-0.49
+           go-golang-org-x-text-0.45))
     (home-page "https://github.com/ShineBreaker/monorepo/tree/main/apps/linux/guix-center")
     (synopsis
      "Control center for Guix System with a native graphical interface")

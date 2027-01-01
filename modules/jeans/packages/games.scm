@@ -1470,9 +1470,9 @@ through its @code{realmc} binding layer.")
              go-github-com-go-text-typesetting
              go-github-com-google-uuid
              go-github-com-remyoudompheng-bigfft
-             go-golang-org-x-image-0.46
-             go-golang-org-x-sys-0.49
-             go-golang-org-x-text-0.43
+             go-golang-org-x-image-0.49
+             go-golang-org-x-sys-0.51
+             go-golang-org-x-text-0.45
              go-modernc-org-libc-1.79
              go-modernc-org-mathutil
              go-modernc-org-memory-1.12
