@@ -1043,11 +1043,11 @@ them.")
 ;; 仍可用 -sdlgpu 打开，vulkan-loader 因此进了 inputs。归档 bundle 了专有 BASS
 ;; 音频库（条款见 assets/misc/licenses.txt），故许可证 GPLv3 与 nonfree 并列。
 ;;
-;; 归档不带 Linux 图标：上游 assets/icon.ico 里那帧本身就是内嵌 PNG，原样抽出
-;; 存进本 channel（modules/jeans/icons/neomod.png，按 %load-path 定位）。不引
-;; ImageMagick——binary-build-system 会把每个 input（含 native-input）的 /lib 写进
-;; RPATH，纯构建期工具就此变成运行时依赖（换掉它实测少 67 MiB）。图标不随上游
-;; 升级自动更新，需要时手动重抽。
+;; 归档不带 Linux 图标：从上游源码仓库的 assets/icon.ico 取（独立 origin，URL 随
+;; version 的 tag；那唯一一帧本身就是内嵌 PNG），构建期解析 ICO 目录把头一帧
+;; PNG 拷进 hicolor。不引 ImageMagick——binary-build-system 会把每个 input（含
+;; native-input）的 /lib 写进 RPATH，纯构建期工具就此变成运行时依赖（换掉它实测
+;; 少 67 MiB）。
 ;;
 ;; 还差 CJK 字形：上游内置 zh/ja/ko 翻译，bundle 的字体却只有拉丁/emoji，系统
 ;; locale 是中文时整个界面渲染成 "?"。它的字体发现会无条件把 <assets>/fonts/ 下
@@ -1055,36 +1055,69 @@ them.")
 ;; 字形仍由上游字体负责）。想把中文换成别的字形，改这一个 input 即可；Guix 的
 ;; font-sarasa-gothic 是 795 MiB，不适合当运行时依赖。
 (define-public neomod-bin
-  (let ((icon (local-file (canonicalize-path
-                           (search-path %load-path "jeans/icons/neomod.png"))
-                          "neomod.png")))
-    (package
-      (name "neomod-bin")
-      (version "45.05")
-      (source
-       (origin
-         (method url-fetch)
-         (uri (string-append
-               "https://github.com/neomodnet/neomod/releases/download/"
-               "v" version "/neomod-linux-x64.tar.gz"))
-         (sha256
-          (base32 "01k1l5wyi2psfb4mizn365bylvcrgrrrvb9cdj1s68kqyl8n5509"))))
-      (build-system binary-build-system)
-      (arguments
+  (package
+    (name "neomod-bin")
+    (version "45.05")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/neomodnet/neomod/releases/download/"
+             "v" version "/neomod-linux-x64.tar.gz"))
+       (sha256
+        (base32 "01k1l5wyi2psfb4mizn365bylvcrgrrrvb9cdj1s68kqyl8n5509"))))
+    (build-system binary-build-system)
+    (arguments
+     (let ((icon (origin
+                  (method url-fetch)
+                  (uri (string-append
+                        "https://raw.githubusercontent.com/neomodnet/neomod/"
+                        "v" version "/assets/icon.ico"))
+                  (sha256
+                   (base32
+                    "1b20d1kg8mzbgs692c25cwn464hq49l7mdp0ldn41jdv4nfchhkx"))
+                  (file-name "icon.ico"))))
        (list
         #:unpack-method 'gnu-unpack
         ;; 默认 install-plan 把解包目录（tar 里的 neomod/ 顶层）逐项装进
         ;; lib/neomod/，正是上游期望的同目录布局；patchelf 缺省扫整棵
         ;; lib/neomod，给其中每个 ELF 写 interpreter 与 RPATH。
         #:app-dir "neomod"
+        #:modules '((guix build utils) (rnrs bytevectors) (rnrs io ports))
         #:phases
         #~(modify-phases %standard-phases
             (add-after 'install 'install-icon
               (lambda _
-                (let ((dir (string-append #$output
-                                          "/share/icons/hicolor/256x256/apps")))
+                ;; 上游 assets/icon.ico 只有一帧 256x256 的内嵌 PNG：遍历 ICO
+                ;; 目录，把第一帧 PNG 原样拷出来写进 hicolor。
+                (let* ((port (open-input-file #$icon))
+                       (head (get-bytevector-n port 6))
+                       (count (bytevector-u16-ref head 4
+                                                  (endianness little)))
+                       (png #vu8(137 80 78 71 13 10 26 10))
+                       (dir (string-append #$output
+                                           "/share/icons/hicolor/256x256/apps")))
                   (mkdir-p dir)
-                  (copy-file #$icon (string-append dir "/neomod.png")))))
+                  (let loop ((i 0))
+                    (when (>= i count)
+                      (error "icon.ico: no embedded PNG frame" #$icon))
+                    (set-port-position! port (+ 6 (* i 16)))
+                    (let* ((entry (get-bytevector-n port 16))
+                           (size (bytevector-u32-ref
+                                  entry 8 (endianness little)))
+                           (offset (bytevector-u32-ref
+                                    entry 12 (endianness little))))
+                      (set-port-position! port offset)
+                      (if (equal? (get-bytevector-n port 8) png)
+                          (begin
+                            (set-port-position! port offset)
+                            (call-with-output-file
+                                (string-append dir "/neomod.png")
+                              (lambda (out)
+                                (put-bytevector out
+                                                (get-bytevector-n port size)))))
+                          (loop (+ i 1)))))
+                  (close-port port))))
             (add-after 'install 'install-cjk-fallback-font
               (lambda* (#:key inputs #:allow-other-keys)
                 ;; 上游带 zh/ja/ko 翻译，却只 bundle 拉丁字形：系统 locale 落
@@ -1134,31 +1167,31 @@ them.")
                         "Icon=neomod\n"
                         "Terminal=false\n"
                         "Categories=Game;ArcadeGame;\n")
-                       port)))))))))
-      (inputs
-       `(("bash-minimal" ,bash-minimal)
-         ("gcc:lib" ,gcc "lib")
-         ("mesa" ,mesa)
-         ("alsa-lib" ,alsa-lib)
-         ("dbus" ,dbus)
-         ("eudev" ,eudev)
-         ("font-wqy-microhei" ,font-wqy-microhei)
-         ("libdecor" ,libdecor)
-         ("libx11" ,libx11)
-         ("libxcursor" ,libxcursor)
-         ("libxext" ,libxext)
-         ("libxfixes" ,libxfixes)
-         ("libxi" ,libxi)
-         ("libxkbcommon" ,libxkbcommon)
-         ("libxrandr" ,libxrandr)
-         ("libxscrnsaver" ,libxscrnsaver)
-         ("libxtst" ,libxtst)
-         ("vulkan-loader" ,vulkan-loader)
-         ("wayland" ,wayland)))
-      (properties `((upstream-name . "neomod")))
-      (home-page "https://neomod.net")
-      (synopsis "Fork of the McOsu osu! client with extra features")
-      (description "@code{neomod} is a community fork of McOsu, the
+                       port))))))))))
+    (inputs
+     `(("bash-minimal" ,bash-minimal)
+       ("gcc:lib" ,gcc "lib")
+       ("mesa" ,mesa)
+       ("alsa-lib" ,alsa-lib)
+       ("dbus" ,dbus)
+       ("eudev" ,eudev)
+       ("font-wqy-microhei" ,font-wqy-microhei)
+       ("libdecor" ,libdecor)
+       ("libx11" ,libx11)
+       ("libxcursor" ,libxcursor)
+       ("libxext" ,libxext)
+       ("libxfixes" ,libxfixes)
+       ("libxi" ,libxi)
+       ("libxkbcommon" ,libxkbcommon)
+       ("libxrandr" ,libxrandr)
+       ("libxscrnsaver" ,libxscrnsaver)
+       ("libxtst" ,libxtst)
+       ("vulkan-loader" ,vulkan-loader)
+       ("wayland" ,wayland)))
+    (properties `((upstream-name . "neomod")))
+    (home-page "https://neomod.net")
+    (synopsis "Fork of the McOsu osu! client with extra features")
+    (description "@code{neomod} is a community fork of McOsu, the
 open-source osu! client written with SDL3 and OpenGL.  It plays osu!
 standard beatmaps and adds online play over the Bancho protocol
 (leaderboards, score submission, chat, multiplayer rooms), osu!direct
@@ -1171,9 +1204,9 @@ there to play them.
 
 This package distributes the upstream prebuilt Linux archive, which bundles
 the proprietary BASS audio library.")
-      (license (list license:gpl3
-                     (license:nonfree "https://www.un4seen.com/")))
-      (supported-systems '("x86_64-linux")))))
+    (license (list license:gpl3
+                   (license:nonfree "https://www.un4seen.com/")))
+    (supported-systems '("x86_64-linux"))))
 
 ;; deltalazer —— osu!lazer 社区 fork（可变 CS/AR/OD、HP gimmick）。应用内
 ;; 更新换成了 Velopack，但 deltalazer.dll 保留 OSU_EXTERNAL_UPDATE_PROVIDER

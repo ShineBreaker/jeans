@@ -40,6 +40,7 @@
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages networking)   ; socat
   #:use-module (gnu packages node)         ; node
+  #:use-module (gnu packages node-xyz)     ; node-bindings
   #:use-module (gnu packages pkg-config)   ; pkg-config
   #:use-module (gnu packages pulseaudio)   ; pulseaudio
   #:use-module (gnu packages python)       ; python (asar 定长替换, layerfs bundle)
@@ -62,6 +63,7 @@
   #:use-module (guix build-system copy)    ; opencode-bin
   #:use-module (guix build-system go)      ; cindy-browser-native
   #:use-module (guix build-system gnu)     ; the rest
+  #:use-module (guix build-system node)    ; node-better-sqlite3
   #:use-module (guix download)
   #:use-module (guix gexp)
   #:use-module (guix git-download)         ; layerfs (git-fetch)
@@ -1580,16 +1582,63 @@ and Node runtime.")
 ;;; MiniMax Code: open-source AI coding agent for the terminal
 ;;; (MiniMax-AI/minimax-code, MIT).
 ;;;
-;;; The upstream tarball is a self-contained npm-style distribution: a
-;;; "package/" tree whose cli.js entry runs on Node (engines: >=22.19<23
-;;; or >=24.2<27) with all JavaScript bundled into cli.js + chunks/.
-;;; The Linux payload ships no native addons — SQLite goes through
-;;; Node's built-in node:sqlite and the only Linux ELF
-;;; (vendor/seccomp/*/apply-seccomp) is statically linked — so the tree
-;;; installs verbatim, with no patchelf and no ld-linux wrapper.  The
-;;; bundle carries no @vscode/ripgrep Linux binary and falls back to
-;;; `rg` from PATH, hence the wrapper export.  bin/mcode execs cli.js
-;;; through the store node.
+;;; The upstream tarball is an npm-style package whose cli.js entry runs on
+;;; Node (engines: >=22.19<23 or >=24.2<27) with all JavaScript bundled into
+;;; cli.js + chunks/.  Since 0.9.4 package.json declares runtime npm
+;;; dependencies and the tarball ships no node_modules; better-sqlite3 is
+;;; required at runtime (upstream: install with npm and allow its install
+;;; script).  node-better-sqlite3 below builds that native addon from the
+;;; npm tarball against the store Node, and the install phase links it into
+;;; lib/minimax-code/node_modules where createRequire(cli.js) resolves it.
+;;; The only ELF in the tarball itself (vendor/seccomp/*/apply-seccomp) is
+;;; statically linked, so the tree installs verbatim, with no patchelf and
+;;; no ld-linux wrapper.  The bundle carries no @vscode/ripgrep Linux
+;;; binary and falls back to `rg` from PATH, hence the wrapper export.
+;;; bin/mcode execs cli.js through the store node.
+
+;;; better-sqlite3: native SQLite binding required at runtime by
+;;; minimax-code 0.9.4.  Private helper: its version is pinned by
+;;; minimax-code's package.json and it exists only because the upstream
+;;; release tarball omits node_modules.  prebuild-install is dropped so
+;;; node-gyp compiles the bundled SQLite amalgamation; node-build-system's
+;;; build-addon phase gives the .node its Guix RUNPATH.
+
+(define node-better-sqlite3
+  (package
+    (name "node-better-sqlite3")
+    (version "12.11.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://registry.npmjs.org/better-sqlite3/-/"
+             "better-sqlite3-" version ".tgz"))
+       (sha256
+        (base32 "0d98zanqyakga6zxqjlf6ay1b7wxyi703gabnarvr7d5lxsyvw7b"))))
+    (build-system node-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'patch-dependencies 'strip-deps
+            (lambda _
+              ;; prebuild-install would download a prebuilt binary from
+              ;; GitHub; compile the bundled amalgamation with node-gyp.
+              (modify-json "package.json"
+                           (delete-dev-dependencies)
+                           (delete-dependencies '("prebuild-install")))))
+          (add-before 'install 'set-compiler
+            (lambda _
+              (setenv "CC" #$(cc-for-target))
+              (setenv "CXX" "g++"))))))
+    (native-inputs (list python))
+    (inputs (list node-bindings))
+    (home-page "https://github.com/WiseLibs/better-sqlite3")
+    (synopsis "Node.js bindings for SQLite3")
+    (description "better-sqlite3 provides synchronous Node.js bindings for
+SQLite3, compiled as a native addon.")
+    (license license:expat)))
 
 (define-public minimax-code-bin
   (package
@@ -1612,6 +1661,16 @@ and Node runtime.")
       #:patchelf? #f
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'install 'install-node-modules
+            (lambda _
+              (let* ((out #$output)
+                     (node-modules
+                      (string-append out "/lib/minimax-code/node_modules")))
+                (mkdir-p node-modules)
+                (symlink
+                 (string-append #$(this-package-input "node-better-sqlite3")
+                                "/lib/node_modules/better-sqlite3")
+                 (string-append node-modules "/better-sqlite3")))))
           (add-after 'install 'install-wrapper
             (lambda _
               (let* ((out #$output)
@@ -1634,6 +1693,7 @@ and Node runtime.")
                 (chmod (string-append bin "/mcode") #o755)))))))
     (inputs `(("bash-minimal" ,bash-minimal)
               ("node" ,node)
+              ("node-better-sqlite3" ,node-better-sqlite3)
               ("ripgrep" ,ripgrep)))
     (properties `((upstream-name . "minimax-code")))
     (home-page "https://github.com/MiniMax-AI/minimax-code")
@@ -4350,145 +4410,164 @@ prebuilt x86_64 Linux release.")
 ;;; / OTEL_SDK_DISABLED，Go 的 OTel SDK 认后者），账号级关闭仍需用户自己在
 ;;; Antigravity 设置里点了才生效。
 ;;;
-;;; tar 里没有图标：从 app.asar 的 /icon.png（512x512）原样抽出存进本
-;;; channel（modules/jeans/icons/antigravity.png），不随上游升级自动更新，
-;;; 需要时按新版本重抽。数据落在 ~/.gemini/antigravity（language server 的
+;;; tar 里没有独立图标文件：app.asar 根条目 /icon.png（512x512）在构建期
+;;; 直接抽出（读 asar 头部 JSON 的 size/offset，见 install-icons），不随上游
+;;; 升级自动更新。数据落在 ~/.gemini/antigravity（language server 的
 ;;; app_data_dir）与 Electron userData（~/.config/Antigravity）；登录走系统
 ;;; 浏览器 + 自定义协议 antigravity://oauth-success，desktop 条目注册
 ;;; x-scheme-handler/antigravity 供回跳。
 (define-public antigravity
-  (let ((icon (local-file (canonicalize-path
-                           (search-path %load-path
-                                        "jeans/icons/antigravity.png"))
-                          "antigravity.png")))
-    (package
-      (name "antigravity")
-      ;; 存储桶目录名 = semver + 每次构建都变的构建号；只留 semver 会在上游
-      ;; 重切同名版本时永远等不到重新钉 hash。
-      (version "2.43.1-4643048328658944")
-      (source
-       (origin
-         (method url-fetch)
-         (uri (string-append
-               "https://storage.googleapis.com/antigravity-public/"
-               "antigravity-hub/" version "/linux-x64/Antigravity.tar.gz"))
-         (sha256
-          (base32 "0jp4riqijkz5gkl0d1l0gpbwqgc7kfkhnl5pngv0vig8bfy5kv9a"))))
-      (build-system electron-build-system)
-      (arguments
-       (list
-        #:program "antigravity"
-        #:app-dir "lib/antigravity"
-        #:application-directory "antigravity"
-        #:unpack-method 'gnu-unpack
-        ;; setuid helper 不在 store 里生效，原样留着，别让 patchelf 改它。
-        #:patchelf-exclude
-        #~'("lib/antigravity/chrome-sandbox"
-            ;; Go 写的 language_server 要换 RPATH/interpreter 顺序，见
-            ;; patch-language-server。
-            "lib/antigravity/resources/bin/language_server")
-        ;; electron 层会把 #:modules 换成 (jeans build electron) 开头的列表，
-        ;; 包自己的 phase 因此拿不到 modify-phases / invoke / search-input-file，
-        ;; 必须显式要回 (guix build utils)。
-        #:modules '((guix build utils))
-        ;; install-bin 符号链接、生成的 desktop 条目和 hicolor 图标超出
-        ;; install-plan，作为 electron 默认阶段之上的小逃生舱。
-        #:phases
-        #~(modify-phases (@ (jeans build electron) %standard-phases)
-            ;; patchelf 的两个操作顺序有讲究：先 --set-rpath、再
-            ;; --set-interpreter。基座的 patchelf 阶段是反的（interp 先），
-            ;; 在这个 242 MiB 的 Go PIE 上第二次 page-shift 会把产物改坏，
-            ;; 直接跑就 SIGSEGV（2026-12-07 实测）；主程序与 Electron 的 C++
-            ;; 二进制不受影响，只单独处理这一个文件。
-            (add-after 'patchelf 'patch-language-server
-              (lambda* (#:key inputs outputs #:allow-other-keys)
-                (let* ((out (assoc-ref outputs "out"))
-                       (patchelf (string-append (assoc-ref inputs "patchelf")
-                                                "/bin/patchelf"))
-                       (glibc (assoc-ref inputs "glibc"))
-                       (interpreter (search-input-file
-                                     inputs "lib/ld-linux-x86-64.so.2"))
-                       (ls (string-append
-                            out "/lib/antigravity/resources/bin/language_server")))
-                  ;; 只 NEEDED libc 家族，glibc 的 lib 目录足够。
-                  (invoke patchelf "--set-rpath"
-                          (string-append glibc "/lib") ls)
-                  (invoke patchelf "--set-interpreter" interpreter ls))))
-            (add-after 'patch-language-server 'install-bin
-              (lambda _
-                (let ((bin (string-append #$output "/bin")))
-                  (mkdir-p bin)
-                  (symlink (string-append #$output "/lib/antigravity/antigravity-app")
-                           (string-append bin "/antigravity")))))
-            (add-after 'install-bin 'install-desktop
-              (lambda _
-                (let ((apps (string-append #$output "/share/applications")))
-                  (mkdir-p apps)
-                  (make-desktop-entry-file
-                   (string-append apps "/antigravity.desktop")
-                   #:name "Antigravity"
-                   #:type "Application"
-                   #:comment #$(package-synopsis this-package)
-                   #:exec (string-append #$output "/bin/antigravity %U")
-                   #:icon "antigravity"
-                   #:categories '("Development")
-                   #:mime-type '("x-scheme-handler/antigravity")
-                   ;; 实测 WM_CLASS = ("antigravity", "antigravity")，
-                   ;; 不是 Electron 的 app name。
-                   #:startup-w-m-class "antigravity"))))
-            (add-after 'install-desktop 'install-icons
-              (lambda _
-                (let ((dir (string-append #$output
-                                          "/share/icons/hicolor/512x512/apps")))
-                  (mkdir-p dir)
-                  (copy-file #$icon
-                             (string-append dir "/antigravity.png"))))))))
-      (inputs `(("alsa-lib" ,alsa-lib)
-                ("at-spi2-core" ,at-spi2-core)
-                ("bash-minimal" ,bash-minimal)
-                ("nss-certs" ,nss-certs)
-                ("cups" ,cups)
-                ("dbus" ,dbus)
-                ("eudev" ,eudev)
-                ("expat" ,expat)
-                ("fontconfig-minimal" ,fontconfig)
-                ("gcc:lib" ,gcc "lib")
-                ;; gdbus / gnome-keyring-daemon / gcr-prompter 三者齐备即启用
-                ;; electron build-system 的 ensure-secret-service-phase：
-                ;; 登录凭据持久化需要会话里的 org.freedesktop.secrets。
-                ("gcr" ,gcr-3)
-                ("glib" ,glib)
-                ("glib:bin" ,glib "bin")
-                ("glibc" ,glibc)
-                ("gnome-keyring" ,gnome-keyring)
-                ("gtk+" ,gtk+)
-                ;; 托盘图标（resources 里的 trayTemplate.png）走
-                ;; libappindicator / libnotify，RPATH 由 patchelf 阶段自动带上。
-                ("libappindicator" ,libappindicator)
-                ("libnotify" ,libnotify)
-                ("libsecret" ,libsecret)
-                ("libx11" ,libx11)
-                ("libxcb" ,libxcb)
-                ("libxcomposite" ,libxcomposite)
-                ("libxdamage" ,libxdamage)
-                ("libxext" ,libxext)
-                ("libxfixes" ,libxfixes)
-                ("libxkbcommon" ,libxkbcommon)
-                ("libxrandr" ,libxrandr)
-                ("mesa" ,mesa)
-                ("nss" ,nss)))
-      (home-page "https://antigravity.google")
-      (synopsis "Google's agent-first desktop workspace")
-      (description
-       "Antigravity is Google's agent-first desktop workspace.  It runs
+  (package
+    (name "antigravity")
+    ;; 存储桶目录名 = semver + 每次构建都变的构建号；只留 semver 会在上游
+    ;; 重切同名版本时永远等不到重新钉 hash。
+    (version "2.43.1-4643048328658944")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://storage.googleapis.com/antigravity-public/"
+             "antigravity-hub/" version "/linux-x64/Antigravity.tar.gz"))
+       (sha256
+        (base32 "0jp4riqijkz5gkl0d1l0gpbwqgc7kfkhnl5pngv0vig8bfy5kv9a"))))
+    (build-system electron-build-system)
+    (arguments
+     (list
+      #:program "antigravity"
+      #:app-dir "lib/antigravity"
+      #:application-directory "antigravity"
+      #:unpack-method 'gnu-unpack
+      ;; setuid helper 不在 store 里生效，原样留着，别让 patchelf 改它。
+      #:patchelf-exclude
+      #~'("lib/antigravity/chrome-sandbox"
+          ;; Go 写的 language_server 要换 RPATH/interpreter 顺序，见
+          ;; patch-language-server。
+          "lib/antigravity/resources/bin/language_server")
+      ;; electron 层会把 #:modules 换成 (jeans build electron) 开头的列表，
+      ;; 包自己的 phase 因此拿不到 modify-phases / invoke / search-input-file，
+      ;; 必须显式要回 (guix build utils)。
+      #:modules '((guix build utils) (rnrs bytevectors) (rnrs io ports)
+                  (ice-9 regex))
+      ;; install-bin 符号链接、生成的 desktop 条目和 hicolor 图标超出
+      ;; install-plan，作为 electron 默认阶段之上的小逃生舱。
+      #:phases
+      #~(modify-phases (@ (jeans build electron) %standard-phases)
+          ;; patchelf 的两个操作顺序有讲究：先 --set-rpath、再
+          ;; --set-interpreter。基座的 patchelf 阶段是反的（interp 先），
+          ;; 在这个 242 MiB 的 Go PIE 上第二次 page-shift 会把产物改坏，
+          ;; 直接跑就 SIGSEGV（2026-12-07 实测）；主程序与 Electron 的 C++
+          ;; 二进制不受影响，只单独处理这一个文件。
+          (add-after 'patchelf 'patch-language-server
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (patchelf (string-append (assoc-ref inputs "patchelf")
+                                              "/bin/patchelf"))
+                     (glibc (assoc-ref inputs "glibc"))
+                     (interpreter (search-input-file
+                                   inputs "lib/ld-linux-x86-64.so.2"))
+                     (ls (string-append
+                          out "/lib/antigravity/resources/bin/language_server")))
+                ;; 只 NEEDED libc 家族，glibc 的 lib 目录足够。
+                (invoke patchelf "--set-rpath"
+                        (string-append glibc "/lib") ls)
+                (invoke patchelf "--set-interpreter" interpreter ls))))
+          (add-after 'patch-language-server 'install-bin
+            (lambda _
+              (let ((bin (string-append #$output "/bin")))
+                (mkdir-p bin)
+                (symlink (string-append #$output "/lib/antigravity/antigravity-app")
+                         (string-append bin "/antigravity")))))
+          (add-after 'install-bin 'install-desktop
+            (lambda _
+              (let ((apps (string-append #$output "/share/applications")))
+                (mkdir-p apps)
+                (make-desktop-entry-file
+                 (string-append apps "/antigravity.desktop")
+                 #:name "Antigravity"
+                 #:type "Application"
+                 #:comment #$(package-synopsis this-package)
+                 #:exec (string-append #$output "/bin/antigravity %U")
+                 #:icon "antigravity"
+                 #:categories '("Development")
+                 #:mime-type '("x-scheme-handler/antigravity")
+                 ;; 实测 WM_CLASS = ("antigravity", "antigravity")，
+                 ;; 不是 Electron 的 app name。
+                 #:startup-w-m-class "antigravity"))))
+          (add-after 'install-desktop 'install-icons
+            (lambda _
+              ;; 上游图标只存在于 app.asar 根目录（tar 里没有单独文件）：读
+              ;; asar 头部 JSON，按根条目 size/offset 把 icon.png 拷出来。
+              (let* ((asar (string-append #$output
+                                          "/lib/antigravity/resources/app.asar"))
+                     (port (open-input-file asar))
+                     (head (get-bytevector-n port 16))
+                     (header-size (bytevector-u32-ref head 4
+                                                      (endianness little)))
+                     (json-size (bytevector-u32-ref head 12
+                                                    (endianness little)))
+                     (json (utf8->string (get-bytevector-n port json-size)))
+                     (m (string-match
+                         "\"icon\\.png\":\\{\"size\":([0-9]+),\"offset\":\"([0-9]+)\""
+                         json)))
+                (unless m
+                  (error "app.asar: root icon.png entry not found"))
+                (let* ((size (string->number (match:substring m 1)))
+                       (offset (string->number (match:substring m 2)))
+                       (dir (string-append #$output
+                                           "/share/icons/hicolor/512x512/apps")))
+                  (set-port-position! port (+ 8 header-size offset))
+                  (let ((png (get-bytevector-n port size)))
+                    (close-port port)
+                    (mkdir-p dir)
+                    (call-with-output-file (string-append dir "/antigravity.png")
+                      (lambda (out)
+                        (put-bytevector out png)))))))))))
+    (inputs `(("alsa-lib" ,alsa-lib)
+              ("at-spi2-core" ,at-spi2-core)
+              ("bash-minimal" ,bash-minimal)
+              ("nss-certs" ,nss-certs)
+              ("cups" ,cups)
+              ("dbus" ,dbus)
+              ("eudev" ,eudev)
+              ("expat" ,expat)
+              ("fontconfig-minimal" ,fontconfig)
+              ("gcc:lib" ,gcc "lib")
+              ;; gdbus / gnome-keyring-daemon / gcr-prompter 三者齐备即启用
+              ;; electron build-system 的 ensure-secret-service-phase：
+              ;; 登录凭据持久化需要会话里的 org.freedesktop.secrets。
+              ("gcr" ,gcr-3)
+              ("glib" ,glib)
+              ("glib:bin" ,glib "bin")
+              ("glibc" ,glibc)
+              ("gnome-keyring" ,gnome-keyring)
+              ("gtk+" ,gtk+)
+              ;; 托盘图标（resources 里的 trayTemplate.png）走
+              ;; libappindicator / libnotify，RPATH 由 patchelf 阶段自动带上。
+              ("libappindicator" ,libappindicator)
+              ("libnotify" ,libnotify)
+              ("libsecret" ,libsecret)
+              ("libx11" ,libx11)
+              ("libxcb" ,libxcb)
+              ("libxcomposite" ,libxcomposite)
+              ("libxdamage" ,libxdamage)
+              ("libxext" ,libxext)
+              ("libxfixes" ,libxfixes)
+              ("libxkbcommon" ,libxkbcommon)
+              ("libxrandr" ,libxrandr)
+              ("mesa" ,mesa)
+              ("nss" ,nss)))
+    (home-page "https://antigravity.google")
+    (synopsis "Google's agent-first desktop workspace")
+    (description
+     "Antigravity is Google's agent-first desktop workspace.  It runs
 coding agents across a project and shows their plans, file edits and
 browser sessions in one window; the agents read and edit files, run shell
 commands and drive a built-in browser.  Sign-in happens with a Google
 account in the system browser, and projects open as ordinary local
 folders.  This package installs the vendor's prebuilt x86_64 Linux
 release, which keeps its login state under @file{~/.gemini/antigravity}.")
-      (license (license:nonfree "https://antigravity.google/terms"))
-      (supported-systems '("x86_64-linux")))))
+    (license (license:nonfree "https://antigravity.google/terms"))
+    (supported-systems '("x86_64-linux"))))
 
 ;;; Antigravity CLI（agy）：同一个 Antigravity 产品的终端形态，上游发的是
 ;;; 单个 Go 可执行文件（内嵌 language server，318 MiB），不带源码、许可证是
