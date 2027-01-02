@@ -1406,7 +1406,7 @@ release.")
 (define-public alma-bin
   (package
     (name "alma-bin")
-    (version "0.4.3252")
+    (version "0.4.3281")
     (source
      (origin
        (method url-fetch)
@@ -1414,7 +1414,7 @@ release.")
              "https://github.com/yetone/alma-releases/releases/download/v"
              version "/alma-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "1lzgsxh5qgx23wigp7g4fb0qcx1wd806s7qz5nxyhjmxyjz1sr94"))))
+        (base32 "19ch14lgf2aw2b8avf7sra3cnw12d5fm6j070v08rfzyjngw46vv"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1883,7 +1883,7 @@ the browser engine is downloaded on first launch.")
 (define-public paseo-bin
   (package
     (name "paseo-bin")
-    (version "0.23.2")
+    (version "0.23.3")
     (source
      (origin
        (method url-fetch)
@@ -1891,7 +1891,7 @@ the browser engine is downloaded on first launch.")
              "https://github.com/getpaseo/paseo/releases/download/"
              "v" version "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "0q7vk28krsyhrlj23i69jlyi4pkm5a7w5hnpijdhpvpfis8ycbgs"))))
+        (base32 "0m9fdyl4lp44dbrnkh07m866f929qq6z9xr6b2pz9vdss1dz663l"))))
     (build-system electron-build-system)
     (arguments
      (list
@@ -2513,7 +2513,7 @@ release and needs the @code{nix-ld} system service to run.")
 (define-public omo-bin
   (package
     (name "omo-bin")
-    (version "5.1.208")
+    (version "5.1.213")
     (source
      (origin
        (method url-fetch)
@@ -2521,7 +2521,7 @@ release and needs the @code{nix-ld} system service to run.")
              "https://github.com/code-yeongyu/oh-my-openagent/releases/download/"
              "v" version "/omo-linux-x64"))
        (sha256
-        (base32 "1kyvzayb50xa4llwc4m6nrihyn5mkk1kq6p3qqny1qdmy3nhxxg7"))))
+        (base32 "1kqg0gvcq1hjpnn289cfkj9ln37h86khi73121n7jbpknj337yjs"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2561,7 +2561,7 @@ run.")
 (define-public cua-driver-bin
   (package
     (name "cua-driver-bin")
-    (version "0.91.1")
+    (version "0.92.1")
     (source
      (origin
        (method url-fetch)
@@ -2570,7 +2570,7 @@ run.")
              "cua-driver-rs-v" version
              "/cua-driver-rs-" version "-linux-x86_64-binary.tar.gz"))
        (sha256
-        (base32 "0ka5jshymc808c0i41iv9cd8l6rhcniig8991rc71k4bbc15r3w3"))))
+        (base32 "05gspj0j01ik20124iby13qcdfqzz7paksd8708ykn0a4pnkf751"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -2689,7 +2689,7 @@ so the bundled self-updater should not be used.")
 (define-public magpie-bin
   (package
     (name "magpie-bin")
-    (version "0.1.8187")
+    (version "0.1.8268")
     (source
      (origin
        (method url-fetch)
@@ -2697,7 +2697,7 @@ so the bundled self-updater should not be used.")
              "https://github.com/yetone/magpie-releases/releases/download/"
              "v" version "/magpie-linux-amd64"))
        (sha256
-        (base32 "094flag9ygg0n5ia4cawg5bnylppar5mhf4hgw9f8flw3asn0ipx"))))
+        (base32 "0zjrn59zk1daxx3cfqz0i196n0gcs3rlc03d36f79bwgrb6i0f7w"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -3101,7 +3101,7 @@ requires a Qoder account.")
 (define-public crommacode
   (package
     (name "crommacode")
-    (version "1.1.12")
+    (version "1.1.14")
     (source
      (origin
        (method url-fetch)
@@ -3109,7 +3109,7 @@ requires a Qoder account.")
              "https://dl.cromma.ai/code/artifacts/" version
              "/CrommaCode-" version "-linux-amd64.deb"))
        (sha256
-        (base32 "1q4n81vsrw66gmylmnw5z2l5v1d3zqhy9nxpq7ai14b1hpb3c1kr"))))
+        (base32 "08mcqgk47ws3bs8i558mv19l6bgx9hvjr9c4k0n4ir1q0ab8y22a"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -4037,7 +4037,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
 (define-public eta-desktop-bin
   (package
     (name "eta-desktop-bin")
-    (version "0.6.3")
+    (version "0.6.4-rc.3")
     (source
      (origin
        (method url-fetch)
@@ -4045,7 +4045,7 @@ package installs the prebuilt @code{linux-x64} release and needs the
              "https://github.com/0xfe-project/eta/releases/download/"
              "desktop-v" version "/eta-desktop-linux-x64.tar.gz"))
        (sha256
-        (base32 "19gjn6wp8wqjry0qfdhfizn9cwanzkb2f6illy5kngwj89c5fvca"))))
+        (base32 "0s8badxvc0sxkjcfzdss0sbsl7fr7dqhqkkp5fh613ygk45chgcb"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -4725,15 +4725,15 @@ which would write this store path into your shell profile.")
 (define-public hermes-agent-bin
   (package
     (name "hermes-agent-bin")
-    (version "1.1.2")
+    (version "1.1.3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
-             "https://hermes-assets.nousresearch.com/releases/tag/rc.1-v1.1.2/"
+             "https://hermes-assets.nousresearch.com/releases/tag/rc.1-v1.1.3/"
              "HermesBundled-" version "-linux-x86_64.AppImage"))
        (sha256
-        (base32 "0cmy23xplgfv0ij4ygpk40pvl1a6jbdp0ql0k0ndmm3z296sa08x"))))
+        (base32 "0ds7xqpms504jdzhhjwr92zc8j4ynyrplpxc8phc8f9bflgl2fin"))))
     (build-system electron-build-system)
     (arguments
      (list

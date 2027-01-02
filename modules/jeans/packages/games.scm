@@ -657,8 +657,8 @@ than cutting-edge."))
 ;; g0v0! —— osu!lazer 社区 fork（GooGuTeam）。
 (define-public g0v0-bin
   (osu-lazer-appimage-package
-   "g0v0-bin" "2026.1231.1-g0v0"
-   "14gsr35xgmhxkqi6iqhjhmz653gfl5b2nqz8hiwwn596x01d7l2l"
+   "g0v0-bin" "2027.101.0-g0v0"
+   "023df6vj72y1vrffcpq7ma7wqrvkjnh54mpjsh3gvbki1rgpf5b9"
    #:repo "https://github.com/GooGuTeam/g0v0"
    #:tag-prefix "v"
    #:asset "g0v0.AppImage"

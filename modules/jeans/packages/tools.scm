@@ -579,8 +579,8 @@ enables command-line applications to interact with @code{keepassxc} databases.")
 ;;; @file{/var/lib/apm}.
 
 (define-public amber-pm
-  (let ((commit "470d1831906ca74dc7ea4a995230dc6fd0a0633f")
-        (revision "20"))
+  (let ((commit "ff10aaac3d44ed0ed6f80a67c16318f96eae1bdc")
+        (revision "21"))
     (package
       (name "amber-pm")
       (version (git-version "1.3.2" revision commit))
@@ -592,7 +592,7 @@ enables command-line applications to interact with @code{keepassxc} databases.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1rx8varp1hncajf3j2d607fj4kzkh2q80cn0cbczwfz29ns4yamw"))))
+          (base32 "0qh0ildbd2qi34bb3c16xasirjmqc8lvlsmvfxdik3lhc1b7ji5b"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -1569,7 +1569,7 @@ contains upstream's prebuilt static binary for x86_64-linux.")
 (define-public peazip-bin
   (package
     (name "peazip-bin")
-    (version "11.5.0")
+    (version "11.6.0")
     (source
      (origin
        (method url-fetch)
@@ -1577,7 +1577,7 @@ contains upstream's prebuilt static binary for x86_64-linux.")
              "https://github.com/peazip/PeaZip/releases/download/" version
              "/peazip_portable-" version ".LINUX.Qt6.x86_64.tar.gz"))
        (sha256
-        (base32 "0iz9z1rgl59jm55xaknfkkd01vqpqz4g9hzs604n7j9zvc727bz7"))))
+        (base32 "0d1pf6klydc43k0y1b6wvnp516283vw6b9h7ykrx8bdaiyykzzn1"))))
     (build-system binary-build-system)
     (arguments
      (list
@@ -1891,7 +1891,7 @@ instead of XWayland.")
 (define-public mise-bin
   (package
     (name "mise-bin")
-    (version "2026.12.23")
+    (version "2027.1.0")
     (source
      (origin
        (method url-fetch)
@@ -1899,7 +1899,7 @@ instead of XWayland.")
              "https://github.com/jdx/mise/releases/download/v"
              version "/mise-v" version "-linux-x64.tar.xz"))
        (sha256
-        (base32 "15qq26k4n5k2vsv82ng2yxr7h6la8v6zyfg86grla47jgw8b7srn"))))
+        (base32 "1gph3yfp5fz8xwykz1wkh4la5wfd74j1gkdv1p3vvj281kr8kjai"))))
     (build-system binary-build-system)
     (arguments
      (list

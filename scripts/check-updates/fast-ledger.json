@@ -569,6 +569,84 @@
       "package": "ai-usagebar-bin",
       "old_version": "1.64.0",
       "new_version": "1.64.1"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "autolith-bin",
+      "old_version": "0.85.0",
+      "new_version": "0.85.2"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "amber-pm",
+      "old_version": "1.3.2-20.470d183",
+      "new_version": "1.3.2-21.ff10aaa"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "peazip-bin",
+      "old_version": "11.5.0",
+      "new_version": "11.6.0"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "mise-bin",
+      "old_version": "2026.12.23",
+      "new_version": "2027.1.0"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "g0v0-bin",
+      "old_version": "2026.1231.1-g0v0",
+      "new_version": "2027.101.0-g0v0"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "alma-bin",
+      "old_version": "0.4.3252",
+      "new_version": "0.4.3281"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "paseo-bin",
+      "old_version": "0.23.2",
+      "new_version": "0.23.3"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "omo-bin",
+      "old_version": "5.1.208",
+      "new_version": "5.1.213"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "cua-driver-bin",
+      "old_version": "0.91.1",
+      "new_version": "0.92.1"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "magpie-bin",
+      "old_version": "0.1.8187",
+      "new_version": "0.1.8268"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "crommacode",
+      "old_version": "1.1.12",
+      "new_version": "1.1.14"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "eta-desktop-bin",
+      "old_version": "0.6.3",
+      "new_version": "0.6.4-rc.3"
+    },
+    {
+      "date": "2027-01-02",
+      "package": "hermes-agent-bin",
+      "old_version": "1.1.2",
+      "new_version": "1.1.3"
     }
   ]
 }

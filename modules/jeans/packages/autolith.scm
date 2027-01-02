@@ -50,7 +50,7 @@
 (define-public autolith-bin
   (package
     (name "autolith-bin")
-    (version "0.85.0")
+    (version "0.85.2")
     (source
      (origin
        (method url-fetch)
@@ -58,7 +58,7 @@
              "https://github.com/lambda-symbolics/autolith/releases/download/"
              "v" version "/autolith-v" version "-x86_64-linux.tar.gz"))
        (sha256
-        (base32 "1qhdgf0gk1z9dna9h4and22rgh59zksg3pkz6ipy2m859sq4clwd"))))
+        (base32 "19679l5c04cclj4fp1vp63r5bg7050aba4bvarsw36w3pgh5ii94"))))
     (build-system binary-build-system)
     (arguments
      (list
