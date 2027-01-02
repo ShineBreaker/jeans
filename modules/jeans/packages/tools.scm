@@ -1932,3 +1932,58 @@ and environment switcher that replaces asdf.  It manages tool versions per
 project, exposes shims and shell activation, and runs project tasks.  This
 package installs the upstream prebuilt Linux binary.")
     (license license:expat)))
+
+;;; scx-scheds 是 sched_ext BPF 调度器套件，取 Arch 官方仓库版本化归档的预编译包。
+;;; 为什么不从源码构建：套件含 20+ 个 Rust/C 调度器，每个都要 clang/llvm 生成
+;;; BPF 对象与整套 Rust 工具链，本机承担不起，优先采用上游发行版预编译。
+;;; 已核对 1.1.5-1 每个 ELF 的 ELF NEEDED 与 GLIBC 符号版本：最高为
+;;; GLIBC_2.39（通道 glibc 2.41 兼容），运行期只需 libelf、libz、libgcc_s、
+;;; libm、libc（全由 inputs 提供）。
+;;; 例外：scx-forge-agent 动态链接 OpenSSL 4（libssl.so.4/libcrypto.so.4），
+;;; 通道只有 OpenSSL 3.5；安装后删除该附加工具，套件其余调度器与
+;;; scxtop/scxtui/scxcli 全部保留。Arch 包内的 systemd unit、polkit policy 与
+;;; /etc/default/scx 不安装：Guix System 用 shepherd（scx-service-type）管理。
+(define-public scx-scheds-bin
+  (package
+    (name "scx-scheds-bin")
+    (version "1.1.5")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://archive.archlinux.org/packages/s/scx-scheds/scx-scheds-"
+             version "-1-x86_64.pkg.tar.zst"))
+       (sha256
+        (base32 "1rgdf6h0m5civqn2m5hyd798qb6jsn2mwpv36bac184k98j7vpsd"))))
+    (build-system binary-build-system)
+    (arguments
+     (list
+      #:unpack-method 'bsdtar
+      #:install-plan
+      #~'(("usr/bin/" "bin/")
+          ("usr/share/scx/catalog.json" "share/scx/catalog.json"))
+      #:patchelf-plan
+      #~'(("bin" "glibc" "gcc:lib" "elfutils" "zlib"))
+      #:modules '((jeans build binary)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'remove-scx-forge-agent
+            (lambda _
+              (delete-file (string-append #$output
+                                          "/bin/scx-forge-agent")))))))
+    (native-inputs (list libarchive))
+    (inputs
+     `(("glibc" ,glibc)
+       ("gcc:lib" ,gcc "lib")
+       ("elfutils" ,elfutils)
+       ("zlib" ,zlib)))
+    (supported-systems '("x86_64-linux"))
+    (home-page "https://github.com/sched-ext/scx")
+    (synopsis "BPF schedulers and tools for Linux sched_ext")
+    (description "scx-scheds provides BPF schedulers for the Linux sched_ext
+interface, including scx_lavd, scx_bpfland and scx_cosmos, together with the
+scxtop, scxtui and scxcli tools.  Enable scx-service-type to run one scheduler
+at boot under Shepherd (scx_lavd with --autopilot by default).  This package
+installs the prebuilt binaries from the Arch Linux package archive.")
+    (license license:gpl2)))

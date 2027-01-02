@@ -345,6 +345,7 @@
 | `pnpm-bin`                 | Fast, disk space efficient package manager for Node.js           |
 | `prettier-bin`             | Opinionated multi-language code formatter                        |
 | `rayburst-bin`             | Full-featured download manager                                   |
+| `scx-scheds-bin`           | BPF schedulers and tools for Linux sched_ext                     |
 | `sunshine-bin`             | Self-hosted game stream host for Moonlight                       |
 | `winapps`                  | Run Windows applications on GNU/Linux                            |
 | `zellij-bin`               | Terminal workspace with batteries included                       |

@@ -38,14 +38,19 @@
   #:use-module (gnu services)
   #:use-module (gnu services base)
   #:use-module (gnu services linux)
+  #:use-module (gnu services shepherd)
   #:use-module (gnu system privilege)
   #:use-module (guix gexp)
   #:use-module (guix records)
-  #:autoload (jeans packages tools) (sunshine-bin)
+  #:autoload (jeans packages tools) (sunshine-bin scx-scheds-bin)
   #:export (sunshine-configuration
             sunshine-configuration?
             sunshine-service-type
-            sunshine-service))
+            sunshine-service
+            scx-configuration
+            scx-configuration?
+            scx-service-type
+            scx-service))
 
 (define-record-type* <sunshine-configuration>
   sunshine-configuration make-sunshine-configuration
@@ -91,3 +96,78 @@ capabilities for DRM/KMS capture.  The daemon itself is managed per-user via
            (sunshine-configuration
             (package package)
             (cap-sys-admin? cap-sys-admin?))))
+
+;;; Guix System service for sched_ext schedulers (scx-scheds-bin).
+;;;
+;;; 上游 Arch 包用 systemd unit（scx.service）配合 /etc/default/scx 启动
+;;; 调度器；Guix System 没有 systemd，改由 root shepherd 服务直接运行
+;;; $out/bin/<scheduler> <flags>。scx-service-type 同时把包装进系统 profile
+;;; （供 scxtop 等日常工具使用）并把上游 catalog.json 放到
+;;; /etc/scx/catalog.json。scxcli/scxtui 依赖 systemd 的 systemd-path 与
+;;; systemctl，在 Guix System 无法使用，启停调度器用 `herd'。
+;;;
+;;; sched_ext 需要内核 CONFIG_SCHED_CLASS_EXT（本机 7.4.0 内核已内建启用，
+;;; /sys/kernel/sched_ext 存在）；内核不支持时调度器启动失败并记录日志。
+
+(define-record-type* <scx-configuration>
+  scx-configuration make-scx-configuration
+  scx-configuration?
+  (package scx-configuration-package
+           (default scx-scheds-bin))
+  (scheduler scx-configuration-scheduler
+             (default "scx_lavd"))
+  (flags scx-configuration-flags
+         (default '("--autopilot"))))
+
+(define (scx-shepherd-services config)
+  "Return the Shepherd service that runs the configured sched_ext scheduler."
+  (let ((package (scx-configuration-package config))
+        (scheduler (scx-configuration-scheduler config))
+        (flags (scx-configuration-flags config)))
+    (list
+     (shepherd-service
+      (provision '(scx))
+      (requirement '(user-processes))
+      (documentation
+       (string-append "Run the sched_ext scheduler " scheduler
+                      " as root; stopping the service unloads it."))
+      (start #~(make-forkexec-constructor
+                (list #$(file-append package
+                                      (string-append "/bin/" scheduler))
+                      #$@flags)
+                #:log-file "/var/log/scx.log"))
+      (stop #~(make-kill-destructor))))))
+
+(define scx-service-type
+  (service-type
+   (name 'scx)
+   (description "Run a sched_ext BPF scheduler from the scx-scheds suite as a
+root Shepherd service, defaulting to @command{scx_lavd --autopilot}.  The
+package is added to the system profile for @command{scxtop} and the other
+tools, and the shipped scheduler catalog is provided at
+@file{/etc/scx/catalog.json}.  Starting and stopping schedulers with
+@command{scxcli} relies on systemd and is unavailable on Guix System; use
+@command{herd start scx} and @command{herd stop scx} instead.")
+   (extensions
+    (list (service-extension shepherd-root-service-type
+                             scx-shepherd-services)
+          (service-extension profile-service-type
+                             (lambda (config)
+                               (list (scx-configuration-package config))))
+          (service-extension etc-service-type
+                             (lambda (config)
+                               `(("scx/catalog.json"
+                                  ,(file-append
+                                    (scx-configuration-package config)
+                                    "/share/scx/catalog.json")))))))
+   (default-value (scx-configuration))))
+
+(define* (scx-service #:key (package scx-scheds-bin)
+                      (scheduler "scx_lavd")
+                      (flags '("--autopilot")))
+  "Return a service that runs the sched_ext scheduler SCHEDULER with FLAGS."
+  (service scx-service-type
+           (scx-configuration
+            (package package)
+            (scheduler scheduler)
+            (flags flags))))
